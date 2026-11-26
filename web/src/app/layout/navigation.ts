@@ -45,7 +45,10 @@ export const NAVIGATION: readonly NavGroup[] = [
   {
     label: 'Administration',
     adminOnly: true,
-    items: [{ path: 'admin/users', label: 'Users', icon: 'manage_accounts' }],
+    items: [
+      { path: 'admin/users', label: 'Users', icon: 'manage_accounts' },
+      { path: 'admin/rate-sync', label: 'Rate sync', icon: 'sync' },
+    ],
   },
 ];
 

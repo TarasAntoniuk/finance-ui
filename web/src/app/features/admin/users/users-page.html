@@ -1,0 +1,44 @@
+<app-page-header title="Users" />
+
+<app-data-list
+  [items]="page().content"
+  [columns]="columns"
+  [loading]="loading()"
+  emptyMessage="No users yet."
+>
+  <ng-template appRowActions let-user>
+    @if (!isSelf(user)) {
+      <button
+        mat-icon-button
+        aria-label="Row actions"
+        [matMenuTriggerFor]="menu"
+        (click)="$event.stopPropagation()"
+      >
+        <mat-icon>more_vert</mat-icon>
+      </button>
+      <mat-menu #menu="matMenu" xPosition="before">
+        @for (role of roles; track role) {
+          @if (role !== user.role) {
+            <button mat-menu-item (click)="changeRole(user, role)">
+              <mat-icon>badge</mat-icon>
+              <span>Make {{ roleLabels[role].toLowerCase() }}</span>
+            </button>
+          }
+        }
+        <button mat-menu-item (click)="toggleActive(user)">
+          <mat-icon>{{ user.isActive === false ? 'check_circle' : 'block' }}</mat-icon>
+          <span>{{ user.isActive === false ? 'Activate' : 'Deactivate' }}</span>
+        </button>
+      </mat-menu>
+    }
+  </ng-template>
+</app-data-list>
+
+<mat-paginator
+  [length]="page().metadata.totalElements"
+  [pageIndex]="pageIndex()"
+  [pageSize]="pageSize()"
+  [pageSizeOptions]="pageSizeOptions"
+  [hidePageSize]="isHandset()"
+  (page)="changePage($event)"
+/>

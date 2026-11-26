@@ -17,11 +17,6 @@ import { DEFAULT_ROUTE, NAVIGATION, NavGroup } from './layout/navigation';
 
 type PageRoute = Pick<Route, 'loadComponent' | 'providers'>;
 
-const comingSoon: PageRoute = {
-  loadComponent: () =>
-    import('./features/coming-soon/coming-soon-page').then((m) => m.ComingSoonPage),
-};
-
 const bankDocuments = (kind: BankDocumentKind): PageRoute => ({
   loadComponent: () =>
     import('./features/banking/bank-documents/bank-documents-page').then(
@@ -50,6 +45,13 @@ const PAGES: Readonly<Record<string, PageRoute>> = {
   'exchange-rates': entityPage(EXCHANGE_RATES),
   'accounting-policies': entityPage(ACCOUNTING_POLICIES),
   banks: entityPage(BANKS),
+  'admin/users': {
+    loadComponent: () => import('./features/admin/users/users-page').then((m) => m.UsersPage),
+  },
+  'admin/rate-sync': {
+    loadComponent: () =>
+      import('./features/admin/rate-sync/rate-sync-page').then((m) => m.RateSyncPage),
+  },
   dashboard: {
     loadComponent: () => import('./features/dashboard/dashboard-page').then((m) => m.DashboardPage),
   },
@@ -67,12 +69,20 @@ const PAGES: Readonly<Record<string, PageRoute>> = {
   },
 };
 
+function pageFor(path: string): PageRoute {
+  const page = PAGES[path];
+  if (!page) {
+    throw new Error(`Navigation item "${path}" has no page`);
+  }
+  return page;
+}
+
 function pageRoutes(group: NavGroup): Route[] {
   return group.items.map((item) => ({
     path: item.path,
     title: item.label,
     canMatch: group.adminOnly ? [adminGuard] : [],
-    ...(PAGES[item.path] ?? comingSoon),
+    ...pageFor(item.path),
   }));
 }
 
