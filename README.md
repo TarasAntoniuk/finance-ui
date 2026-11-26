@@ -24,6 +24,9 @@ Finance Accounting System is a comprehensive solution for managing financial ope
 - ✅ **Edit Functionality**: Full edit support for payments and receipts
 - ✅ **Status Filtering**: Filter documents by status (DRAFT, POSTED)
 
+### Dashboard
+- ✅ **Current Balances**: Welcome screen shows bank balances scoped to the caller's organization
+
 ### Banking Reports
 - ✅ **Account Balances**: View current balances for all bank accounts
 - ✅ **Account Turnovers**: Analyze financial movements and transactions
