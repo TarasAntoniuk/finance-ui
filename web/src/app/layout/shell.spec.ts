@@ -1,17 +1,32 @@
 import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { NAV_ITEMS } from './navigation';
+import { AuthService } from '../core/auth/auth.service';
+import { NAVIGATION } from './navigation';
 import { Shell } from './shell';
 
-function renderShell(isHandset: boolean): HTMLElement {
-  const state: BreakpointState = { matches: isHandset, breakpoints: {} };
+interface ShellOptions {
+  readonly handset?: boolean;
+  readonly admin?: boolean;
+}
+
+function renderShell({ handset = false, admin = false }: ShellOptions = {}): HTMLElement {
+  const state: BreakpointState = { matches: handset, breakpoints: {} };
   TestBed.configureTestingModule({
     imports: [Shell],
     providers: [
       provideRouter([]),
       { provide: BreakpointObserver, useValue: { observe: () => of(state) } },
+      {
+        provide: AuthService,
+        useValue: {
+          currentUser: signal({ email: 'a@b.c', role: admin ? 'ADMIN' : 'USER' }),
+          isAdmin: signal(admin),
+          logout: vi.fn(),
+        },
+      },
     ],
   });
   const fixture = TestBed.createComponent(Shell);
@@ -19,22 +34,33 @@ function renderShell(isHandset: boolean): HTMLElement {
   return fixture.nativeElement as HTMLElement;
 }
 
+const countItems = (adminIncluded: boolean) =>
+  NAVIGATION.filter((group) => adminIncluded || !group.adminOnly).flatMap((group) => group.items)
+    .length;
+
 describe('Shell', () => {
-  it('renders a link for every navigation item', () => {
-    const links = renderShell(false).querySelectorAll('a[mat-list-item]');
+  it('shows every section to an admin', () => {
+    const links = renderShell({ admin: true }).querySelectorAll('a[mat-list-item]');
 
-    expect(links.length).toBe(NAV_ITEMS.length);
+    expect(links.length).toBe(countItems(true));
   });
 
-  it('shows the menu button on handsets', () => {
-    const button = renderShell(true).querySelector('button[aria-label="Open navigation"]');
+  it('hides the administration section from other roles', () => {
+    const element = renderShell({ admin: false });
 
-    expect(button).not.toBeNull();
+    expect(element.querySelectorAll('a[mat-list-item]').length).toBe(countItems(false));
+    expect(element.textContent).not.toContain('Administration');
   });
 
-  it('hides the menu button on wide screens', () => {
-    const button = renderShell(false).querySelector('button[aria-label="Open navigation"]');
+  it('shows the menu button on handsets only', () => {
+    const selector = 'button[aria-label="Open navigation"]';
 
-    expect(button).toBeNull();
+    expect(renderShell({ handset: true }).querySelector(selector)).not.toBeNull();
+    TestBed.resetTestingModule();
+    expect(renderShell({ handset: false }).querySelector(selector)).toBeNull();
+  });
+
+  it('offers an account menu', () => {
+    expect(renderShell().querySelector('button[aria-label="Account"]')).not.toBeNull();
   });
 });

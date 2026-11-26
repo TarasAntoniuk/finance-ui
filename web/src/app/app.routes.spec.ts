@@ -1,19 +1,33 @@
 import { routes } from './app.routes';
-import { NAV_ITEMS } from './layout/navigation';
+import { adminGuard } from './core/auth/auth.guards';
+import { NAVIGATION } from './layout/navigation';
 
 describe('routes', () => {
-  const shellChildren = routes[0].children ?? [];
+  const shellRoute = routes.find((route) => route.path === '');
+  const children = shellRoute?.children ?? [];
 
   it('registers a route for every navigation item', () => {
-    const paths = shellChildren.map((route) => route.path);
+    const paths = children.map((route) => route.path);
 
-    for (const item of NAV_ITEMS) {
+    for (const item of NAVIGATION.flatMap((group) => group.items)) {
       expect(paths).toContain(item.path);
     }
   });
 
-  it('redirects the empty path and unknown paths to the dashboard', () => {
-    expect(shellChildren[0].redirectTo).toBe('dashboard');
-    expect(routes.at(-1)?.redirectTo).toBe('dashboard');
+  it('protects the application behind authentication', () => {
+    expect(shellRoute?.canActivate?.length).toBe(1);
+  });
+
+  it('restricts administration pages to admins', () => {
+    const adminPaths = NAVIGATION.filter((group) => group.adminOnly).flatMap((group) => group.items);
+
+    for (const item of adminPaths) {
+      expect(children.find((route) => route.path === item.path)?.canMatch).toContain(adminGuard);
+    }
+  });
+
+  it('exposes a login page and sends unknown paths to the dashboard', () => {
+    expect(routes.some((route) => route.path === 'login')).toBe(true);
+    expect(routes.at(-1)?.redirectTo).toBe('/dashboard');
   });
 });

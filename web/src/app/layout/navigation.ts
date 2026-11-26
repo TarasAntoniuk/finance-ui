@@ -6,6 +6,7 @@ export interface NavItem {
 
 export interface NavGroup {
   readonly label: string;
+  readonly adminOnly?: boolean;
   readonly items: readonly NavItem[];
 }
 
@@ -43,8 +44,9 @@ export const NAVIGATION: readonly NavGroup[] = [
   },
   {
     label: 'Administration',
+    adminOnly: true,
     items: [{ path: 'admin/users', label: 'Users', icon: 'manage_accounts' }],
   },
 ];
 
-export const NAV_ITEMS: readonly NavItem[] = NAVIGATION.flatMap((group) => group.items);
+export const DEFAULT_ROUTE = '/dashboard';

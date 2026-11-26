@@ -8,7 +8,7 @@
   >
     <div class="shell__brand">Finance</div>
     <mat-nav-list aria-label="Main navigation">
-      @for (group of navigation; track group.label) {
+      @for (group of navigation(); track group.label) {
         <h3 matSubheader>{{ group.label }}</h3>
         @for (item of group.items; track item.path) {
           <a
@@ -35,6 +35,22 @@
         </button>
       }
       <span>Finance</span>
+      <span class="shell__spacer"></span>
+      @if (user(); as currentUser) {
+        <button mat-icon-button aria-label="Account" [matMenuTriggerFor]="accountMenu">
+          <mat-icon>account_circle</mat-icon>
+        </button>
+        <mat-menu #accountMenu="matMenu" xPosition="before">
+          <div class="shell__account">
+            <div class="shell__account-email">{{ currentUser.email }}</div>
+            <div class="shell__account-role">{{ currentUser.role }}</div>
+          </div>
+          <button mat-menu-item (click)="logout()">
+            <mat-icon>logout</mat-icon>
+            <span>Sign out</span>
+          </button>
+        </mat-menu>
+      }
     </mat-toolbar>
     <main class="shell__content">
       <router-outlet />

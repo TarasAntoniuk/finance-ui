@@ -1,21 +1,32 @@
-import { Routes } from '@angular/router';
-import { Shell } from './layout/shell';
-import { NAV_ITEMS } from './layout/navigation';
+import { Route, Routes } from '@angular/router';
+import { adminGuard, authGuard, guestGuard } from './core/auth/auth.guards';
+import { DEFAULT_ROUTE, NAVIGATION, NavGroup } from './layout/navigation';
 
-const DEFAULT_PATH = 'dashboard';
-
-const pageRoutes: Routes = NAV_ITEMS.map((item) => ({
-  path: item.path,
-  title: item.label,
-  loadComponent: () =>
-    import('./features/coming-soon/coming-soon-page').then((m) => m.ComingSoonPage),
-}));
+function pageRoutes(group: NavGroup): Route[] {
+  return group.items.map((item) => ({
+    path: item.path,
+    title: item.label,
+    canMatch: group.adminOnly ? [adminGuard] : [],
+    loadComponent: () =>
+      import('./features/coming-soon/coming-soon-page').then((m) => m.ComingSoonPage),
+  }));
+}
 
 export const routes: Routes = [
   {
-    path: '',
-    component: Shell,
-    children: [{ path: '', pathMatch: 'full', redirectTo: DEFAULT_PATH }, ...pageRoutes],
+    path: 'login',
+    title: 'Sign in',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/auth/login-page').then((m) => m.LoginPage),
   },
-  { path: '**', redirectTo: DEFAULT_PATH },
+  {
+    path: '',
+    loadComponent: () => import('./layout/shell').then((m) => m.Shell),
+    canActivate: [authGuard],
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: DEFAULT_ROUTE },
+      ...NAVIGATION.flatMap(pageRoutes),
+    ],
+  },
+  { path: '**', redirectTo: DEFAULT_ROUTE },
 ];
