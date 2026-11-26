@@ -70,10 +70,10 @@ describe('AccountTurnoverDetailsPage', () => {
   it('summarises the period', () => {
     const { text } = render(false);
 
-    expect(text).toContain('132,000.00 EUR');
-    expect(text).toContain('9,000.00 EUR');
-    expect(text).toContain('3,000.00 EUR');
-    expect(text).toContain('138,000.00 EUR');
+    expect(text).toContain('Opening · EUR132,000.00');
+    expect(text).toContain('In · EUR9,000.00');
+    expect(text).toContain('Out · EUR3,000.00');
+    expect(text).toContain('Closing · EUR138,000.00');
   });
 
   it('names documents and signs the change on phone cards', () => {

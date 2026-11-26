@@ -1,100 +1,128 @@
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
-import { catchError, of } from 'rxjs';
-import { AuthService } from '../../core/auth/auth.service';
+import { catchError, map, of } from 'rxjs';
 import { ActionRunner } from '../../core/errors/action-runner';
-import { DataList } from '../../shared/ui/data-list/data-list';
-import { StatTile } from '../../shared/ui/stat-tile/stat-tile';
-import { BALANCE_COLUMNS } from '../reports/account-balances/account-balances-page';
-import { currencyTotals } from '../reports/currency-totals';
-import { todayIso } from '../reports/period';
-import { BalanceItem, BalanceReport, ReportsApi } from '../reports/reports.api';
+import { formatCurrencyWhole } from '../../shared/format/money';
+import { BarList } from '../../shared/ui/charts/bar-list';
+import { FlowChart } from '../../shared/ui/charts/flow-chart';
+import { PAYMENTS } from '../banking/bank-documents/bank-document-kinds';
+import { typeLabel } from '../banking/bank-documents/bank-document';
+import { DashboardData, DashboardSource, TREND_MONTHS } from './dashboard-data';
+import { inMonth, lastMonths, monthlyFlows, percentChange, rankBy } from './dashboard-figures';
 
-export const DASHBOARD_ACCOUNT_LIMIT = 8;
-
-/** Largest balances first, by absolute value, so overdrafts are not hidden. */
-export function topAccounts(accounts: readonly BalanceItem[]): BalanceItem[] {
-  return [...accounts]
-    .sort((a, b) => Math.abs(b.balance ?? 0) - Math.abs(a.balance ?? 0))
-    .slice(0, DASHBOARD_ACCOUNT_LIMIT);
+interface Headline {
+  readonly label: string;
+  readonly value: string;
+  readonly change: string;
 }
 
-/**
- * Current balances of the caller's own organization. An admin is unrestricted on the
- * server, so the request is scoped explicitly to keep the dashboard about one company.
- */
+const NO_COMPARISON = 'No data last month';
+
+/** Plain-language overview of the caller's company: cash, money in and out, who pays, where it goes. */
 @Component({
   selector: 'app-dashboard-page',
-  imports: [StatTile, DataList, MatButtonModule, RouterLink],
-  template: `
-    <h1 class="dashboard__title">Dashboard</h1>
-    <p class="dashboard__subtitle">Balances today</p>
-
-    @if (report(); as current) {
-      <section class="tile-grid" aria-label="Balances by currency">
-        @for (total of totals(); track total.currency) {
-          <app-stat-tile [label]="total.currency" [value]="total.amount" />
-        } @empty {
-          <app-stat-tile label="No balances yet" value="—" />
-        }
-      </section>
-
-      <h2 class="dashboard__section">Accounts</h2>
-      <app-data-list [items]="accounts()" [columns]="columns" emptyMessage="No accounts yet." />
-      @if (hiddenCount() > 0) {
-        <p class="dashboard__more">
-          Showing {{ accounts().length }} of {{ current.accounts?.length }} accounts.
-          <a mat-button routerLink="/reports/account-balances">All balances</a>
-        </p>
-      }
-    } @else {
-      <section class="tile-grid">
-        <app-stat-tile label="Balances" value="…" />
-      </section>
-    }
-  `,
-  styles: `
-    .dashboard__title {
-      margin: 0;
-      font: var(--mat-sys-headline-small);
-    }
-    .dashboard__subtitle {
-      margin: 4px 0 16px;
-      color: var(--mat-sys-on-surface-variant);
-    }
-    .dashboard__section {
-      margin: 8px 0 12px;
-      font: var(--mat-sys-title-medium);
-    }
-    .dashboard__more {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      color: var(--mat-sys-on-surface-variant);
-    }
-  `,
+  imports: [FlowChart, BarList, MatButtonModule, MatIconModule, RouterLink],
+  templateUrl: './dashboard-page.html',
+  styleUrl: './dashboard-page.scss',
 })
 export class DashboardPage {
   private readonly actions = inject(ActionRunner);
-  private readonly organizationId = inject(AuthService).currentUser()?.organizationId ?? null;
+  private readonly today = new Date();
+  private readonly months = lastMonths(this.today, TREND_MONTHS);
+  private readonly thisMonth = this.months[TREND_MONTHS - 1];
+  private readonly lastMonth = this.months[TREND_MONTHS - 2];
 
-  protected readonly columns = BALANCE_COLUMNS;
-  protected readonly report = toSignal(
-    inject(ReportsApi)
-      .balances(todayIso(), this.organizationId)
+  protected readonly monthName = this.today.toLocaleString('en-US', {
+    month: 'long',
+    year: 'numeric',
+  });
+  protected readonly source = toSignal(
+    inject(DashboardData)
+      .load(this.today)
       .pipe(
+        map((source): DashboardSource | null => source),
         catchError((error: unknown) => {
           this.actions.report(error);
-          return of<BalanceReport>({ accounts: [] });
+          return of(null);
         }),
       ),
   );
-  protected readonly totals = computed(() => currencyTotals(this.report()?.grandTotalByCurrency));
-  protected readonly accounts = computed(() => topAccounts(this.report()?.accounts ?? []));
-  protected readonly hiddenCount = computed(
-    () => (this.report()?.accounts?.length ?? 0) - this.accounts().length,
+  protected readonly loading = computed(() => this.source() === undefined);
+  protected readonly currency = computed(() => this.source()?.currency ?? 'EUR');
+  protected readonly organizationName = computed(
+    () => this.source()?.balances.accounts?.[0]?.organizationName ?? '',
   );
+  protected readonly flows = computed(() => {
+    const source = this.source();
+    return source ? monthlyFlows(this.months, source.receipts, source.payments) : [];
+  });
+  protected readonly headlines = computed<Headline[]>(() => {
+    const source = this.source();
+    if (!source) {
+      return [];
+    }
+    const [previous, current] = this.flows().slice(-2);
+    const cash = source.balances.grandTotalByCurrency?.[source.currency] ?? 0;
+    return [
+      { label: 'Cash in the bank', value: this.money(cash), change: 'Across all accounts today' },
+      {
+        label: 'Received this month',
+        value: this.money(current.received),
+        change: describeChange(current.received, previous.received, this.lastMonth.label),
+      },
+      {
+        label: 'Paid this month',
+        value: this.money(current.paid),
+        change: describeChange(current.paid, previous.paid, this.lastMonth.label),
+      },
+      {
+        label: 'Net this month',
+        value: this.money(current.received - current.paid, true),
+        change:
+          current.received >= current.paid
+            ? 'More came in than went out'
+            : 'More went out than came in',
+      },
+    ];
+  });
+  protected readonly topCustomers = computed(() => {
+    const source = this.source();
+    return source
+      ? rankBy(
+          inMonth(source.receipts, this.thisMonth.key),
+          (receipt) => receipt.counterparty?.name ?? 'Unknown',
+        )
+      : [];
+  });
+  protected readonly spending = computed(() => {
+    const source = this.source();
+    return source
+      ? rankBy(inMonth(source.payments, this.thisMonth.key), (payment) =>
+          typeLabel(PAYMENTS, payment.type),
+        )
+      : [];
+  });
+  protected readonly drafts = computed(() => this.source()?.drafts ?? 0);
+
+  private money(amount: number, signed = false): string {
+    const formatted = formatCurrencyWhole(Math.abs(amount), this.currency());
+    if (!signed || amount === 0) {
+      return formatted;
+    }
+    return `${amount > 0 ? '+' : '−'}${formatted}`;
+  }
+}
+
+export function describeChange(current: number, previous: number, previousLabel: string): string {
+  const change = percentChange(current, previous);
+  if (change === null) {
+    return NO_COMPARISON;
+  }
+  if (change === 0) {
+    return `Same as ${previousLabel}`;
+  }
+  return `${change > 0 ? '▲' : '▼'} ${Math.abs(change)}% vs ${previousLabel}`;
 }

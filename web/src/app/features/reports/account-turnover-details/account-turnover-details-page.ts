@@ -125,22 +125,20 @@ function tilesFor(details: TurnoverDetails | null) {
   }
   const sum = (pick: (movement: Movement) => number) =>
     details.movements.reduce((total, movement) => total + pick(movement), 0);
+  const tile = (label: string, amount: number) => ({
+    label: `${label} · ${details.currency}`,
+    value: formatMoney(amount),
+  });
   return [
-    { label: 'Opening', value: formatMoney(details.openingBalance, details.currency) },
-    {
-      label: 'In',
-      value: formatMoney(
-        sum((movement) => movement.debit),
-        details.currency,
-      ),
-    },
-    {
-      label: 'Out',
-      value: formatMoney(
-        sum((movement) => movement.credit),
-        details.currency,
-      ),
-    },
-    { label: 'Closing', value: formatMoney(details.closingBalance, details.currency) },
+    tile('Opening', details.openingBalance),
+    tile(
+      'In',
+      sum((movement) => movement.debit),
+    ),
+    tile(
+      'Out',
+      sum((movement) => movement.credit),
+    ),
+    tile('Closing', details.closingBalance),
   ];
 }

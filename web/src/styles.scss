@@ -19,6 +19,12 @@ html {
   );
 }
 
+:root {
+  /* Categorical slots 1 and 2 of the validated data-viz palette (light surface). */
+  --series-received: #257de0;
+  --series-paid: #f47230;
+}
+
 body {
   // Default the application to a light color theme. This can be changed to
   // `dark` to enable the dark color theme, or to `light dark` to defer to the
@@ -88,4 +94,16 @@ body {
     width: 100%;
     max-width: 260px;
   }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }

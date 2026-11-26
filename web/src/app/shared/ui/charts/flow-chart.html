@@ -1,0 +1,83 @@
+<div class="chart-top">
+  <div class="legend" aria-hidden="true">
+    <span class="legend__item"><i class="swatch swatch--received"></i>Received</span>
+    <span class="legend__item"><i class="swatch swatch--paid"></i>Paid</span>
+  </div>
+  <button type="button" class="view-toggle" (click)="showTable.set(!showTable())">
+    {{ showTable() ? 'Show as chart' : 'Show as table' }}
+  </button>
+</div>
+
+@if (!showTable()) {
+  <div class="plot" aria-hidden="true">
+    @for (line of gridLines(); track line.bottom) {
+      <div class="grid-line" [style.bottom.%]="line.bottom">
+        <span class="grid-line__label">{{ line.label }}</span>
+      </div>
+    }
+
+    <div class="columns">
+      @for (bar of bars(); track bar.label; let index = $index) {
+        <div
+          class="column"
+          [class.column--active]="active() === index"
+          (mouseenter)="active.set(index)"
+          (mouseleave)="active.set(null)"
+          (click)="active.set(active() === index ? null : index)"
+        >
+          <div class="column__bars">
+            <span
+              class="bar bar--received"
+              [class.bar--empty]="bar.received === 0"
+              [style.height.%]="bar.receivedHeight"
+            ></span>
+            <span
+              class="bar bar--paid"
+              [class.bar--empty]="bar.paid === 0"
+              [style.height.%]="bar.paidHeight"
+            ></span>
+          </div>
+        </div>
+      }
+    </div>
+
+    @if (tooltip(); as tip) {
+      <div class="tooltip" [style.left.%]="tooltipLeft(tip.index)">
+        <strong>{{ tip.point.label }}</strong>
+        <span><i class="swatch swatch--received"></i>Received {{ money(tip.point.received) }}</span>
+        <span><i class="swatch swatch--paid"></i>Paid {{ money(tip.point.paid) }}</span>
+      </div>
+    }
+  </div>
+
+  <div class="months" aria-hidden="true">
+    @for (bar of bars(); track bar.label) {
+      <span>{{ bar.label }}</span>
+    }
+  </div>
+}
+
+<table class="flow-table" [class.visually-hidden]="!showTable()">
+  <caption>
+    Money received and paid per month,
+    {{
+      currency()
+    }}
+  </caption>
+  <thead>
+    <tr>
+      <th scope="col">Month</th>
+      <th scope="col">Received</th>
+      <th scope="col">Paid</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (point of points(); track point.label) {
+      <tr>
+        <th scope="row">{{ point.label }}</th>
+        <td>{{ money(point.received) }}</td>
+        <td>{{ money(point.paid) }}</td>
+      </tr>
+    }
+  </tbody>
+</table>

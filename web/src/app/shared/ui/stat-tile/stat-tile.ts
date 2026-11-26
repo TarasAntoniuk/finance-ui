@@ -25,8 +25,13 @@ import { Component, input } from '@angular/core';
       color: var(--mat-sys-on-surface-variant);
     }
     .tile__value {
-      font: var(--mat-sys-headline-small);
+      font: var(--mat-sys-title-large);
       overflow-wrap: anywhere;
+    }
+    @media (min-width: 600px) {
+      .tile__value {
+        font: var(--mat-sys-headline-small);
+      }
     }
     .tile__caption {
       font: var(--mat-sys-body-small);

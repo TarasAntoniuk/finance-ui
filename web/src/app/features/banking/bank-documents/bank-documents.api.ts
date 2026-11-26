@@ -1,12 +1,14 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { EMPTY, Observable, expand, map, reduce } from 'rxjs';
 import { injectApiUrl } from '../../../core/api/api-url';
 import { DocumentStatus, Page, PageRequest } from '../../../core/api/models';
 import { pageParams, toPage } from '../../../core/api/page';
 import { BankDocument, BankDocumentKind, BankDocumentRequest } from './bank-document';
 
 type Dto = Record<string, unknown>;
+
+const RANGE_PAGE_SIZE = 500;
 
 interface RawPage {
   readonly content?: readonly Dto[];
@@ -26,6 +28,27 @@ export class BankDocumentsApi {
     return this.http.get<RawPage>(this.url(path), { params: pageParams(request) }).pipe(
       map((raw) => toPage(raw)),
       map((page) => ({ ...page, content: page.content.map((dto) => fromDto(kind, dto)) })),
+    );
+  }
+
+  /** Every document dated within the range, read page by page. */
+  byDateRange(kind: BankDocumentKind, start: string, end: string): Observable<BankDocument[]> {
+    const fetchPage = (page: number) =>
+      this.http
+        .get<RawPage>(this.url(`${kind.resource}/date-range`), {
+          params: pageParams({ page, size: RANGE_PAGE_SIZE })
+            .set('startDate', start)
+            .set('endDate', end),
+        })
+        .pipe(map((raw) => ({ page, result: toPage(raw) })));
+    return fetchPage(0).pipe(
+      expand(({ page, result }) =>
+        page + 1 < result.metadata.totalPages ? fetchPage(page + 1) : EMPTY,
+      ),
+      reduce(
+        (all, { result }) => [...all, ...result.content.map((dto) => fromDto(kind, dto))],
+        [] as BankDocument[],
+      ),
     );
   }
 

@@ -26,3 +26,23 @@ const rateFormat = new Intl.NumberFormat('en-US', {
 export function formatRate(rate: number | null | undefined): string {
   return rate === null || rate === undefined ? EMPTY_VALUE : rateFormat.format(rate);
 }
+
+/** Whole units with the currency sign, for headline figures: `€168,282`. */
+export function formatCurrencyWhole(amount: number, currencyCode: string): string {
+  try {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: currencyCode,
+      maximumFractionDigits: 0,
+    }).format(amount);
+  } catch {
+    return `${Math.round(amount).toLocaleString('en-US')} ${currencyCode}`;
+  }
+}
+
+/** Short axis labels: `12k`, `1.2M`. */
+export function formatCompact(amount: number): string {
+  return new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(
+    amount,
+  );
+}

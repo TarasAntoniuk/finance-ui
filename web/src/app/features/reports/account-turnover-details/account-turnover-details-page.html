@@ -4,7 +4,12 @@
   </a>
   <div>
     <h1>{{ details()?.accountNumber ?? 'Account' }}</h1>
-    <p>{{ details()?.accountName }} · {{ periodLabel() }}</p>
+    <p>
+      @if (details()?.accountName) {
+        {{ details()?.accountName }} ·
+      }
+      {{ periodLabel() }}
+    </p>
   </div>
 </header>
 
