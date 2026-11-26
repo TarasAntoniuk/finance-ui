@@ -5,6 +5,14 @@ import {
   BankDocumentKind,
 } from './features/banking/bank-documents/bank-document';
 import { PAYMENTS, RECEIPTS } from './features/banking/bank-documents/bank-document-kinds';
+import { ACCOUNTING_POLICIES } from './features/reference-data/entities/accounting-policies';
+import { BANKS } from './features/reference-data/entities/banks';
+import { COUNTERPARTIES } from './features/reference-data/entities/counterparties';
+import { COUNTRIES } from './features/reference-data/entities/countries';
+import { CURRENCIES } from './features/reference-data/entities/currencies';
+import { EXCHANGE_RATES } from './features/reference-data/entities/exchange-rates';
+import { ORGANIZATIONS } from './features/reference-data/entities/organizations';
+import { ENTITY_CONFIG, EntityConfig } from './features/reference-data/entity/entity-config';
 import { DEFAULT_ROUTE, NAVIGATION, NavGroup } from './layout/navigation';
 
 type PageRoute = Pick<Route, 'loadComponent' | 'providers'>;
@@ -22,6 +30,12 @@ const bankDocuments = (kind: BankDocumentKind): PageRoute => ({
   providers: [{ provide: BANK_DOCUMENT_KIND, useValue: kind }],
 });
 
+const entityPage = (config: EntityConfig): PageRoute => ({
+  loadComponent: () =>
+    import('./features/reference-data/entity/entity-page').then((m) => m.EntityPage),
+  providers: [{ provide: ENTITY_CONFIG, useValue: config }],
+});
+
 const PAGES: Readonly<Record<string, PageRoute>> = {
   'bank-payments': bankDocuments(PAYMENTS),
   'bank-receipts': bankDocuments(RECEIPTS),
@@ -29,12 +43,13 @@ const PAGES: Readonly<Record<string, PageRoute>> = {
     loadComponent: () =>
       import('./features/banking/bank-accounts/bank-accounts-page').then((m) => m.BankAccountsPage),
   },
-  counterparties: {
-    loadComponent: () =>
-      import('./features/reference-data/counterparties/counterparties-page').then(
-        (m) => m.CounterpartiesPage,
-      ),
-  },
+  counterparties: entityPage(COUNTERPARTIES),
+  organizations: entityPage(ORGANIZATIONS),
+  currencies: entityPage(CURRENCIES),
+  countries: entityPage(COUNTRIES),
+  'exchange-rates': entityPage(EXCHANGE_RATES),
+  'accounting-policies': entityPage(ACCOUNTING_POLICIES),
+  banks: entityPage(BANKS),
 };
 
 function pageRoutes(group: NavGroup): Route[] {

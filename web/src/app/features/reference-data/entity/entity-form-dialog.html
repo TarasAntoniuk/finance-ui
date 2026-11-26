@@ -1,0 +1,64 @@
+<h2 mat-dialog-title>{{ title }}</h2>
+
+<mat-dialog-content>
+  <form id="entity-form" class="form-grid" [formGroup]="form" (ngSubmit)="save()">
+    @for (field of fields; track field.key) {
+      @switch (field.type) {
+        @case ('checkbox') {
+          <mat-checkbox class="form-grid__wide" [formControlName]="field.key">
+            {{ field.label }}
+          </mat-checkbox>
+        }
+        @case ('select') {
+          <mat-form-field appearance="outline" [class.form-grid__wide]="field.wide">
+            <mat-label>{{ field.label }}</mat-label>
+            <mat-select [formControlName]="field.key">
+              @if (!field.required) {
+                <mat-option [value]="null">Not set</mat-option>
+              }
+              @for (option of options[field.key](); track option.value) {
+                <mat-option [value]="option.value">{{ option.label }}</mat-option>
+              }
+            </mat-select>
+            <mat-error>{{ fieldError(field) }}</mat-error>
+          </mat-form-field>
+        }
+        @case ('textarea') {
+          <mat-form-field appearance="outline" class="form-grid__wide">
+            <mat-label>{{ field.label }}</mat-label>
+            <textarea matInput rows="3" [formControlName]="field.key"></textarea>
+            <mat-error>{{ fieldError(field) }}</mat-error>
+          </mat-form-field>
+        }
+        @default {
+          <mat-form-field appearance="outline" [class.form-grid__wide]="field.wide">
+            <mat-label>{{ field.label }}</mat-label>
+            <input
+              matInput
+              autocomplete="off"
+              [type]="field.type"
+              [attr.inputmode]="field.type === 'number' ? 'decimal' : null"
+              [attr.step]="field.type === 'number' ? 'any' : null"
+              [formControlName]="field.key"
+            />
+            @if (field.hint) {
+              <mat-hint>{{ field.hint }}</mat-hint>
+            }
+            <mat-error>{{ fieldError(field) }}</mat-error>
+          </mat-form-field>
+        }
+      }
+    }
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close type="button">Cancel</button>
+  <button mat-flat-button type="submit" form="entity-form" [disabled]="saving()">
+    @if (saving()) {
+      <mat-spinner diameter="20" />
+    } @else {
+      {{ isEdit ? 'Save' : 'Create' }}
+    }
+  </button>
+</mat-dialog-actions>
