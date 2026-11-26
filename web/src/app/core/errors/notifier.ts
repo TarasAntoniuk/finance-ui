@@ -1,22 +1,31 @@
-import { Injectable, inject } from '@angular/core';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { Injectable, Injector, inject } from '@angular/core';
+import type { MatSnackBar, MatSnackBarConfig } from '@angular/material/snack-bar';
 
 const ERROR_DURATION_MS = 6000;
 const SUCCESS_DURATION_MS = 3000;
 const DISMISS_LABEL = 'Close';
 
+/**
+ * Shows toasts. The snack bar is imported on first use so Material stays out of the
+ * initial bundle, which this service joins through the HTTP interceptors.
+ */
 @Injectable({ providedIn: 'root' })
 export class Notifier {
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly injector = inject(Injector);
+  private snackBar: Promise<MatSnackBar> | null = null;
 
   error(message: string): void {
-    this.snackBar.open(message, DISMISS_LABEL, {
-      duration: ERROR_DURATION_MS,
-      panelClass: 'notifier--error',
-    });
+    void this.open(message, { duration: ERROR_DURATION_MS, panelClass: 'notifier--error' });
   }
 
   success(message: string): void {
-    this.snackBar.open(message, DISMISS_LABEL, { duration: SUCCESS_DURATION_MS });
+    void this.open(message, { duration: SUCCESS_DURATION_MS });
+  }
+
+  private async open(message: string, config: MatSnackBarConfig): Promise<void> {
+    this.snackBar ??= import('@angular/material/snack-bar').then((module) =>
+      this.injector.get(module.MatSnackBar),
+    );
+    (await this.snackBar).open(message, DISMISS_LABEL, config);
   }
 }

@@ -1,0 +1,17 @@
+$tablet-min: 600px;
+
+.payment-form {
+  display: grid;
+  grid-template-columns: 1fr;
+  column-gap: 16px;
+  padding-top: 8px;
+
+  @media (min-width: $tablet-min) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.payment-form__wide {
+  grid-column: 1 / -1;
+  margin-bottom: 16px;
+}

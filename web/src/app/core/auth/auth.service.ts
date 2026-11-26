@@ -78,7 +78,12 @@ export class AuthService {
   }
 
   loginWithGoogle(idToken: string): Promise<AuthResult> {
-    return this.authenticate(AuthPath.google, { idToken }, GOOGLE_MESSAGES, 'Google sign-in failed');
+    return this.authenticate(
+      AuthPath.google,
+      { idToken },
+      GOOGLE_MESSAGES,
+      'Google sign-in failed',
+    );
   }
 
   /** Renews the access token from the HttpOnly cookie; concurrent callers share one request. */

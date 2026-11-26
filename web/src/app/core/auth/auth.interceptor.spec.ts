@@ -69,9 +69,9 @@ describe('authInterceptor', () => {
     expect(backend.expectOne(`${API}/api/auth/login`).request.headers.has('Authorization')).toBe(
       false,
     );
-    expect(backend.expectOne('https://elsewhere.test/data').request.headers.has('Authorization')).toBe(
-      false,
-    );
+    expect(
+      backend.expectOne('https://elsewhere.test/data').request.headers.has('Authorization'),
+    ).toBe(false);
   });
 
   it('renews a token that is about to expire before sending', () => {

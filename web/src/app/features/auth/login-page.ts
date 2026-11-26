@@ -82,7 +82,9 @@ export class LoginPage {
   constructor() {
     afterNextRender(() => {
       this.googleSignIn
-        .renderButton(this.googleButton().nativeElement, (idToken) => this.signInWithGoogle(idToken))
+        .renderButton(this.googleButton().nativeElement, (idToken) =>
+          this.signInWithGoogle(idToken),
+        )
         .catch((error: Error) => this.errorMessage.set(error.message));
     });
   }

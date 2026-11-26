@@ -60,10 +60,15 @@ describe('AuthService', () => {
   it('maps backend validation errors to fields on register', async () => {
     const result = service.register('bad', 'x');
 
-    http.expectOne(`${API}/api/auth/register`).flush(
-      { message: 'Validation failed', validationErrors: [{ field: 'email', message: 'invalid' }] },
-      { status: 400, statusText: 'Bad Request' },
-    );
+    http
+      .expectOne(`${API}/api/auth/register`)
+      .flush(
+        {
+          message: 'Validation failed',
+          validationErrors: [{ field: 'email', message: 'invalid' }],
+        },
+        { status: 400, statusText: 'Bad Request' },
+      );
 
     expect(await result).toEqual({
       ok: false,

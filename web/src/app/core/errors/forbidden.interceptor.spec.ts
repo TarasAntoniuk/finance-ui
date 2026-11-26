@@ -31,7 +31,9 @@ describe('forbiddenInterceptor', () => {
     let failed = false;
     http.get(`${API}/api/organizations/2`).subscribe({ error: () => (failed = true) });
 
-    backend.expectOne(`${API}/api/organizations/2`).flush({ message: 'Other organization' }, FORBIDDEN);
+    backend
+      .expectOne(`${API}/api/organizations/2`)
+      .flush({ message: 'Other organization' }, FORBIDDEN);
 
     expect(notifier.error).toHaveBeenCalledWith('Other organization');
     expect(failed).toBe(true);

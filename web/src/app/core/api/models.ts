@@ -1,0 +1,31 @@
+import { components } from './schema';
+
+export type Schemas = components['schemas'];
+
+export type DocumentStatus = 'DRAFT' | 'POSTED' | 'CANCELLED';
+export type HolderType = Schemas['BankAccountResponseDto']['holderType'];
+
+export type BankAccount = Schemas['BankAccountResponseDto'] & { readonly id: number };
+export type Counterparty = Schemas['CounterpartyResponseDto'] & { readonly id: number };
+export type Currency = Schemas['CurrencyResponseDto'] & { readonly id: number };
+export type Organization = Schemas['OrganizationResponseDto'] & { readonly id: number };
+
+export interface PageMetadata {
+  readonly currentPage: number;
+  readonly totalPages: number;
+  readonly pageSize: number;
+  readonly totalElements: number;
+}
+
+export interface Page<T> {
+  readonly content: readonly T[];
+  readonly metadata: PageMetadata;
+}
+
+export interface PageRequest {
+  readonly page: number;
+  readonly size: number;
+}
+
+export const DEFAULT_PAGE_SIZE = 20;
+export const LOOKUP_PAGE_SIZE = 500;

@@ -61,13 +61,19 @@ describe('LoginPage', () => {
   });
 
   it('shows the error returned by the API', async () => {
-    auth.login.mockResolvedValue({ ok: false, message: 'Invalid email or password', fieldErrors: {} });
+    auth.login.mockResolvedValue({
+      ok: false,
+      message: 'Invalid email or password',
+      fieldErrors: {},
+    });
     type('input[type=email]', 'user@example.com');
     type('input[type=password]', 'wrong');
 
     await submit();
 
-    expect(element.querySelector('[role=alert]')?.textContent).toContain('Invalid email or password');
+    expect(element.querySelector('[role=alert]')?.textContent).toContain(
+      'Invalid email or password',
+    );
     expect(router.navigateByUrl).not.toHaveBeenCalled();
   });
 

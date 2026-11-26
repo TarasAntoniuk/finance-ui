@@ -42,8 +42,7 @@ function serialize(result: unknown): string {
   return TestBed.inject(Router).serializeUrl(result as UrlTree);
 }
 
-const runAuthGuard = () =>
-  TestBed.runInInjectionContext(() => authGuard({} as never, {} as never));
+const runAuthGuard = () => TestBed.runInInjectionContext(() => authGuard({} as never, {} as never));
 
 describe('authGuard', () => {
   it('lets a valid session through', async () => {
@@ -91,14 +90,16 @@ describe('adminGuard', () => {
   it('matches for admins', () => {
     setup({ admin: true });
 
-    expect(TestBed.runInInjectionContext(() => adminGuard({} as never, [], {} as never))).toBe(true);
+    expect(TestBed.runInInjectionContext(() => adminGuard({} as never, [], {} as never))).toBe(
+      true,
+    );
   });
 
   it('redirects everyone else to the dashboard', () => {
     setup({ admin: false });
 
-    expect(serialize(TestBed.runInInjectionContext(() => adminGuard({} as never, [], {} as never)))).toBe(
-      '/dashboard',
-    );
+    expect(
+      serialize(TestBed.runInInjectionContext(() => adminGuard({} as never, [], {} as never))),
+    ).toBe('/dashboard');
   });
 });

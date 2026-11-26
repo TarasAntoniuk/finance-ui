@@ -11,6 +11,8 @@ describe('ComingSoonPage', () => {
     const fixture = TestBed.createComponent(ComingSoonPage);
     fixture.detectChanges();
 
-    expect((fixture.nativeElement as HTMLElement).querySelector('h1')?.textContent).toBe('Payments');
+    expect((fixture.nativeElement as HTMLElement).querySelector('h1')?.textContent).toBe(
+      'Payments',
+    );
   });
 });

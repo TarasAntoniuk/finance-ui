@@ -19,7 +19,9 @@ describe('routes', () => {
   });
 
   it('restricts administration pages to admins', () => {
-    const adminPaths = NAVIGATION.filter((group) => group.adminOnly).flatMap((group) => group.items);
+    const adminPaths = NAVIGATION.filter((group) => group.adminOnly).flatMap(
+      (group) => group.items,
+    );
 
     for (const item of adminPaths) {
       expect(children.find((route) => route.path === item.path)?.canMatch).toContain(adminGuard);
