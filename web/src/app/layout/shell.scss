@@ -1,0 +1,31 @@
+$drawer-width: 264px;
+$tablet-min: 600px;
+
+.shell {
+  height: 100dvh;
+}
+
+.shell__drawer {
+  width: $drawer-width;
+}
+
+.shell__brand {
+  padding: 20px 16px 8px;
+  font: var(--mat-sys-title-large);
+}
+
+.shell__toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  gap: 8px;
+  background: var(--mat-sys-surface-container);
+}
+
+.shell__content {
+  padding: 16px;
+
+  @media (min-width: $tablet-min) {
+    padding: 24px;
+  }
+}
