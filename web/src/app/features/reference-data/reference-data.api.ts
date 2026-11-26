@@ -3,7 +3,9 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { injectApiUrl } from '../../core/api/api-url';
 import {
+  Bank,
   BankAccount,
+  Country,
   Counterparty,
   Currency,
   HolderType,
@@ -34,6 +36,14 @@ export class ReferenceDataApi {
         params: this.lookupPage,
       })
       .pipe(map((raw) => toPage(raw).content as readonly Counterparty[]));
+  }
+
+  banks(): Observable<readonly Bank[]> {
+    return this.http.get<readonly Bank[]>(this.url('/api/banks'));
+  }
+
+  countries(): Observable<readonly Country[]> {
+    return this.http.get<readonly Country[]>(this.url('/api/countries'));
   }
 
   currencies(): Observable<readonly Currency[]> {

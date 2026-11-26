@@ -1,0 +1,62 @@
+<app-page-header title="Bank accounts" [createLabel]="createLabel()" (create)="create()" />
+
+<mat-chip-listbox
+  class="filters"
+  aria-label="Filter by holder"
+  [value]="holderFilter()"
+  (change)="filterBy($event.value)"
+>
+  @for (filter of holderFilters; track filter.value) {
+    <mat-chip-option [value]="filter.value" [selected]="holderFilter() === filter.value">
+      {{ filter.label }}
+    </mat-chip-option>
+  }
+</mat-chip-listbox>
+
+<app-data-list
+  [items]="visible()"
+  [columns]="columns"
+  [loading]="loading()"
+  emptyMessage="No bank accounts yet."
+  (rowSelected)="edit($event)"
+>
+  @if (canWrite()) {
+    <ng-template appRowActions let-account>
+      <button
+        mat-icon-button
+        aria-label="Row actions"
+        [matMenuTriggerFor]="menu"
+        (click)="$event.stopPropagation()"
+      >
+        <mat-icon>more_vert</mat-icon>
+      </button>
+      <mat-menu #menu="matMenu" xPosition="before">
+        <button mat-menu-item (click)="edit(account)">
+          <mat-icon>edit</mat-icon>
+          <span>Edit</span>
+        </button>
+        <button mat-menu-item (click)="toggleDefault(account)">
+          <mat-icon>{{ account.isDefault ? 'star_outline' : 'star' }}</mat-icon>
+          <span>{{ account.isDefault ? 'Remove default' : 'Make default' }}</span>
+        </button>
+        @for (action of statusActions; track action.status) {
+          @if (action.status !== account.status) {
+            <button mat-menu-item (click)="changeStatus(account, action.status)">
+              <mat-icon>{{ action.icon }}</mat-icon>
+              <span>{{ action.label }}</span>
+            </button>
+          }
+        }
+      </mat-menu>
+    </ng-template>
+  }
+</app-data-list>
+
+<mat-paginator
+  [length]="filtered().length"
+  [pageIndex]="pageIndex()"
+  [pageSize]="pageSize()"
+  [pageSizeOptions]="pageSizeOptions"
+  [hidePageSize]="isHandset()"
+  (page)="changePage($event)"
+/>

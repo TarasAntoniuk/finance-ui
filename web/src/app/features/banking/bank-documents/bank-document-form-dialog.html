@@ -1,7 +1,7 @@
-<h2 mat-dialog-title>{{ title() }}</h2>
+<h2 mat-dialog-title>{{ title }}</h2>
 
 <mat-dialog-content>
-  <form id="bank-payment-form" class="payment-form" [formGroup]="form" (ngSubmit)="save()">
+  <form id="bank-document-form" class="form-grid" [formGroup]="form" (ngSubmit)="save()">
     <mat-form-field appearance="outline">
       <mat-label>Date and time</mat-label>
       <input matInput type="datetime-local" formControlName="transactionDateTime" />
@@ -9,9 +9,9 @@
     </mat-form-field>
 
     <mat-form-field appearance="outline">
-      <mat-label>Payment type</mat-label>
-      <mat-select formControlName="paymentType">
-        @for (type of paymentTypes; track type.value) {
+      <mat-label>Type</mat-label>
+      <mat-select formControlName="type">
+        @for (type of types; track type.value) {
           <mat-option [value]="type.value">{{ type.label }}</mat-option>
         }
       </mat-select>
@@ -76,21 +76,21 @@
       <mat-error>Required</mat-error>
     </mat-form-field>
 
-    <mat-form-field appearance="outline" class="payment-form__wide">
+    <mat-form-field appearance="outline" class="form-grid__wide">
       <mat-label>Payment purpose</mat-label>
       <textarea matInput rows="2" formControlName="paymentPurpose"></textarea>
     </mat-form-field>
 
-    <mat-form-field appearance="outline" class="payment-form__wide">
+    <mat-form-field appearance="outline" class="form-grid__wide">
       <mat-label>Description</mat-label>
       <input matInput formControlName="description" />
     </mat-form-field>
 
-    <mat-expansion-panel class="payment-form__wide">
+    <mat-expansion-panel class="form-grid__wide">
       <mat-expansion-panel-header>
         <mat-panel-title>Bank details</mat-panel-title>
       </mat-expansion-panel-header>
-      <div class="payment-form">
+      <div class="form-grid">
         <mat-form-field appearance="outline">
           <mat-label>Bank commission</mat-label>
           <input
@@ -107,8 +107,8 @@
           <input matInput type="date" formControlName="valueDate" />
         </mat-form-field>
         <mat-form-field appearance="outline">
-          <mat-label>Outgoing document number</mat-label>
-          <input matInput formControlName="outgoingDocumentNumber" />
+          <mat-label>{{ kind.numberLabel }}</mat-label>
+          <input matInput formControlName="documentNumber" />
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Payment reference</mat-label>
@@ -129,7 +129,7 @@
 
 <mat-dialog-actions align="end">
   <button mat-button mat-dialog-close type="button">Cancel</button>
-  <button mat-flat-button type="submit" form="bank-payment-form" [disabled]="saving()">
+  <button mat-flat-button type="submit" form="bank-document-form" [disabled]="saving()">
     @if (saving()) {
       <mat-spinner diameter="20" />
     } @else {

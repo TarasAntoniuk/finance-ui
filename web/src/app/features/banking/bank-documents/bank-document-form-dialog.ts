@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -14,12 +14,15 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { errorMessage } from '../../../core/errors/error-message';
 import { Notifier } from '../../../core/errors/notifier';
 import { nowForDateTimeInput } from '../../../shared/format/date-time';
+import { optionalText, requiredValue } from '../../../shared/forms/form-values';
+import { accountLabel } from '../../reference-data/account-label';
 import { ReferenceDataApi } from '../../reference-data/reference-data.api';
-import { BankPayment, BankPaymentRequest, PAYMENT_TYPE_OPTIONS, PaymentType } from './bank-payment';
-import { BankPaymentsApi } from './bank-payments.api';
+import { BankDocument, BankDocumentKind, BankDocumentRequest, typeOptions } from './bank-document';
+import { BankDocumentsApi } from './bank-documents.api';
 
-export interface BankPaymentFormData {
-  readonly payment?: BankPayment;
+export interface BankDocumentFormData {
+  readonly kind: BankDocumentKind;
+  readonly document?: BankDocument;
 }
 
 const MIN_AMOUNT = 0.01;
@@ -27,7 +30,7 @@ const SECONDS_SUFFIX = ':00';
 const DATE_TIME_INPUT_LENGTH = 16;
 
 @Component({
-  selector: 'app-bank-payment-form-dialog',
+  selector: 'app-bank-document-form-dialog',
   imports: [
     ReactiveFormsModule,
     MatDialogModule,
@@ -38,26 +41,29 @@ const DATE_TIME_INPUT_LENGTH = 16;
     MatExpansionModule,
     MatProgressSpinnerModule,
   ],
-  templateUrl: './bank-payment-form-dialog.html',
-  styleUrl: './bank-payment-form-dialog.scss',
+  templateUrl: './bank-document-form-dialog.html',
 })
-export class BankPaymentFormDialog {
-  private readonly api = inject(BankPaymentsApi);
+export class BankDocumentFormDialog {
+  private readonly api = inject(BankDocumentsApi);
   private readonly referenceData = inject(ReferenceDataApi);
   private readonly notifier = inject(Notifier);
   private readonly dialogRef =
-    inject<MatDialogRef<BankPaymentFormDialog, BankPayment>>(MatDialogRef);
-  private readonly existing = inject<BankPaymentFormData>(MAT_DIALOG_DATA).payment;
+    inject<MatDialogRef<BankDocumentFormDialog, BankDocument>>(MatDialogRef);
+  private readonly data = inject<BankDocumentFormData>(MAT_DIALOG_DATA);
+  private readonly existing = this.data.document;
   private readonly defaultOrganizationId =
     inject(AuthService).currentUser()?.organizationId ?? null;
 
+  protected readonly kind = this.data.kind;
   protected readonly isEdit = this.existing !== undefined;
-  protected readonly paymentTypes = PAYMENT_TYPE_OPTIONS;
+  protected readonly title = `${this.isEdit ? 'Edit' : 'New'} ${this.kind.noun}`;
+  protected readonly types = typeOptions(this.kind);
+  protected readonly accountLabel = accountLabel;
   protected readonly saving = signal(false);
 
   protected readonly form = inject(FormBuilder).group({
     transactionDateTime: [this.initialDateTime(), Validators.required],
-    paymentType: [this.existing?.paymentType ?? (null as PaymentType | null), Validators.required],
+    type: [this.existing?.type ?? (null as string | null), Validators.required],
     organizationId: [
       this.existing?.organization?.id ?? this.defaultOrganizationId,
       Validators.required,
@@ -79,7 +85,7 @@ export class BankPaymentFormDialog {
     paymentPurpose: [this.existing?.paymentPurpose ?? ''],
     description: [this.existing?.description ?? ''],
     paymentReference: [this.existing?.paymentReference ?? ''],
-    outgoingDocumentNumber: [this.existing?.outgoingDocumentNumber ?? ''],
+    documentNumber: [this.existing?.documentNumber ?? ''],
     valueDate: [this.existing?.valueDate ?? ''],
     externalTransactionId: [this.existing?.externalTransactionId ?? ''],
     bankReference: [this.existing?.bankReference ?? ''],
@@ -102,7 +108,6 @@ export class BankPaymentFormDialog {
     this.form.controls.counterpartyId.valueChanges,
     this.form.controls.counterpartyId.value,
   );
-  protected readonly title = computed(() => (this.isEdit ? 'Edit payment' : 'New payment'));
 
   constructor() {
     const destroyRef = inject(DestroyRef);
@@ -117,11 +122,6 @@ export class BankPaymentFormDialog {
       .subscribe((accountId) => this.useAccountCurrency(accountId));
   }
 
-  protected accountLabel(account: BankAccount): string {
-    const name = account.accountName ? ` · ${account.accountName}` : '';
-    return `${account.accountNumber}${name}`;
-  }
-
   protected async save(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -131,7 +131,9 @@ export class BankPaymentFormDialog {
     try {
       const request = this.toRequest();
       const saved = await firstValueFrom(
-        this.existing ? this.api.update(this.existing.id, request) : this.api.create(request),
+        this.existing
+          ? this.api.update(this.kind, this.existing.id, request)
+          : this.api.create(this.kind, request),
       );
       this.dialogRef.close(saved);
     } catch (error) {
@@ -172,37 +174,25 @@ export class BankPaymentFormDialog {
     return existing ? existing.slice(0, DATE_TIME_INPUT_LENGTH) : nowForDateTimeInput();
   }
 
-  private toRequest(): BankPaymentRequest {
+  private toRequest(): BankDocumentRequest {
     const value = this.form.getRawValue();
     return {
       transactionDateTime: `${value.transactionDateTime}${SECONDS_SUFFIX}`,
-      paymentType: required(value.paymentType),
-      organizationId: required(value.organizationId),
-      accountId: required(value.accountId),
-      counterpartyId: required(value.counterpartyId),
+      type: requiredValue(value.type),
+      organizationId: requiredValue(value.organizationId),
+      accountId: requiredValue(value.accountId),
+      counterpartyId: requiredValue(value.counterpartyId),
       counterpartyBankAccountId: value.counterpartyBankAccountId ?? undefined,
-      currencyId: required(value.currencyId),
-      amount: required(value.amount),
+      currencyId: requiredValue(value.currencyId),
+      amount: requiredValue(value.amount),
       bankCommission: value.bankCommission ?? undefined,
       paymentPurpose: optionalText(value.paymentPurpose),
       description: optionalText(value.description),
       paymentReference: optionalText(value.paymentReference),
-      outgoingDocumentNumber: optionalText(value.outgoingDocumentNumber),
+      documentNumber: optionalText(value.documentNumber),
       valueDate: optionalText(value.valueDate),
       externalTransactionId: optionalText(value.externalTransactionId),
       bankReference: optionalText(value.bankReference),
     };
   }
-}
-
-function required<T>(value: T | null): T {
-  if (value === null) {
-    throw new Error('A required field passed validation without a value');
-  }
-  return value;
-}
-
-function optionalText(value: string | null): string | undefined {
-  const trimmed = value?.trim();
-  return trimmed ? trimmed : undefined;
 }

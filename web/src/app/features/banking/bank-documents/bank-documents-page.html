@@ -1,12 +1,4 @@
-<header class="page-header">
-  <h1 class="page-header__title">Payments</h1>
-  @if (canWrite() && !isHandset()) {
-    <button mat-flat-button (click)="create()">
-      <mat-icon>add</mat-icon>
-      New payment
-    </button>
-  }
-</header>
+<app-page-header [title]="kind.title" [createLabel]="createLabel()" (create)="create()" />
 
 <mat-chip-listbox
   class="filters"
@@ -22,44 +14,44 @@
 </mat-chip-listbox>
 
 <app-data-list
-  [items]="payments()"
+  [items]="documents()"
   [columns]="columns"
   [loading]="loading()"
-  emptyMessage="No payments match this filter."
+  emptyMessage="Nothing matches this filter."
   (rowSelected)="view($event)"
 >
-  <ng-template appRowActions let-payment>
+  <ng-template appRowActions let-document>
     <button
       mat-icon-button
-      aria-label="Payment actions"
+      aria-label="Row actions"
       [matMenuTriggerFor]="actions"
       (click)="$event.stopPropagation()"
     >
       <mat-icon>more_vert</mat-icon>
     </button>
     <mat-menu #actions="matMenu" xPosition="before">
-      <button mat-menu-item (click)="view(payment)">
+      <button mat-menu-item (click)="view(document)">
         <mat-icon>visibility</mat-icon>
         <span>View</span>
       </button>
-      @if (canWrite() && payment.status === 'DRAFT') {
-        <button mat-menu-item (click)="edit(payment)">
+      @if (canWrite() && document.status === 'DRAFT') {
+        <button mat-menu-item (click)="edit(document)">
           <mat-icon>edit</mat-icon>
           <span>Edit</span>
         </button>
-        <button mat-menu-item (click)="post(payment)">
+        <button mat-menu-item (click)="post(document)">
           <mat-icon>task_alt</mat-icon>
           <span>Post</span>
         </button>
       }
-      @if (canWrite() && payment.status === 'POSTED') {
-        <button mat-menu-item (click)="unpost(payment)">
+      @if (canWrite() && document.status === 'POSTED') {
+        <button mat-menu-item (click)="unpost(document)">
           <mat-icon>undo</mat-icon>
           <span>Unpost</span>
         </button>
       }
-      @if (isAdmin() && payment.status === 'DRAFT') {
-        <button mat-menu-item (click)="remove(payment)">
+      @if (isAdmin() && document.status === 'DRAFT') {
+        <button mat-menu-item (click)="remove(document)">
           <mat-icon>delete</mat-icon>
           <span>Delete</span>
         </button>
@@ -76,9 +68,3 @@
   [hidePageSize]="isHandset()"
   (page)="changePage($event)"
 />
-
-@if (canWrite() && isHandset()) {
-  <button mat-fab class="fab" aria-label="New payment" (click)="create()">
-    <mat-icon>add</mat-icon>
-  </button>
-}

@@ -6,5 +6,6 @@ export interface Column<T> {
   readonly header: string;
   readonly value: (row: T) => string;
   readonly align?: 'start' | 'end';
+  readonly nowrap?: boolean;
   readonly role?: ColumnRole;
 }

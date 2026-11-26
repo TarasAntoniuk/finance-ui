@@ -6,9 +6,10 @@ import { BankAccount } from '../../../core/api/models';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Notifier } from '../../../core/errors/notifier';
 import { ReferenceDataApi } from '../../reference-data/reference-data.api';
-import { BankPayment } from './bank-payment';
-import { BankPaymentFormData, BankPaymentFormDialog } from './bank-payment-form-dialog';
-import { BankPaymentsApi } from './bank-payments.api';
+import { BankDocument } from './bank-document';
+import { BankDocumentFormData, BankDocumentFormDialog } from './bank-document-form-dialog';
+import { PAYMENTS } from './bank-document-kinds';
+import { BankDocumentsApi } from './bank-documents.api';
 
 const ACCOUNT: BankAccount = {
   id: 11,
@@ -20,18 +21,20 @@ const ACCOUNT: BankAccount = {
 
 type FormValue = Record<string, unknown>;
 
-describe('BankPaymentFormDialog', () => {
+describe('BankDocumentFormDialog', () => {
   const api = { create: vi.fn(), update: vi.fn() };
   const dialogRef = { close: vi.fn() };
 
-  function render(data: BankPaymentFormData = {}): ComponentFixture<BankPaymentFormDialog> {
+  function render(
+    data: BankDocumentFormData = { kind: PAYMENTS },
+  ): ComponentFixture<BankDocumentFormDialog> {
     vi.clearAllMocks();
     TestBed.configureTestingModule({
-      imports: [BankPaymentFormDialog],
+      imports: [BankDocumentFormDialog],
       providers: [
         { provide: MAT_DIALOG_DATA, useValue: data },
         { provide: MatDialogRef, useValue: dialogRef },
-        { provide: BankPaymentsApi, useValue: api },
+        { provide: BankDocumentsApi, useValue: api },
         { provide: Notifier, useValue: { error: vi.fn() } },
         { provide: AuthService, useValue: { currentUser: signal({ organizationId: 1 }) } },
         {
@@ -45,12 +48,12 @@ describe('BankPaymentFormDialog', () => {
         },
       ],
     });
-    const fixture = TestBed.createComponent(BankPaymentFormDialog);
+    const fixture = TestBed.createComponent(BankDocumentFormDialog);
     fixture.detectChanges();
     return fixture;
   }
 
-  function form(fixture: ComponentFixture<BankPaymentFormDialog>) {
+  function form(fixture: ComponentFixture<BankDocumentFormDialog>) {
     return (
       fixture.componentInstance as unknown as {
         form: {
@@ -61,7 +64,7 @@ describe('BankPaymentFormDialog', () => {
     ).form;
   }
 
-  async function save(fixture: ComponentFixture<BankPaymentFormDialog>): Promise<void> {
+  async function save(fixture: ComponentFixture<BankDocumentFormDialog>): Promise<void> {
     await (fixture.componentInstance as unknown as { save(): Promise<void> }).save();
   }
 
@@ -83,12 +86,12 @@ describe('BankPaymentFormDialog', () => {
   });
 
   it('creates a payment with seconds added and empty texts dropped', async () => {
-    const created = { id: 99 } as BankPayment;
+    const created = { id: 99 } as BankDocument;
     api.create.mockReturnValue(of(created));
     const fixture = render();
     form(fixture).patchValue({
       transactionDateTime: '2026-11-26T10:30',
-      paymentType: 'RENT',
+      type: 'RENT',
       accountId: 11,
       counterpartyId: 5,
       amount: 1500,
@@ -99,9 +102,10 @@ describe('BankPaymentFormDialog', () => {
     await save(fixture);
 
     expect(api.create).toHaveBeenCalledWith(
+      PAYMENTS,
       expect.objectContaining({
         transactionDateTime: '2026-11-26T10:30:00',
-        paymentType: 'RENT',
+        type: 'RENT',
         organizationId: 1,
         currencyId: 2,
         amount: 1500,
@@ -116,20 +120,21 @@ describe('BankPaymentFormDialog', () => {
     const payment = {
       id: 7,
       status: 'DRAFT',
-      paymentType: 'RENT',
+      type: 'RENT',
       transactionDateTime: '2026-11-10T10:00:00',
       amount: 1200,
       organization: { id: 1, name: 'Bronya LLC' },
       account: ACCOUNT,
       counterparty: { id: 5, name: 'Landlord', code: 'L', type: 'SUPPLIER' },
       currency: ACCOUNT.currency,
-    } as BankPayment;
+    } as BankDocument;
     api.update.mockReturnValue(of(payment));
-    const fixture = render({ payment });
+    const fixture = render({ kind: PAYMENTS, document: payment });
 
     await save(fixture);
 
     expect(api.update).toHaveBeenCalledWith(
+      PAYMENTS,
       7,
       expect.objectContaining({ transactionDateTime: '2026-11-10T10:00:00', amount: 1200 }),
     );

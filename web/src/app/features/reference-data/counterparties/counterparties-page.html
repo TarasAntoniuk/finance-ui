@@ -1,0 +1,49 @@
+<app-page-header title="Counterparties" [createLabel]="createLabel()" (create)="create()" />
+
+<app-data-list
+  [items]="counterparties()"
+  [columns]="columns"
+  [loading]="loading()"
+  emptyMessage="No counterparties yet."
+  (rowSelected)="edit($event)"
+>
+  @if (canWrite()) {
+    <ng-template appRowActions let-counterparty>
+      <button
+        mat-icon-button
+        aria-label="Row actions"
+        [matMenuTriggerFor]="menu"
+        (click)="$event.stopPropagation()"
+      >
+        <mat-icon>more_vert</mat-icon>
+      </button>
+      <mat-menu #menu="matMenu" xPosition="before">
+        <button mat-menu-item (click)="edit(counterparty)">
+          <mat-icon>edit</mat-icon>
+          <span>Edit</span>
+        </button>
+        <button mat-menu-item (click)="toggleActive(counterparty)">
+          <mat-icon>{{
+            counterparty.isActive === false ? 'check_circle' : 'pause_circle'
+          }}</mat-icon>
+          <span>{{ counterparty.isActive === false ? 'Activate' : 'Deactivate' }}</span>
+        </button>
+        @if (isAdmin()) {
+          <button mat-menu-item (click)="remove(counterparty)">
+            <mat-icon>delete</mat-icon>
+            <span>Delete</span>
+          </button>
+        }
+      </mat-menu>
+    </ng-template>
+  }
+</app-data-list>
+
+<mat-paginator
+  [length]="page().metadata.totalElements"
+  [pageIndex]="pageIndex()"
+  [pageSize]="pageSize()"
+  [pageSizeOptions]="pageSizeOptions"
+  [hidePageSize]="isHandset()"
+  (page)="changePage($event)"
+/>

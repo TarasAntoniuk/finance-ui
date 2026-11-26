@@ -9,6 +9,9 @@ export type BankAccount = Schemas['BankAccountResponseDto'] & { readonly id: num
 export type Counterparty = Schemas['CounterpartyResponseDto'] & { readonly id: number };
 export type Currency = Schemas['CurrencyResponseDto'] & { readonly id: number };
 export type Organization = Schemas['OrganizationResponseDto'] & { readonly id: number };
+export type Bank = Schemas['BankResponseDto'] & { readonly id: number };
+export type Country = Schemas['CountryResponseDto'] & { readonly id: number };
+export type AccountStatus = NonNullable<Schemas['BankAccountResponseDto']['status']>;
 
 export interface PageMetadata {
   readonly currentPage: number;

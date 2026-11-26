@@ -40,7 +40,12 @@
           >
             {{ column.header }}
           </th>
-          <td mat-cell *matCellDef="let row" [class.data-list__cell--end]="column.align === 'end'">
+          <td
+            mat-cell
+            *matCellDef="let row"
+            [class.data-list__cell--end]="column.align === 'end'"
+            [class.data-list__cell--nowrap]="column.nowrap"
+          >
             @if (column.role === 'status') {
               <app-status-badge [status]="column.value(row)" />
             } @else {

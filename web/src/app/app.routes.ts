@@ -1,15 +1,40 @@
 import { Route, Routes } from '@angular/router';
 import { adminGuard, authGuard, guestGuard } from './core/auth/auth.guards';
+import {
+  BANK_DOCUMENT_KIND,
+  BankDocumentKind,
+} from './features/banking/bank-documents/bank-document';
+import { PAYMENTS, RECEIPTS } from './features/banking/bank-documents/bank-document-kinds';
 import { DEFAULT_ROUTE, NAVIGATION, NavGroup } from './layout/navigation';
 
-type PageLoader = NonNullable<Route['loadComponent']>;
+type PageRoute = Pick<Route, 'loadComponent' | 'providers'>;
 
-const comingSoon: PageLoader = () =>
-  import('./features/coming-soon/coming-soon-page').then((m) => m.ComingSoonPage);
+const comingSoon: PageRoute = {
+  loadComponent: () =>
+    import('./features/coming-soon/coming-soon-page').then((m) => m.ComingSoonPage),
+};
 
-const PAGES: Readonly<Record<string, PageLoader>> = {
-  'bank-payments': () =>
-    import('./features/banking/bank-payments/bank-payments-page').then((m) => m.BankPaymentsPage),
+const bankDocuments = (kind: BankDocumentKind): PageRoute => ({
+  loadComponent: () =>
+    import('./features/banking/bank-documents/bank-documents-page').then(
+      (m) => m.BankDocumentsPage,
+    ),
+  providers: [{ provide: BANK_DOCUMENT_KIND, useValue: kind }],
+});
+
+const PAGES: Readonly<Record<string, PageRoute>> = {
+  'bank-payments': bankDocuments(PAYMENTS),
+  'bank-receipts': bankDocuments(RECEIPTS),
+  'bank-accounts': {
+    loadComponent: () =>
+      import('./features/banking/bank-accounts/bank-accounts-page').then((m) => m.BankAccountsPage),
+  },
+  counterparties: {
+    loadComponent: () =>
+      import('./features/reference-data/counterparties/counterparties-page').then(
+        (m) => m.CounterpartiesPage,
+      ),
+  },
 };
 
 function pageRoutes(group: NavGroup): Route[] {
@@ -17,7 +42,7 @@ function pageRoutes(group: NavGroup): Route[] {
     path: item.path,
     title: item.label,
     canMatch: group.adminOnly ? [adminGuard] : [],
-    loadComponent: PAGES[item.path] ?? comingSoon,
+    ...(PAGES[item.path] ?? comingSoon),
   }));
 }
 

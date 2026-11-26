@@ -53,3 +53,19 @@ body {
   --mat-snack-bar-container-color: var(--mat-sys-error-container);
   --mat-snack-bar-supporting-text-color: var(--mat-sys-on-error-container);
 }
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  column-gap: 16px;
+  padding-top: 8px;
+
+  @media (min-width: 600px) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.form-grid__wide {
+  grid-column: 1 / -1;
+  margin-bottom: 16px;
+}
