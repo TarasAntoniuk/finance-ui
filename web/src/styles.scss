@@ -69,3 +69,23 @@ body {
   grid-column: 1 / -1;
   margin-bottom: 16px;
 }
+
+.tile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+
+  mat-form-field {
+    width: 100%;
+    max-width: 260px;
+  }
+}

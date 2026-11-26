@@ -7,5 +7,7 @@ export interface Column<T> {
   readonly value: (row: T) => string;
   readonly align?: 'start' | 'end';
   readonly nowrap?: boolean;
+  /** Set to false for a value shown only on phone cards. */
+  readonly desktop?: boolean;
   readonly role?: ColumnRole;
 }

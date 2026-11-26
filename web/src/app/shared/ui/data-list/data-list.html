@@ -31,7 +31,7 @@
 } @else {
   <div class="data-list__table-wrapper">
     <table mat-table [dataSource]="items()" class="data-list__table">
-      @for (column of columns(); track column.key) {
+      @for (column of desktopColumns(); track column.key) {
         <ng-container [matColumnDef]="column.key">
           <th
             mat-header-cell

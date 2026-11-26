@@ -25,8 +25,11 @@ export class DataList<T> {
 
   protected readonly isHandset = inject(Viewport).isHandset;
   protected readonly actions = contentChild(RowActions<T>);
+  protected readonly desktopColumns = computed(() =>
+    this.columns().filter((column) => column.desktop !== false),
+  );
   protected readonly displayedColumns = computed(() => {
-    const keys = this.columns().map((column) => column.key);
+    const keys = this.desktopColumns().map((column) => column.key);
     return this.actions() ? [...keys, ACTIONS_COLUMN] : keys;
   });
   protected readonly cardTitle = computed(() => this.columnFor('title'));

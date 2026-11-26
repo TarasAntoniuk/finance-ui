@@ -1,0 +1,70 @@
+<app-page-header title="Account turnovers" />
+
+<mat-chip-listbox
+  class="period-types"
+  aria-label="Period"
+  [value]="periodType()"
+  (change)="choosePeriodType($event.value)"
+>
+  @for (type of periodTypes; track type.value) {
+    <mat-chip-option [value]="type.value" [selected]="periodType() === type.value">
+      {{ type.label }}
+    </mat-chip-option>
+  }
+</mat-chip-listbox>
+
+<div class="toolbar-row">
+  @if (periodType() === 'CUSTOM') {
+    <div class="toolbar-row custom-range">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>From</mat-label>
+        <input
+          matInput
+          type="date"
+          [value]="period().start"
+          (change)="setCustomBound('start', $any($event.target).value)"
+        />
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>To</mat-label>
+        <input
+          matInput
+          type="date"
+          [value]="period().end"
+          (change)="setCustomBound('end', $any($event.target).value)"
+        />
+      </mat-form-field>
+    </div>
+  } @else {
+    <div class="period-nav">
+      <button mat-icon-button aria-label="Previous period" (click)="move(-1)">
+        <mat-icon>chevron_left</mat-icon>
+      </button>
+      <span>{{ periodLabel() }}</span>
+      <button mat-icon-button aria-label="Next period" (click)="move(1)">
+        <mat-icon>chevron_right</mat-icon>
+      </button>
+    </div>
+  }
+  <app-organization-filter [(organizationId)]="organizationId" />
+</div>
+
+@if (totals().length > 0) {
+  <section class="tile-grid" aria-label="Totals by currency">
+    @for (total of totals(); track total.currency) {
+      <app-stat-tile
+        [label]="total.currency + ' closing'"
+        [value]="total.closing"
+        [caption]="total.caption"
+      />
+    }
+  </section>
+}
+
+<app-data-list
+  [items]="accounts()"
+  [columns]="columns"
+  [loading]="loading()"
+  emptyMessage="No accounts for this period."
+  (rowSelected)="openDetails($event)"
+/>

@@ -1,0 +1,24 @@
+<header class="details-header">
+  <a mat-icon-button [routerLink]="backRoute" aria-label="Back to turnovers">
+    <mat-icon>arrow_back</mat-icon>
+  </a>
+  <div>
+    <h1>{{ details()?.accountNumber ?? 'Account' }}</h1>
+    <p>{{ details()?.accountName }} · {{ periodLabel() }}</p>
+  </div>
+</header>
+
+@if (tiles().length > 0) {
+  <section class="tile-grid" aria-label="Period summary">
+    @for (tile of tiles(); track tile.label) {
+      <app-stat-tile [label]="tile.label" [value]="tile.value" />
+    }
+  </section>
+}
+
+<app-data-list
+  [items]="movements()"
+  [columns]="columns"
+  [loading]="loading()"
+  emptyMessage="No movements in this period."
+/>

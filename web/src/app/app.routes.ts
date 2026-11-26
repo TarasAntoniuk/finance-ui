@@ -50,6 +50,21 @@ const PAGES: Readonly<Record<string, PageRoute>> = {
   'exchange-rates': entityPage(EXCHANGE_RATES),
   'accounting-policies': entityPage(ACCOUNTING_POLICIES),
   banks: entityPage(BANKS),
+  dashboard: {
+    loadComponent: () => import('./features/dashboard/dashboard-page').then((m) => m.DashboardPage),
+  },
+  'reports/account-balances': {
+    loadComponent: () =>
+      import('./features/reports/account-balances/account-balances-page').then(
+        (m) => m.AccountBalancesPage,
+      ),
+  },
+  'reports/account-turnovers': {
+    loadComponent: () =>
+      import('./features/reports/account-turnovers/account-turnovers-page').then(
+        (m) => m.AccountTurnoversPage,
+      ),
+  },
 };
 
 function pageRoutes(group: NavGroup): Route[] {
@@ -75,6 +90,14 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: DEFAULT_ROUTE },
       ...NAVIGATION.flatMap(pageRoutes),
+      {
+        path: 'reports/account-turnovers/:accountId',
+        title: 'Account movements',
+        loadComponent: () =>
+          import('./features/reports/account-turnover-details/account-turnover-details-page').then(
+            (m) => m.AccountTurnoverDetailsPage,
+          ),
+      },
     ],
   },
   { path: '**', redirectTo: DEFAULT_ROUTE },
