@@ -19,6 +19,7 @@ import { optionalText, requiredValue } from '../../../shared/forms/form-values';
 import { VAT_CATEGORY_LABELS, formatPercent } from '../../../shared/format/item-codes';
 import { formatMoney } from '../../../shared/format/money';
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
+import { contractChoices, contractRef } from '../../reference-data/contract-choices';
 import { ReferenceDataApi } from '../../reference-data/reference-data.api';
 import {
   InvoiceLineForm,
@@ -95,6 +96,7 @@ export class PurchaseInvoiceEditor {
       this.auth.isAdmin() ? Validators.required : [],
     ],
     supplierId: [null as number | null, Validators.required],
+    contractId: [null as number | null, Validators.required],
     supplierInvoiceNumber: ['', [Validators.required, Validators.maxLength(MAX_INVOICE_NUMBER)]],
     issueDate: ['', Validators.required],
     dueDate: [''],
@@ -152,6 +154,22 @@ export class PurchaseInvoiceEditor {
       this.invoice()?.currencyCode ??
       '',
   );
+  protected readonly contracts = contractChoices(
+    'SUPPLIER',
+    this.form.controls.contractId,
+    computed(() => this.formValue().supplierId),
+    computed(() => ({
+      organizationId: this.isAdmin() ? this.formValue().organizationId : null,
+      currencyCode: this.currencyCode(),
+    })),
+    computed(() => {
+      const invoice = this.invoice();
+      return contractRef(invoice?.contractId, invoice?.contractNumber, invoice?.supplierId);
+    }),
+  );
+  protected readonly lacksContract = computed(
+    () => this.formValue().supplierId !== null && this.contracts().length === 0,
+  );
   protected readonly isNew = computed(() => !this.id());
   protected readonly readOnly = computed(() => {
     const status = this.invoice()?.status;
@@ -181,6 +199,9 @@ export class PurchaseInvoiceEditor {
     this.form.valueChanges
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe(() => this.edited.set(this.edited() || this.form.dirty));
+    this.form.controls.supplierId.valueChanges
+      .pipe(takeUntilDestroyed(destroyRef))
+      .subscribe(() => this.form.controls.contractId.reset());
     effect(() => this.matchCurrency(this.invoice(), this.currencies()));
   }
 
@@ -266,6 +287,7 @@ export class PurchaseInvoiceEditor {
     this.form.patchValue({
       organizationId: invoice.organizationId ?? null,
       supplierId: invoice.supplierId ?? null,
+      contractId: invoice.contractId ?? null,
       supplierInvoiceNumber: invoice.supplierInvoiceNumber ?? '',
       issueDate: invoice.issueDate ?? '',
       dueDate: invoice.dueDate ?? '',
@@ -295,6 +317,7 @@ export class PurchaseInvoiceEditor {
     return {
       organizationId: this.isAdmin() ? (value.organizationId ?? undefined) : undefined,
       supplierId: requiredValue(value.supplierId),
+      contractId: requiredValue(value.contractId),
       supplierInvoiceNumber: requiredValue(optionalText(value.supplierInvoiceNumber) ?? null),
       issueDate: requiredValue(value.issueDate),
       dueDate: optionalText(value.dueDate),

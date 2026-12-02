@@ -1,6 +1,7 @@
 import { EntityConfig } from '../entity/entity-config';
 import { ACCOUNTING_POLICIES } from './accounting-policies';
 import { BANKS } from './banks';
+import { CONTRACTS } from './contracts';
 import { COUNTERPARTIES } from './counterparties';
 import { COUNTRIES } from './countries';
 import { CURRENCIES } from './currencies';
@@ -17,6 +18,7 @@ const CONFIGS: readonly EntityConfig[] = [
   ACCOUNTING_POLICIES,
   COUNTERPARTIES,
   ITEMS,
+  CONTRACTS,
 ];
 
 describe.each(CONFIGS.map((config) => [config.title, config] as const))(

@@ -130,6 +130,7 @@ function invoiceView(invoice: PurchaseInvoice) {
 function headerRows(invoice: PurchaseInvoice): readonly DetailRow[] {
   const rows: (DetailRow | null)[] = [
     optionalRow('Supplier', invoice.supplierName),
+    optionalRow('Contract', invoice.contractNumber),
     optionalRow('Supplier invoice number', invoice.supplierInvoiceNumber),
     optionalRow('Issue date', invoice.issueDate, formatDate),
     optionalRow('Due date', invoice.dueDate, formatDate),

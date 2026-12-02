@@ -44,6 +44,19 @@
     </mat-form-field>
 
     <mat-form-field appearance="outline">
+      <mat-label>Contract</mat-label>
+      <mat-select formControlName="contractId">
+        @for (contract of contracts(); track contract.value) {
+          <mat-option [value]="contract.value">{{ contract.label }}</mat-option>
+        }
+      </mat-select>
+      @if (lacksContract()) {
+        <mat-hint>No active supplier contract with this supplier; add one under Contracts</mat-hint>
+      }
+      <mat-error>Required</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
       <mat-label>Supplier invoice number</mat-label>
       <input matInput autocomplete="off" formControlName="supplierInvoiceNumber" />
       <mat-error>Required, at most 50 characters</mat-error>

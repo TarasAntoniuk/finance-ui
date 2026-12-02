@@ -7,6 +7,7 @@ import {
 import { PAYMENTS, RECEIPTS } from './features/banking/bank-documents/bank-document-kinds';
 import { ACCOUNTING_POLICIES } from './features/reference-data/entities/accounting-policies';
 import { BANKS } from './features/reference-data/entities/banks';
+import { CONTRACTS } from './features/reference-data/entities/contracts';
 import { COUNTERPARTIES } from './features/reference-data/entities/counterparties';
 import { COUNTRIES } from './features/reference-data/entities/countries';
 import { CURRENCIES } from './features/reference-data/entities/currencies';
@@ -40,6 +41,7 @@ const PAGES: Readonly<Record<string, PageRoute>> = {
       import('./features/banking/bank-accounts/bank-accounts-page').then((m) => m.BankAccountsPage),
   },
   counterparties: entityPage(COUNTERPARTIES),
+  contracts: entityPage(CONTRACTS),
   organizations: entityPage(ORGANIZATIONS),
   currencies: entityPage(CURRENCIES),
   countries: entityPage(COUNTRIES),

@@ -54,6 +54,14 @@ export class EntityFormDialog {
   );
   protected readonly options = loadOptions(this.fields, inject(ReferenceDataApi), inject(Injector));
 
+  constructor() {
+    if (this.isEdit) {
+      this.fields
+        .filter((field) => field.fixedOnEdit)
+        .forEach((field) => this.form.controls[field.key].disable());
+    }
+  }
+
   protected async save(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();

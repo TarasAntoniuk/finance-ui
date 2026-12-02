@@ -20,6 +20,9 @@
                 <mat-option [value]="option.value">{{ option.label }}</mat-option>
               }
             </mat-select>
+            @if (field.hint) {
+              <mat-hint>{{ field.hint }}</mat-hint>
+            }
             <mat-error>{{ fieldError(field) }}</mat-error>
           </mat-form-field>
         }

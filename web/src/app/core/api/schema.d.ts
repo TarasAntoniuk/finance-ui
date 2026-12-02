@@ -238,6 +238,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/contracts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get contract by ID */
+        get: operations["getById_4"];
+        /**
+         * Update contract
+         * @description Number, date and description only; counterparty, type and currency are fixed
+         */
+        put: operations["update_4"];
+        post?: never;
+        /**
+         * Delete contract
+         * @description ADMIN only. Refused while documents reference it; deactivate it instead
+         */
+        delete: operations["delete_4"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/banks/{id}": {
         parameters: {
             query?: never;
@@ -390,6 +415,7 @@ export interface paths {
          * Post bank receipt
          * @description DRAFT → POSTED. Writes the incoming bank transaction event dated with the receipt's date.
          *     A backdated receipt invalidates the daily balance snapshots it lands behind; they are rebuilt overnight.
+         *     A SUPPLIER_REFUND also closes the supplier's unused prepayments in counterparty settlements, oldest first.
          */
         post: operations["post"];
         delete?: never;
@@ -682,6 +708,27 @@ export interface paths {
         put?: never;
         /** Create counterparty */
         post: operations["create_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search contracts
+         * @description Scoped to the caller's organization, sorted by contract date
+         */
+        get: operations["search_2"];
+        put?: never;
+        /** Create contract */
+        post: operations["create_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1066,6 +1113,43 @@ export interface paths {
         head?: never;
         /** Activate counterparty */
         patch: operations["activate_1"];
+        trace?: never;
+    };
+    "/api/contracts/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Deactivate contract
+         * @description New documents can no longer use it; posted documents keep it
+         */
+        patch: operations["deactivate_2"];
+        trace?: never;
+    };
+    "/api/contracts/{id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Activate contract */
+        patch: operations["activate_2"];
         trace?: never;
     };
     "/api/banks/{id}/deactivate": {
@@ -1607,6 +1691,26 @@ export interface paths {
          * @description Oldest due date first
          */
         get: operations["getOpenItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settlements/balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Balances by counterparty, contract and settlement document
+         * @description One entry per counterparty and currency with the net balance, broken down by contract and then by open invoice or prepayment. Positive: we owe; negative: the counterparty owes us.
+         */
+        get: operations["getBalances"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2340,6 +2444,12 @@ export interface components {
             counterpartyBankAccountId?: number;
             /**
              * Format: int64
+             * @description Contract with the counterparty; required for SUPPLIER_REFUND (an active SUPPLIER contract), must be empty for the other types
+             * @example 3
+             */
+            contractId?: number;
+            /**
+             * Format: int64
              * @description ID of the currency for the transaction
              * @example 2
              */
@@ -2483,6 +2593,16 @@ export interface components {
             counterpartyBankAccount?: components["schemas"]["BankAccountResponseDto"];
             /** @description Currency information */
             currency?: components["schemas"]["CurrencyResponseDto"];
+            /**
+             * Format: int64
+             * @description Contract the document settles under; empty for types outside counterparty settlements
+             */
+            contractId?: number;
+            /**
+             * @description Number of that contract
+             * @example 2026/15
+             */
+            contractNumber?: string;
             /** @description Organization receiving the funds */
             organization?: components["schemas"]["OrganizationResponseDto"];
             /**
@@ -2716,6 +2836,12 @@ export interface components {
             counterpartyBankAccountId?: number;
             /**
              * Format: int64
+             * @description Contract with the counterparty; required for SUPPLIER_PAYMENT and CONTRACTOR_PAYMENT (an active SUPPLIER contract), must be empty for the other types
+             * @example 3
+             */
+            contractId?: number;
+            /**
+             * Format: int64
              * @description ID of the currency for the transaction
              * @example 2
              */
@@ -2810,6 +2936,16 @@ export interface components {
             counterpartyBankAccount?: components["schemas"]["BankAccountResponseDto"];
             /** @description Currency information */
             currency?: components["schemas"]["CurrencyResponseDto"];
+            /**
+             * Format: int64
+             * @description Contract the document settles under; empty for types outside counterparty settlements
+             */
+            contractId?: number;
+            /**
+             * @description Number of that contract
+             * @example 2026/15
+             */
+            contractNumber?: string;
             /** @description Organization making the payment */
             organization?: components["schemas"]["OrganizationResponseDto"];
             /**
@@ -2878,6 +3014,12 @@ export interface components {
             /** Format: int64 */
             supplierId: number;
             /**
+             * Format: int64
+             * @description BT-12, an active SUPPLIER contract with this supplier; settlements are kept per contract
+             * @example 3
+             */
+            contractId: number;
+            /**
              * @description BT-1, the supplier's own invoice number
              * @example INV-2026-0042
              */
@@ -2934,6 +3076,9 @@ export interface components {
             /** Format: int64 */
             supplierId?: number;
             supplierName?: string;
+            /** Format: int64 */
+            contractId?: number;
+            contractNumber?: string;
             supplierInvoiceNumber?: string;
             /** Format: date */
             issueDate?: string;
@@ -3078,6 +3223,68 @@ export interface components {
             notes?: string;
             /** Format: int64 */
             countryId?: number;
+        };
+        /** @description Contract with a supplier or a customer */
+        ContractRequest: {
+            /**
+             * Format: int64
+             * @description Organization; defaults to the caller's active organization
+             * @example 1
+             */
+            organizationId?: number;
+            /**
+             * Format: int64
+             * @description Counterparty; cannot change after creation
+             * @example 7
+             */
+            counterpartyId: number;
+            /**
+             * @description SUPPLIER for purchases and supplier payments, CUSTOMER for sales and customer receipts; cannot change after creation
+             * @example SUPPLIER
+             * @enum {string}
+             */
+            type: "SUPPLIER" | "CUSTOMER";
+            /**
+             * @description Contract number, unique per organization and counterparty
+             * @example 2026/15
+             */
+            number: string;
+            /**
+             * Format: date
+             * @description Date the contract was signed
+             * @example 2026-01-10
+             */
+            contractDate: string;
+            /**
+             * Format: int64
+             * @description Optional fixed currency; documents in another currency are refused. Cannot change after creation
+             * @example 2
+             */
+            currencyId?: number;
+            description?: string;
+        };
+        ContractResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            organizationId?: number;
+            /** Format: int64 */
+            counterpartyId?: number;
+            counterpartyName?: string;
+            /** @enum {string} */
+            type?: "SUPPLIER" | "CUSTOMER";
+            number?: string;
+            /** Format: date */
+            contractDate?: string;
+            /** Format: int64 */
+            currencyId?: number;
+            currencyCode?: string;
+            description?: string;
+            isActive?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
         };
         /** @description Bank data */
         BankRequestDto: {
@@ -3757,6 +3964,12 @@ export interface components {
             documentType?: string;
             /** Format: int64 */
             documentId?: number;
+            /** Format: int64 */
+            contractId?: number;
+            /** @example 2026/15 */
+            contractNumber?: string;
+            /** @enum {string} */
+            contractType?: "SUPPLIER" | "CUSTOMER";
             /** @example UAH */
             currencyCode?: string;
             /** Format: date */
@@ -3774,6 +3987,40 @@ export interface components {
             /** @description Unpaid and past its due date */
             overdue?: boolean;
         };
+        /** @description Balance of one contract and the settlement documents that make it up */
+        ContractBalance: {
+            /** Format: int64 */
+            contractId?: number;
+            contractNumber?: string;
+            /** @enum {string} */
+            contractType?: "SUPPLIER" | "CUSTOMER";
+            /**
+             * @description Positive: we owe the counterparty; negative: the counterparty owes us
+             * @example 1200
+             */
+            balance?: number;
+            /** @description Unpaid amount of invoices past their due date */
+            overdue?: number;
+            /** @description Open invoices and prepayments, oldest due date first */
+            documents?: components["schemas"]["OpenItemResponse"][];
+        };
+        /** @description Net balance with one counterparty in one currency, broken down by contract and settlement document */
+        CounterpartyBalance: {
+            /** Format: int64 */
+            organizationId?: number;
+            /** Format: int64 */
+            counterpartyId?: number;
+            counterpartyName?: string;
+            currencyCode?: string;
+            /**
+             * @description Sum over all contracts: positive: we owe; negative: the counterparty owes us
+             * @example 800
+             */
+            balance?: number;
+            /** @description Unpaid amount of invoices past their due date */
+            overdue?: number;
+            contracts?: components["schemas"]["ContractBalance"][];
+        };
         /** @description Paginated response wrapper containing a list of items and pagination metadata */
         PageResponsePurchaseInvoiceSummary: {
             /** @description List of items on the current page */
@@ -3789,6 +4036,9 @@ export interface components {
             /** Format: int64 */
             supplierId?: number;
             supplierName?: string;
+            /** Format: int64 */
+            contractId?: number;
+            contractNumber?: string;
             supplierInvoiceNumber?: string;
             /** Format: date */
             issueDate?: string;
@@ -3824,6 +4074,13 @@ export interface components {
         PageResponseCounterpartyResponseDto: {
             /** @description List of items on the current page */
             content?: components["schemas"]["CounterpartyResponseDto"][];
+            /** @description Pagination metadata */
+            metadata?: components["schemas"]["PageMetadata"];
+        };
+        /** @description Paginated response wrapper containing a list of items and pagination metadata */
+        PageResponseContractResponse: {
+            /** @description List of items on the current page */
+            content?: components["schemas"]["ContractResponse"][];
             /** @description Pagination metadata */
             metadata?: components["schemas"]["PageMetadata"];
         };
@@ -5395,6 +5652,171 @@ export interface operations {
             };
         };
     };
+    getById_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ContractResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContractRequest"];
+            };
+        };
+        responses: {
+            /** @description Invalid request: malformed body or failed validation (see validationErrors) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The new number is already used for this counterparty */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ContractResponse"];
+                };
+            };
+        };
+    };
+    delete_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Documents or settlements reference the contract */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getBankById: {
         parameters: {
             query?: never;
@@ -6105,7 +6527,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description The receipt is not in DRAFT status */
+            /** @description The receipt is not in DRAFT status, or a SUPPLIER_REFUND exceeds the unused prepayments to the supplier */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7150,6 +7572,111 @@ export interface operations {
             };
         };
     };
+    search_2: {
+        parameters: {
+            query?: {
+                counterpartyId?: number;
+                type?: "SUPPLIER" | "CUSTOMER";
+                /** @description Only active contracts */
+                activeOnly?: boolean;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseContractResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContractRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ContractResponse"];
+                };
+            };
+            /** @description Invalid request: malformed body or failed validation (see validationErrors) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The number is already used for this counterparty */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ContractResponse"];
+                };
+            };
+        };
+    };
     getAllBanks: {
         parameters: {
             query?: never;
@@ -8182,6 +8709,104 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CounterpartyResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deactivate_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ContractResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    activate_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ContractResponse"];
                 };
             };
             /** @description No valid identity: missing, expired, blacklisted or revoked access token */
@@ -9430,6 +10055,49 @@ export interface operations {
             };
             /** @description Resource not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getBalances: {
+        parameters: {
+            query?: {
+                /** @description Limit to one counterparty */
+                counterpartyId?: number;
+                /** @description ADMIN only: limit to one organization */
+                organizationId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CounterpartyBalance"][];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

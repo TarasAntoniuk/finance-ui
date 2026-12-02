@@ -3,6 +3,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { of } from 'rxjs';
 import { ActionRunner } from '../../../core/errors/action-runner';
 import { ReferenceDataApi } from '../reference-data.api';
+import { CONTRACTS } from '../entities/contracts';
 import { CURRENCIES } from '../entities/currencies';
 import { EntityFormData, EntityFormDialog } from './entity-form-dialog';
 import { EntityApi } from './entity.api';
@@ -80,4 +81,54 @@ describe('EntityFormDialog', () => {
       expect.objectContaining({ code: 'EUR' }),
     );
   });
+
+  it('keeps fields fixed on edit read-only and still sends them', async () => {
+    api.update.mockReturnValue(of({ id: 3 }));
+    const contract = {
+      id: 3,
+      counterpartyId: 7,
+      type: 'SUPPLIER',
+      number: 'MAIN',
+      contractDate: '2026-01-10',
+      currencyId: 2,
+    };
+    const { dialog } = renderWithLookups({ config: CONTRACTS, entity: contract });
+    const controls = (
+      dialog as unknown as { form: { controls: Record<string, { disabled: boolean }> } }
+    ).form.controls;
+
+    expect(['counterpartyId', 'type', 'currencyId'].map((key) => controls[key].disabled)).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect(controls['number'].disabled).toBe(false);
+
+    dialog.form.patchValue({ number: '2026/15' });
+    await dialog.save();
+
+    expect(api.update).toHaveBeenCalledWith(CONTRACTS, 3, {
+      counterpartyId: 7,
+      type: 'SUPPLIER',
+      number: '2026/15',
+      contractDate: '2026-01-10',
+      currencyId: 2,
+    });
+  });
+
+  it('lets every field of a new contract be filled', () => {
+    const { dialog } = renderWithLookups({ config: CONTRACTS });
+    const controls = (
+      dialog as unknown as { form: { controls: Record<string, { disabled: boolean }> } }
+    ).form.controls;
+
+    expect(Object.values(controls).some((control) => control.disabled)).toBe(false);
+  });
+
+  function renderWithLookups(data: EntityFormData) {
+    TestBed.overrideProvider(ReferenceDataApi, {
+      useValue: { counterparties: () => of([]), currencies: () => of([]) },
+    });
+    return render(data);
+  }
 });

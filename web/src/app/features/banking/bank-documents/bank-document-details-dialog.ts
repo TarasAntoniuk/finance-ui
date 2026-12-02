@@ -54,6 +54,7 @@ function detailRows(kind: BankDocumentKind, document: BankDocument): readonly De
     optionalRow('Organization', document.organization?.name),
     optionalRow('Account', document.account?.accountNumber),
     optionalRow('Counterparty', document.counterparty?.name),
+    optionalRow('Contract', document.contractNumber),
     optionalRow('Counterparty account', document.counterpartyBankAccount?.accountNumber),
     optionalRow('Purpose', document.paymentPurpose),
     optionalRow('Description', document.description),

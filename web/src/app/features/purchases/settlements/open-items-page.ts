@@ -38,6 +38,7 @@ export const OPEN_ITEM_COLUMNS: readonly Column<OpenItem>[] = [
     role: 'subtitle',
   },
   { key: 'due', header: 'Due date', value: (item) => formatDate(item.dueDate) },
+  { key: 'contract', header: 'Contract', value: (item) => item.contractNumber ?? '—' },
   {
     key: 'amount',
     header: 'Open amount',

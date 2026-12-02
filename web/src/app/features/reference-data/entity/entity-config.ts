@@ -34,6 +34,8 @@ export interface FieldDef {
   readonly hint?: string;
   readonly wide?: boolean;
   readonly defaultValue?: FieldValue;
+  /** Set on creation only: shown read-only when editing, and still sent with the update. */
+  readonly fixedOnEdit?: boolean;
   readonly options?: (lookups: ReferenceDataApi) => Observable<readonly SelectOption[]>;
 }
 

@@ -28,4 +28,28 @@ describe('ReferenceDataApi', () => {
     expect(names).toEqual(['Consulting']);
     http.verify();
   });
+
+  it("reads a counterparty's active contracts of one type", () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_BASE_URL, useValue: API },
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    let numbers: string[] = [];
+
+    TestBed.inject(ReferenceDataApi)
+      .contracts(7, 'SUPPLIER')
+      .subscribe((contracts) => (numbers = contracts.map((contract) => contract.number ?? '')));
+
+    http
+      .expectOne(
+        `${API}/api/contracts?page=0&size=500&counterpartyId=7&type=SUPPLIER&activeOnly=true`,
+      )
+      .flush({ content: [{ id: 3, number: 'MAIN' }] });
+    expect(numbers).toEqual(['MAIN']);
+    http.verify();
+  });
 });
