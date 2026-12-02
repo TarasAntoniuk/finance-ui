@@ -31,11 +31,9 @@ import { slicePage } from '../../../shared/ui/data-list/local-page';
 import { RowActions } from '../../../shared/ui/data-list/row-actions';
 import { formDialogSize } from '../../../shared/ui/dialog-size';
 import { PageHeader } from '../../../shared/ui/page-header/page-header';
-import { ENTITY_CONFIG, Permission } from './entity-config';
+import { Entity, ENTITY_CONFIG, Permission } from './entity-config';
 import { EntityFormData, EntityFormDialog } from './entity-form-dialog';
 import { EntityApi } from './entity.api';
-
-type Entity = { readonly id: number };
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50];
 const SEARCH_DEBOUNCE_MS = 300;
