@@ -7,7 +7,18 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
-import { Observable, catchError, finalize, firstValueFrom, map, of, switchMap } from 'rxjs';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import {
+  Observable,
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  finalize,
+  firstValueFrom,
+  map,
+  of,
+  switchMap,
+} from 'rxjs';
 import { DEFAULT_PAGE_SIZE, Page } from '../../../core/api/models';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ActionRunner } from '../../../core/errors/action-runner';
@@ -27,6 +38,7 @@ import { EntityApi } from './entity.api';
 type Entity = { readonly id: number };
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50];
+const SEARCH_DEBOUNCE_MS = 300;
 const EMPTY_PAGE: Page<Entity> = {
   content: [],
   metadata: { currentPage: 0, totalPages: 0, pageSize: DEFAULT_PAGE_SIZE, totalElements: 0 },
@@ -36,6 +48,8 @@ interface ListQuery {
   readonly page: number;
   readonly size: number;
   readonly date: string;
+  readonly search: string;
+  readonly activeOnly: boolean;
   readonly version: number;
 }
 
@@ -52,10 +66,12 @@ interface ListQuery {
     MatIconModule,
     MatMenuModule,
     MatPaginatorModule,
+    MatSlideToggleModule,
   ],
   templateUrl: './entity-page.html',
   styles: `
-    .date-filter {
+    .date-filter,
+    .search-filter {
       width: 100%;
       max-width: 240px;
     }
@@ -85,6 +101,16 @@ export class EntityPage {
   private readonly nounTitle = capitalize(this.config.noun);
 
   protected readonly date = signal('');
+  protected readonly searchText = signal('');
+  protected readonly activeOnly = signal(false);
+  private readonly search = toSignal(
+    toObservable(this.searchText).pipe(
+      debounceTime(SEARCH_DEBOUNCE_MS),
+      map((text) => text.trim()),
+      distinctUntilChanged(),
+    ),
+    { initialValue: '' },
+  );
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = signal(DEFAULT_PAGE_SIZE);
   protected readonly loading = signal(false);
@@ -94,6 +120,8 @@ export class EntityPage {
     page: this.pageIndex(),
     size: this.pageSize(),
     date: this.date(),
+    search: this.search(),
+    activeOnly: this.activeOnly(),
     version: this.version(),
   }));
   protected readonly page = toSignal(
@@ -103,6 +131,16 @@ export class EntityPage {
 
   protected filterByDate(value: string): void {
     this.date.set(value);
+    this.pageIndex.set(0);
+  }
+
+  protected searchFor(text: string): void {
+    this.searchText.set(text);
+    this.pageIndex.set(0);
+  }
+
+  protected showActiveOnly(activeOnly: boolean): void {
+    this.activeOnly.set(activeOnly);
     this.pageIndex.set(0);
   }
 
@@ -186,7 +224,11 @@ export class EntityPage {
       return this.api.byDate(this.config, query.date).pipe(map((all) => localPage(all, query)));
     }
     if (this.config.paged) {
-      return this.api.page(this.config, { page: query.page, size: query.size });
+      return this.api.page(
+        this.config,
+        { page: query.page, size: query.size },
+        { search: query.search, activeOnly: query.activeOnly },
+      );
     }
     return this.api.all(this.config).pipe(map((all) => localPage(all, query)));
   }
