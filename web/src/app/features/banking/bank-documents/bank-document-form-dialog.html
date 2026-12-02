@@ -76,6 +76,18 @@
       <mat-error>Required</mat-error>
     </mat-form-field>
 
+    @if (settles()) {
+      <app-payment-allocations
+        class="form-grid__wide"
+        [allocations]="form.controls.allocations"
+        [invoices]="openInvoices()"
+        [paymentAmount]="formValue().amount"
+        [currencyCode]="currencyCode()"
+        [allocated]="allocated()"
+        [exceeded]="allocationsExceeded()"
+      />
+    }
+
     <mat-form-field appearance="outline" class="form-grid__wide">
       <mat-label>Payment purpose</mat-label>
       <textarea matInput rows="2" formControlName="paymentPurpose"></textarea>

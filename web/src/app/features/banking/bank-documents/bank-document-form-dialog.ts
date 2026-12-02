@@ -1,6 +1,6 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatExpansionModule } from '@angular/material/expansion';
@@ -8,17 +8,42 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
-import { Observable, firstValueFrom, of, startWith, switchMap } from 'rxjs';
+import {
+  Observable,
+  catchError,
+  combineLatest,
+  firstValueFrom,
+  map,
+  of,
+  startWith,
+  switchMap,
+} from 'rxjs';
 import { BankAccount, HolderType } from '../../../core/api/models';
 import { AuthService } from '../../../core/auth/auth.service';
 import { errorMessage } from '../../../core/errors/error-message';
 import { Notifier } from '../../../core/errors/notifier';
 import { nowForDateTimeInput } from '../../../shared/format/date-time';
 import { optionalText, requiredValue } from '../../../shared/forms/form-values';
+import { INVOICE_DOCUMENT, OpenItem } from '../../purchases/settlements/settlement';
+import { SettlementsApi } from '../../purchases/settlements/settlements.api';
 import { accountLabel } from '../../reference-data/account-label';
 import { ReferenceDataApi } from '../../reference-data/reference-data.api';
-import { BankDocument, BankDocumentKind, BankDocumentRequest, typeOptions } from './bank-document';
+import {
+  BankDocument,
+  BankDocumentKind,
+  BankDocumentRequest,
+  settlesInvoices,
+  typeOptions,
+} from './bank-document';
 import { BankDocumentsApi } from './bank-documents.api';
+import {
+  AllocationForm,
+  allocatedTotal,
+  allocationForm,
+  allocationsWithinAmount,
+  toAllocationRequest,
+} from './payment-allocation-form';
+import { PaymentAllocations } from './payment-allocations';
 
 export interface BankDocumentFormData {
   readonly kind: BankDocumentKind;
@@ -40,12 +65,15 @@ const DATE_TIME_INPUT_LENGTH = 16;
     MatButtonModule,
     MatExpansionModule,
     MatProgressSpinnerModule,
+    PaymentAllocations,
   ],
   templateUrl: './bank-document-form-dialog.html',
 })
 export class BankDocumentFormDialog {
   private readonly api = inject(BankDocumentsApi);
   private readonly referenceData = inject(ReferenceDataApi);
+  private readonly settlements = inject(SettlementsApi);
+  private readonly isAdmin = inject(AuthService).isAdmin;
   private readonly notifier = inject(Notifier);
   private readonly dialogRef =
     inject<MatDialogRef<BankDocumentFormDialog, BankDocument>>(MatDialogRef);
@@ -61,34 +89,53 @@ export class BankDocumentFormDialog {
   protected readonly accountLabel = accountLabel;
   protected readonly saving = signal(false);
 
-  protected readonly form = inject(FormBuilder).group({
-    transactionDateTime: [this.initialDateTime(), Validators.required],
-    type: [this.existing?.type ?? (null as string | null), Validators.required],
-    organizationId: [
-      this.existing?.organization?.id ?? this.defaultOrganizationId,
-      Validators.required,
-    ],
-    accountId: [this.existing?.account?.id ?? (null as number | null), Validators.required],
-    counterpartyId: [
-      this.existing?.counterparty?.id ?? (null as number | null),
-      Validators.required,
-    ],
-    counterpartyBankAccountId: [
-      this.existing?.counterpartyBankAccount?.id ?? (null as number | null),
-    ],
-    currencyId: [this.existing?.currency?.id ?? (null as number | null), Validators.required],
-    amount: [
-      this.existing?.amount ?? (null as number | null),
-      [Validators.required, Validators.min(MIN_AMOUNT)],
-    ],
-    bankCommission: [this.existing?.bankCommission ?? (null as number | null), Validators.min(0)],
-    paymentPurpose: [this.existing?.paymentPurpose ?? ''],
-    description: [this.existing?.description ?? ''],
-    paymentReference: [this.existing?.paymentReference ?? ''],
-    documentNumber: [this.existing?.documentNumber ?? ''],
-    valueDate: [this.existing?.valueDate ?? ''],
-    externalTransactionId: [this.existing?.externalTransactionId ?? ''],
-    bankReference: [this.existing?.bankReference ?? ''],
+  protected readonly form = inject(FormBuilder).group(
+    {
+      transactionDateTime: [this.initialDateTime(), Validators.required],
+      type: [this.existing?.type ?? (null as string | null), Validators.required],
+      organizationId: [
+        this.existing?.organization?.id ?? this.defaultOrganizationId,
+        Validators.required,
+      ],
+      accountId: [this.existing?.account?.id ?? (null as number | null), Validators.required],
+      counterpartyId: [
+        this.existing?.counterparty?.id ?? (null as number | null),
+        Validators.required,
+      ],
+      counterpartyBankAccountId: [
+        this.existing?.counterpartyBankAccount?.id ?? (null as number | null),
+      ],
+      currencyId: [this.existing?.currency?.id ?? (null as number | null), Validators.required],
+      amount: [
+        this.existing?.amount ?? (null as number | null),
+        [Validators.required, Validators.min(MIN_AMOUNT)],
+      ],
+      bankCommission: [this.existing?.bankCommission ?? (null as number | null), Validators.min(0)],
+      paymentPurpose: [this.existing?.paymentPurpose ?? ''],
+      description: [this.existing?.description ?? ''],
+      paymentReference: [this.existing?.paymentReference ?? ''],
+      documentNumber: [this.existing?.documentNumber ?? ''],
+      valueDate: [this.existing?.valueDate ?? ''],
+      externalTransactionId: [this.existing?.externalTransactionId ?? ''],
+      bankReference: [this.existing?.bankReference ?? ''],
+      allocations: new FormArray<AllocationForm>(
+        (this.existing?.allocations ?? []).map((allocation) =>
+          allocationForm(allocation.purchaseInvoiceId, allocation.amount),
+        ),
+      ),
+    },
+    { validators: allocationsWithinAmount() },
+  );
+
+  protected readonly formValue = toSignal(
+    this.form.valueChanges.pipe(map(() => this.form.getRawValue())),
+    { initialValue: this.form.getRawValue() },
+  );
+  protected readonly settles = computed(() => settlesInvoices(this.kind, this.formValue().type));
+  protected readonly allocated = computed(() => allocatedTotal(this.formValue().allocations));
+  protected readonly allocationsExceeded = computed(() => {
+    this.formValue();
+    return this.form.hasError('allocationsExceedAmount');
   });
 
   protected readonly organizations = toSignal(this.referenceData.organizations(), {
@@ -109,8 +156,35 @@ export class BankDocumentFormDialog {
     this.form.controls.counterpartyId.value,
   );
 
+  /** Unpaid invoices of the chosen counterparty, loaded only for payments that settle them. */
+  protected readonly openInvoices = toSignal(
+    combineLatest([
+      this.form.controls.counterpartyId.valueChanges.pipe(
+        startWith(this.form.controls.counterpartyId.value),
+      ),
+      this.form.controls.type.valueChanges.pipe(startWith(this.form.controls.type.value)),
+      this.form.controls.organizationId.valueChanges.pipe(
+        startWith(this.form.controls.organizationId.value),
+      ),
+    ]).pipe(
+      switchMap(([counterpartyId, type, organizationId]) =>
+        counterpartyId && settlesInvoices(this.kind, type)
+          ? this.unpaidInvoices(counterpartyId, organizationId)
+          : of([] as readonly OpenItem[]),
+      ),
+    ),
+    { initialValue: [] as readonly OpenItem[] },
+  );
+  protected readonly currencyCode = computed(
+    () =>
+      this.currencies().find((currency) => currency.id === this.formValue().currencyId)?.code ?? '',
+  );
+
   constructor() {
     const destroyRef = inject(DestroyRef);
+    this.form.controls.counterpartyId.valueChanges
+      .pipe(takeUntilDestroyed(destroyRef))
+      .subscribe(() => this.form.controls.allocations.clear());
     this.form.controls.organizationId.valueChanges
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe(() => this.form.controls.accountId.reset());
@@ -144,6 +218,20 @@ export class BankDocumentFormDialog {
     } finally {
       this.saving.set(false);
     }
+  }
+
+  /** Only admins may name the organization; for others the server uses their own. */
+  private unpaidInvoices(
+    counterpartyId: number,
+    organizationId: number | null,
+  ): Observable<readonly OpenItem[]> {
+    const scope = this.isAdmin() ? organizationId : null;
+    return this.settlements.openItems(counterpartyId, scope).pipe(
+      map((items) =>
+        items.filter((item) => item.documentType === INVOICE_DOCUMENT && item.openAmount > 0),
+      ),
+      catchError(() => of([] as readonly OpenItem[])),
+    );
   }
 
   private accountsFor(
@@ -193,6 +281,9 @@ export class BankDocumentFormDialog {
       valueDate: optionalText(value.valueDate),
       externalTransactionId: optionalText(value.externalTransactionId),
       bankReference: optionalText(value.bankReference),
+      allocations: settlesInvoices(this.kind, value.type)
+        ? value.allocations.map(toAllocationRequest)
+        : undefined,
     };
   }
 }

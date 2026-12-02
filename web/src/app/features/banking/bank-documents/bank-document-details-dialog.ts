@@ -62,6 +62,10 @@ function detailRows(kind: BankDocumentKind, document: BankDocument): readonly De
     optionalRow('Payment reference', document.paymentReference),
     optionalRow('Bank reference', document.bankReference),
     optionalRow('External transaction ID', document.externalTransactionId),
+    ...(document.allocations ?? []).map((allocation) => ({
+      label: `Settles invoice #${allocation.purchaseInvoiceId}`,
+      value: formatMoney(allocation.amount, currency),
+    })),
   ];
   return rows.filter((row): row is DetailRow => row !== null);
 }
