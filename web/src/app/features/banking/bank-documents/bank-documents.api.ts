@@ -52,6 +52,12 @@ export class BankDocumentsApi {
     );
   }
 
+  get(kind: BankDocumentKind, id: number): Observable<BankDocument> {
+    return this.http
+      .get<Dto>(this.url(`${kind.resource}/${id}`))
+      .pipe(map((dto) => fromDto(kind, dto)));
+  }
+
   create(kind: BankDocumentKind, document: BankDocumentRequest): Observable<BankDocument> {
     return this.http
       .post<Dto>(this.url(kind.resource), toDto(kind, document))

@@ -1,0 +1,36 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { injectApiUrl } from '../../../core/api/api-url';
+import { OpenItem, Payable } from './settlement';
+
+const RESOURCE = '/api/settlements';
+
+/** Read-only settlement views, scoped by the server to the caller's organization. */
+@Injectable({ providedIn: 'root' })
+export class SettlementsApi {
+  private readonly http = inject(HttpClient);
+  private readonly url = injectApiUrl();
+
+  /** `organizationId` is honoured for admins only. */
+  payables(organizationId: number | null = null): Observable<readonly Payable[]> {
+    return this.http.get<readonly Payable[]>(this.url(`${RESOURCE}/payables`), {
+      params: withOrganization(organizationId),
+    });
+  }
+
+  openItems(
+    counterpartyId: number,
+    organizationId: number | null = null,
+  ): Observable<readonly OpenItem[]> {
+    return this.http.get<readonly OpenItem[]>(
+      this.url(`${RESOURCE}/counterparties/${counterpartyId}/open-items`),
+      { params: withOrganization(organizationId) },
+    );
+  }
+}
+
+function withOrganization(organizationId: number | null): HttpParams {
+  const params = new HttpParams();
+  return organizationId === null ? params : params.set('organizationId', organizationId);
+}
