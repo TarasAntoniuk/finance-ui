@@ -33,6 +33,7 @@ export const RECEIPTS: BankDocumentKind = {
     CUSTOMER_PAYMENT: 'Customer payment',
     LOAN_RECEIVED: 'Loan received',
     INVESTMENT: 'Investment',
+    SUPPLIER_REFUND: 'Supplier refund',
     REFUND: 'Refund',
     INTEREST_INCOME: 'Interest income',
     INTERNAL_TRANSFER: 'Internal transfer',

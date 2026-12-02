@@ -11,11 +11,9 @@ import { MatSelectModule } from '@angular/material/select';
 import { firstValueFrom, of } from 'rxjs';
 import { ActionRunner } from '../../../core/errors/action-runner';
 import { ReferenceDataApi } from '../reference-data.api';
-import { EntityConfig, FieldDef, SelectOption } from './entity-config';
+import { Entity, EntityConfig, FieldDef, SelectOption } from './entity-config';
 import { buildEntityForm, fieldError, toEntityRequest } from './entity-form';
 import { EntityApi } from './entity.api';
-
-type Entity = { readonly id: number };
 
 export interface EntityFormData {
   readonly config: EntityConfig;

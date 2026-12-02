@@ -3,6 +3,11 @@ import { Observable } from 'rxjs';
 import { Column } from '../../../shared/ui/data-list/column';
 import { ReferenceDataApi } from '../reference-data.api';
 
+/** Any reference-data record: every one has a numeric id. */
+export interface Entity {
+  readonly id: number;
+}
+
 /** ADMIN: administrators only. WRITER: users and administrators. */
 export type Permission = 'ADMIN' | 'WRITER';
 

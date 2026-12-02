@@ -24,5 +24,7 @@ jobs:
           cache-dependency-path: web/package-lock.json
 
       - run: npm ci
+      - run: npx prettier --check src eslint.config.js
+      - run: npx ng lint
       - run: npx ng build
       - run: npx ng test --watch=false

@@ -4,9 +4,8 @@ import { Observable, map } from 'rxjs';
 import { injectApiUrl } from '../../../core/api/api-url';
 import { Page, PageRequest } from '../../../core/api/models';
 import { pageParams, toPage } from '../../../core/api/page';
-import { EntityConfig, ListFilterValues } from './entity-config';
+import { Entity, EntityConfig, ListFilterValues } from './entity-config';
 
-type Entity = { readonly id: number };
 type EntityRequest = Readonly<Record<string, unknown>>;
 
 const NO_FILTERS: ListFilterValues = { search: '', activeOnly: false };
