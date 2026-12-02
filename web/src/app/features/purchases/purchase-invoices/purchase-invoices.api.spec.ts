@@ -45,6 +45,7 @@ describe('PurchaseInvoicesApi', () => {
   it('creates, updates and deletes', () => {
     const request = {
       supplierId: 1,
+      contractId: 3,
       supplierInvoiceNumber: 'A-1',
       issueDate: '2026-12-01',
       currencyId: 2,

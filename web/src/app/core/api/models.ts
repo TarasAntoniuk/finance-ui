@@ -14,6 +14,8 @@ export type Country = Schemas['CountryResponseDto'] & { readonly id: number };
 export type Item = Schemas['ItemResponse'] & { readonly id: number };
 export type ItemType = NonNullable<Schemas['ItemResponse']['type']>;
 export type VatCategory = NonNullable<Schemas['ItemResponse']['vatCategory']>;
+export type Contract = Schemas['ContractResponse'] & { readonly id: number };
+export type ContractType = NonNullable<Schemas['ContractResponse']['type']>;
 export type AccountStatus = NonNullable<Schemas['BankAccountResponseDto']['status']>;
 
 export interface PageMetadata {

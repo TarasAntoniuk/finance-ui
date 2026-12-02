@@ -50,6 +50,23 @@
       <mat-error>Required</mat-error>
     </mat-form-field>
 
+    @if (needsContract()) {
+      <mat-form-field appearance="outline">
+        <mat-label>Contract</mat-label>
+        <mat-select formControlName="contractId">
+          @for (contract of contracts(); track contract.value) {
+            <mat-option [value]="contract.value">{{ contract.label }}</mat-option>
+          }
+        </mat-select>
+        @if (lacksContract()) {
+          <mat-hint
+            >No active supplier contract with this counterparty; add one under Contracts</mat-hint
+          >
+        }
+        <mat-error>Required</mat-error>
+      </mat-form-field>
+    }
+
     <mat-form-field appearance="outline">
       <mat-label>Counterparty account</mat-label>
       <mat-select formControlName="counterpartyBankAccountId">
@@ -76,7 +93,7 @@
       <mat-error>Required</mat-error>
     </mat-form-field>
 
-    @if (settles()) {
+    @if (settles() && formValue().contractId) {
       <app-payment-allocations
         class="form-grid__wide"
         [allocations]="form.controls.allocations"

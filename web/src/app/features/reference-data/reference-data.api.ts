@@ -5,6 +5,8 @@ import { injectApiUrl } from '../../core/api/api-url';
 import {
   Bank,
   BankAccount,
+  Contract,
+  ContractType,
   Country,
   Counterparty,
   Currency,
@@ -46,6 +48,18 @@ export class ReferenceDataApi {
         params: this.lookupPage.set('activeOnly', true),
       })
       .pipe(map((raw) => toPage(raw).content as readonly Item[]));
+  }
+
+  /** Active contracts of one type with a counterparty, in the caller's organization (all for ADMIN). */
+  contracts(counterpartyId: number, type: ContractType): Observable<readonly Contract[]> {
+    return this.http
+      .get<Schemas['PageResponseContractResponse']>(this.url('/api/contracts'), {
+        params: this.lookupPage
+          .set('counterpartyId', counterpartyId)
+          .set('type', type)
+          .set('activeOnly', true),
+      })
+      .pipe(map((raw) => toPage(raw).content as readonly Contract[]));
   }
 
   banks(): Observable<readonly Bank[]> {

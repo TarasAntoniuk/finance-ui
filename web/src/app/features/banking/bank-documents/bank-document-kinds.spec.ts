@@ -31,6 +31,11 @@ describe('bank document kinds', () => {
     ]);
   });
 
+  it('asks for a supplier contract on documents that change supplier settlements', () => {
+    expect(PAYMENTS.needsContract).toEqual(['SUPPLIER_PAYMENT', 'CONTRACTOR_PAYMENT']);
+    expect(RECEIPTS.needsContract).toEqual(['SUPPLIER_REFUND']);
+  });
+
   it('lets only payments that settle supplier debt carry invoice allocations', () => {
     expect(PAYMENTS.settlesInvoices).toEqual(['SUPPLIER_PAYMENT', 'CONTRACTOR_PAYMENT']);
     expect(RECEIPTS.settlesInvoices).toBeUndefined();

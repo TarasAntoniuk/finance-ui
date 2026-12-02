@@ -77,7 +77,7 @@ import {
           </mat-select>
         </mat-form-field>
       } @else if (invoices().length === 0) {
-        <p class="allocations__hint">No unpaid invoices for this counterparty.</p>
+        <p class="allocations__hint">No unpaid invoices under this contract.</p>
       }
 
       @if (allocations().length > 0) {

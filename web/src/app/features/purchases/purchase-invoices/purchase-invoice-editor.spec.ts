@@ -15,6 +15,8 @@ const DRAFT: PurchaseInvoice = {
   organizationId: 1,
   supplierId: 7,
   supplierName: 'Acme',
+  contractId: 3,
+  contractNumber: 'MAIN',
   supplierInvoiceNumber: 'A-1',
   issueDate: '2026-12-01',
   currencyCode: 'EUR',
@@ -47,17 +49,34 @@ interface Editor {
   totals(): { totalGross: number };
   showsServerTotals(): boolean;
   readOnly(): boolean;
+  contracts(): readonly { value: number | string; label: string }[];
 }
+
+const MAIN_CONTRACT = {
+  id: 3,
+  organizationId: 1,
+  counterpartyId: 7,
+  number: 'MAIN',
+  contractDate: '2026-01-10',
+  isActive: true,
+};
 
 describe('PurchaseInvoiceEditor', () => {
   const api = { get: vi.fn(), create: vi.fn(), update: vi.fn() };
+  const contracts = vi.fn();
   const notifier = { success: vi.fn(), error: vi.fn() };
 
   async function render(
-    options: { id?: string; admin?: boolean; invoice?: PurchaseInvoice } = {},
+    options: {
+      id?: string;
+      admin?: boolean;
+      invoice?: PurchaseInvoice;
+      contracts?: readonly object[];
+    } = {},
   ): Promise<ComponentFixture<PurchaseInvoiceEditor>> {
     vi.clearAllMocks();
     api.get.mockReturnValue(of(options.invoice ?? DRAFT));
+    contracts.mockReturnValue(of(options.contracts ?? [MAIN_CONTRACT]));
     TestBed.configureTestingModule({
       imports: [PurchaseInvoiceEditor],
       providers: [
@@ -79,6 +98,7 @@ describe('PurchaseInvoiceEditor', () => {
             counterparties: () => of([{ id: 7, name: 'Acme' }]),
             currencies: () => of([{ id: 2, code: 'EUR', name: 'Euro' }]),
             organizations: () => of([{ id: 1, name: 'Bronya LLC' }]),
+            contracts,
             items: () =>
               of([
                 {
@@ -107,13 +127,14 @@ describe('PurchaseInvoiceEditor', () => {
   const text = (fixture: ComponentFixture<PurchaseInvoiceEditor>) =>
     (fixture.nativeElement as HTMLElement).textContent ?? '';
 
-  function fillHeader(fixture: ComponentFixture<PurchaseInvoiceEditor>): void {
+  async function fillHeader(fixture: ComponentFixture<PurchaseInvoiceEditor>): Promise<void> {
     editor(fixture).form.patchValue({
       supplierId: 7,
       supplierInvoiceNumber: ' INV-9 ',
       issueDate: '2026-12-02',
       currencyId: 2,
     });
+    await fixture.whenStable();
   }
 
   it('starts a new invoice with one line', async () => {
@@ -154,7 +175,7 @@ describe('PurchaseInvoiceEditor', () => {
     const fixture = await render();
     api.create.mockReturnValue(of({ ...DRAFT, id: 9 }));
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    fillHeader(fixture);
+    await fillHeader(fixture);
     editor(fixture).form.controls.lines.at(0).patchValue({ itemId: 3, unitPriceNet: 50 });
 
     await editor(fixture).save();
@@ -162,6 +183,7 @@ describe('PurchaseInvoiceEditor', () => {
     expect(api.create).toHaveBeenCalledWith(
       expect.objectContaining({
         organizationId: undefined,
+        contractId: 3,
         supplierInvoiceNumber: 'INV-9',
         lines: [expect.objectContaining({ itemId: 3, quantity: 1, unitPriceNet: 50 })],
       }),
@@ -173,12 +195,46 @@ describe('PurchaseInvoiceEditor', () => {
     const fixture = await render({ admin: true });
     api.create.mockReturnValue(of({ ...DRAFT, id: 9 }));
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    fillHeader(fixture);
+    await fillHeader(fixture);
     editor(fixture).form.controls.lines.at(0).patchValue({ itemId: 3, unitPriceNet: 50 });
 
     await editor(fixture).save();
 
     expect(api.create).toHaveBeenCalledWith(expect.objectContaining({ organizationId: 1 }));
+  });
+
+  it("chooses the supplier's only contract and drops it when the supplier changes", async () => {
+    const fixture = await render();
+    await fillHeader(fixture);
+
+    expect(contracts).toHaveBeenCalledWith(7, 'SUPPLIER');
+    expect(editor(fixture).form.controls.contractId.value).toBe(3);
+
+    editor(fixture).form.controls.supplierId.setValue(8);
+
+    expect(editor(fixture).form.controls.contractId.value).toBeNull();
+  });
+
+  it('lets the user pick when the supplier has several contracts', async () => {
+    const fixture = await render({
+      contracts: [MAIN_CONTRACT, { ...MAIN_CONTRACT, id: 4, number: '2026/15' }],
+    });
+    await fillHeader(fixture);
+
+    expect(editor(fixture).form.controls.contractId.value).toBeNull();
+    expect(
+      editor(fixture)
+        .contracts()
+        .map((option) => option.label),
+    ).toEqual(['MAIN · 10.01.2026', '2026/15 · 10.01.2026']);
+  });
+
+  it('points to the contracts page when the supplier has none', async () => {
+    const fixture = await render({ contracts: [] });
+    await fillHeader(fixture);
+    fixture.detectChanges();
+
+    expect(text(fixture)).toContain('No active supplier contract with this supplier');
   });
 
   it('does not save an invalid form', async () => {
@@ -194,7 +250,11 @@ describe('PurchaseInvoiceEditor', () => {
     fixture.detectChanges();
 
     expect(api.get).toHaveBeenCalledWith(5);
-    expect(editor(fixture).form.getRawValue()).toMatchObject({ supplierId: 7, currencyId: 2 });
+    expect(editor(fixture).form.getRawValue()).toMatchObject({
+      supplierId: 7,
+      contractId: 3,
+      currencyId: 2,
+    });
     expect(editor(fixture).showsServerTotals()).toBe(true);
     expect(text(fixture)).toContain('120.00 EUR');
     expect(text(fixture)).not.toContain('Preview');

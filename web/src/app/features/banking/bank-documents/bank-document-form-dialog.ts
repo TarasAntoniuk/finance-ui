@@ -27,11 +27,13 @@ import { optionalText, requiredValue } from '../../../shared/forms/form-values';
 import { INVOICE_DOCUMENT, OpenItem } from '../../purchases/settlements/settlement';
 import { SettlementsApi } from '../../purchases/settlements/settlements.api';
 import { accountLabel } from '../../reference-data/account-label';
+import { contractChoices, contractRef } from '../../reference-data/contract-choices';
 import { ReferenceDataApi } from '../../reference-data/reference-data.api';
 import {
   BankDocument,
   BankDocumentKind,
   BankDocumentRequest,
+  needsContract,
   settlesInvoices,
   typeOptions,
 } from './bank-document';
@@ -102,6 +104,7 @@ export class BankDocumentFormDialog {
         this.existing?.counterparty?.id ?? (null as number | null),
         Validators.required,
       ],
+      contractId: [this.existing?.contractId ?? (null as number | null)],
       counterpartyBankAccountId: [
         this.existing?.counterpartyBankAccount?.id ?? (null as number | null),
       ],
@@ -130,6 +133,9 @@ export class BankDocumentFormDialog {
   protected readonly formValue = toSignal(
     this.form.valueChanges.pipe(map(() => this.form.getRawValue())),
     { initialValue: this.form.getRawValue() },
+  );
+  protected readonly needsContract = computed(() =>
+    needsContract(this.kind, this.formValue().type),
   );
   protected readonly settles = computed(() => settlesInvoices(this.kind, this.formValue().type));
   protected readonly allocated = computed(() => allocatedTotal(this.formValue().allocations));
@@ -166,10 +172,13 @@ export class BankDocumentFormDialog {
       this.form.controls.organizationId.valueChanges.pipe(
         startWith(this.form.controls.organizationId.value),
       ),
+      this.form.controls.contractId.valueChanges.pipe(
+        startWith(this.form.controls.contractId.value),
+      ),
     ]).pipe(
-      switchMap(([counterpartyId, type, organizationId]) =>
-        counterpartyId && settlesInvoices(this.kind, type)
-          ? this.unpaidInvoices(counterpartyId, organizationId)
+      switchMap(([counterpartyId, type, organizationId, contractId]) =>
+        counterpartyId && contractId && settlesInvoices(this.kind, type)
+          ? this.unpaidInvoices(counterpartyId, organizationId, contractId)
           : of([] as readonly OpenItem[]),
       ),
     ),
@@ -179,12 +188,40 @@ export class BankDocumentFormDialog {
     () =>
       this.currencies().find((currency) => currency.id === this.formValue().currencyId)?.code ?? '',
   );
+  protected readonly contracts = contractChoices(
+    'SUPPLIER',
+    this.form.controls.contractId,
+    computed(() => (this.needsContract() ? this.formValue().counterpartyId : null)),
+    computed(() => ({
+      organizationId: this.isAdmin() ? this.formValue().organizationId : null,
+      currencyCode: this.currencyCode(),
+    })),
+    signal(
+      contractRef(
+        this.existing?.contractId,
+        this.existing?.contractNumber,
+        this.existing?.counterparty?.id,
+      ),
+    ),
+  );
+  protected readonly lacksContract = computed(
+    () =>
+      this.needsContract() &&
+      this.formValue().counterpartyId !== null &&
+      this.contracts().length === 0,
+  );
 
   constructor() {
     const destroyRef = inject(DestroyRef);
     this.form.controls.counterpartyId.valueChanges
       .pipe(takeUntilDestroyed(destroyRef))
+      .subscribe(() => this.form.controls.contractId.reset());
+    this.form.controls.contractId.valueChanges
+      .pipe(takeUntilDestroyed(destroyRef))
       .subscribe(() => this.form.controls.allocations.clear());
+    this.form.controls.type.valueChanges
+      .pipe(startWith(this.form.controls.type.value), takeUntilDestroyed(destroyRef))
+      .subscribe((type) => this.requireContractFor(type));
     this.form.controls.organizationId.valueChanges
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe(() => this.form.controls.accountId.reset());
@@ -220,15 +257,27 @@ export class BankDocumentFormDialog {
     }
   }
 
+  private requireContractFor(type: string | null): void {
+    const contract = this.form.controls.contractId;
+    contract.setValidators(needsContract(this.kind, type) ? Validators.required : null);
+    contract.updateValueAndValidity({ emitEvent: false });
+  }
+
   /** Only admins may name the organization; for others the server uses their own. */
   private unpaidInvoices(
     counterpartyId: number,
     organizationId: number | null,
+    contractId: number,
   ): Observable<readonly OpenItem[]> {
     const scope = this.isAdmin() ? organizationId : null;
     return this.settlements.openItems(counterpartyId, scope).pipe(
       map((items) =>
-        items.filter((item) => item.documentType === INVOICE_DOCUMENT && item.openAmount > 0),
+        items.filter(
+          (item) =>
+            item.documentType === INVOICE_DOCUMENT &&
+            item.contractId === contractId &&
+            item.openAmount > 0,
+        ),
       ),
       catchError(() => of([] as readonly OpenItem[])),
     );
@@ -270,6 +319,9 @@ export class BankDocumentFormDialog {
       organizationId: requiredValue(value.organizationId),
       accountId: requiredValue(value.accountId),
       counterpartyId: requiredValue(value.counterpartyId),
+      contractId: needsContract(this.kind, value.type)
+        ? requiredValue(value.contractId)
+        : undefined,
       counterpartyBankAccountId: value.counterpartyBankAccountId ?? undefined,
       currencyId: requiredValue(value.currencyId),
       amount: requiredValue(value.amount),
