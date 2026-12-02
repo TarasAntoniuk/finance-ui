@@ -21,7 +21,8 @@ The API base URL is chosen at runtime in `src/app/core/api/api-base-url.ts`: loc
 
 ## Demo data
 
-`scripts/seed-purchases.mjs` fills the purchases module through the API: suppliers, items,
+`scripts/seed-purchases.mjs` fills the purchases module through the API: suppliers with a supply
+contract each, items,
 purchase invoices (one draft, some overdue) and supplier payments with a full allocation, a
 partial one and a prepayment. Everything it creates has a `DEMO-` code, so a second run skips
 what exists. It only reads unless `--apply` is given.

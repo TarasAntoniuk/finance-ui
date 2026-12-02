@@ -1,6 +1,7 @@
 // Fills the purchases module with demo data through the public API.
 // Dry run by default: reads and prints the plan. Writes only with --apply.
 // Everything created carries a DEMO- code or number, so a re-run skips what exists.
+// Each supplier gets a supply contract, which every invoice and payment references.
 //
 //   TOKEN=<accessToken> node scripts/seed-purchases.mjs [--apply]
 //
@@ -289,9 +290,16 @@ async function main() {
   log(`Paying from #${account.accountId} (${account.balance} ${account.currencyCode})`);
 
   const supplierIds = await ensureSuppliers();
+  const contractIds = await ensureContracts(organizationId, supplierIds);
   const itemIds = await ensureItems();
-  const invoices = await ensureInvoices(organizationId, currency, supplierIds, itemIds);
-  await ensurePayments(organizationId, account, currency, supplierIds, invoices);
+  const invoices = await ensureInvoices(
+    organizationId,
+    currency,
+    supplierIds,
+    contractIds,
+    itemIds,
+  );
+  await ensurePayments(organizationId, account, currency, supplierIds, contractIds, invoices);
 
   log(`\nDone${APPLY ? '' : ' (dry run: nothing was written; re-run with --apply)'}.`);
 }
@@ -318,6 +326,42 @@ async function ensureSuppliers() {
   return ids;
 }
 
+// Settlements are kept per contract: every invoice and supplier payment names one.
+// Reuses any active supplier contract (the backend migration created `MAIN` for older data).
+async function ensureContracts(organizationId, supplierIds) {
+  const ids = {};
+  log('\nSupplier contracts:');
+  for (const supplier of SUPPLIERS) {
+    const supplierId = supplierIds[supplier.code];
+    const existing = supplierId
+      ? (
+          (
+            await get(
+              `/api/contracts?counterpartyId=${supplierId}&type=SUPPLIER&activeOnly=true&size=50`,
+            )
+          ).content ?? []
+        ).find((contract) => contract.organizationId === organizationId)
+      : undefined;
+    if (existing) {
+      ids[supplier.code] = existing.id;
+      log(`  exists  ${supplier.code} contract ${existing.number} #${existing.id}`);
+      continue;
+    }
+    const request = {
+      organizationId,
+      counterpartyId: supplierId,
+      type: 'SUPPLIER',
+      number: 'DEMO-2026/1',
+      contractDate: isoDate(120),
+      description: 'Demo supply contract',
+    };
+    const created = await write('POST', '/api/contracts', request);
+    ids[supplier.code] = created?.id;
+    log(`  create  ${supplier.code} contract ${request.number}${created ? ` #${created.id}` : ''}`);
+  }
+  return ids;
+}
+
 async function ensureItems() {
   const ids = {};
   log('\nItems:');
@@ -337,7 +381,7 @@ async function ensureItems() {
   return ids;
 }
 
-async function ensureInvoices(organizationId, currency, supplierIds, itemIds) {
+async function ensureInvoices(organizationId, currency, supplierIds, contractIds, itemIds) {
   const result = {};
   log('\nPurchase invoices:');
   for (const invoice of INVOICES) {
@@ -360,6 +404,7 @@ async function ensureInvoices(organizationId, currency, supplierIds, itemIds) {
     const request = {
       organizationId,
       supplierId,
+      contractId: contractIds[invoice.supplier],
       supplierInvoiceNumber: invoice.number,
       issueDate: isoDate(invoice.daysAgo),
       dueDate: isoDate(invoice.daysAgo, invoice.dueIn),
@@ -385,7 +430,14 @@ async function ensureInvoices(organizationId, currency, supplierIds, itemIds) {
   return result;
 }
 
-async function ensurePayments(organizationId, account, currency, supplierIds, invoices) {
+async function ensurePayments(
+  organizationId,
+  account,
+  currency,
+  supplierIds,
+  contractIds,
+  invoices,
+) {
   log('\nSupplier payments:');
   for (const payment of PAYMENTS) {
     const counterpartyId = supplierIds[payment.supplier];
@@ -418,6 +470,7 @@ async function ensurePayments(organizationId, account, currency, supplierIds, in
       organizationId,
       accountId: account.accountId,
       counterpartyId,
+      contractId: contractIds[payment.supplier],
       currencyId: currency.id,
       paymentType: 'SUPPLIER_PAYMENT',
       transactionDateTime: `${isoDate(payment.daysAgo)}T10:00:00`,
