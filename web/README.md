@@ -1,6 +1,6 @@
 # Finance Web
 
-Angular 22 client for the Finance API. It replaces the vanilla JS app at the repository root page by page.
+Angular 22 client for the Finance API.
 
 ## Requirements
 
