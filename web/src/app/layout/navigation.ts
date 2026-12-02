@@ -76,6 +76,7 @@ export const NAVIGATION: readonly NavNode[] = [
     children: [
       { path: 'purchase-invoices', label: 'Purchase invoices', icon: 'receipt_long' },
       { path: 'settlements/payables', label: 'Payables', icon: 'request_quote' },
+      { path: 'settlements/balances', label: 'Settlement balances', icon: 'account_tree' },
       { path: 'items', label: 'Items', icon: 'inventory_2' },
     ],
   },

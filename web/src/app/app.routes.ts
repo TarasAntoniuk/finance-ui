@@ -59,6 +59,10 @@ const PAGES: Readonly<Record<string, PageRoute>> = {
     loadComponent: () =>
       import('./features/purchases/settlements/payables-page').then((m) => m.PayablesPage),
   },
+  'settlements/balances': {
+    loadComponent: () =>
+      import('./features/purchases/settlements/balances-page').then((m) => m.BalancesPage),
+  },
   'admin/users': {
     loadComponent: () => import('./features/admin/users/users-page').then((m) => m.UsersPage),
   },
