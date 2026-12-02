@@ -1,13 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, UrlTree } from '@angular/router';
 import { Observable, firstValueFrom, isObservable, of, throwError } from 'rxjs';
-import { adminGuard, authGuard, guestGuard } from './auth.guards';
+import { adminGuard, authGuard, guestGuard, writerGuard } from './auth.guards';
 import { AuthService } from './auth.service';
 
 interface AuthState {
   authenticated: boolean;
   expired: boolean;
   admin: boolean;
+  writer: boolean;
   refresh: () => Observable<string>;
 }
 
@@ -16,6 +17,7 @@ function setup(state: Partial<AuthState>): void {
     authenticated: true,
     expired: false,
     admin: false,
+    writer: true,
     refresh: () => of('token'),
     ...state,
   };
@@ -27,6 +29,7 @@ function setup(state: Partial<AuthState>): void {
           isAuthenticated: () => full.authenticated,
           isTokenExpired: () => full.expired,
           isAdmin: () => full.admin,
+          canWrite: () => full.writer,
           refresh: full.refresh,
         },
       },
@@ -100,6 +103,24 @@ describe('adminGuard', () => {
 
     expect(
       serialize(TestBed.runInInjectionContext(() => adminGuard({} as never, [], {} as never))),
+    ).toBe('/dashboard');
+  });
+});
+
+describe('writerGuard', () => {
+  it('matches for users who can write', () => {
+    setup({ writer: true });
+
+    expect(TestBed.runInInjectionContext(() => writerGuard({} as never, [], {} as never))).toBe(
+      true,
+    );
+  });
+
+  it('redirects read-only users to the dashboard', () => {
+    setup({ writer: false });
+
+    expect(
+      serialize(TestBed.runInInjectionContext(() => writerGuard({} as never, [], {} as never))),
     ).toBe('/dashboard');
   });
 });

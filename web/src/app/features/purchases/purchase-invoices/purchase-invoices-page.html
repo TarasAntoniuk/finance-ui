@@ -1,0 +1,65 @@
+<app-page-header title="Purchase invoices" [createLabel]="createLabel()" (create)="create()" />
+
+<div class="toolbar-row">
+  <mat-form-field appearance="outline" class="supplier-filter" subscriptSizing="dynamic">
+    <mat-label>Supplier</mat-label>
+    <mat-select [value]="supplierId()" (selectionChange)="filterBySupplier($event.value)">
+      <mat-option [value]="null">All suppliers</mat-option>
+      @for (supplier of suppliers(); track supplier.id) {
+        <mat-option [value]="supplier.id">{{ supplier.name }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-chip-listbox
+    aria-label="Filter by status"
+    [value]="status()"
+    (change)="filterByStatus($event.value)"
+  >
+    @for (filter of statusFilters; track filter.label) {
+      <mat-chip-option [value]="filter.value" [selected]="status() === filter.value">
+        {{ filter.label }}
+      </mat-chip-option>
+    }
+  </mat-chip-listbox>
+</div>
+
+<app-data-list
+  [items]="page().content"
+  [columns]="columns"
+  [loading]="loading()"
+  emptyMessage="No invoices match this filter."
+  (rowSelected)="view($event)"
+>
+  <ng-template appRowActions let-invoice>
+    <button
+      mat-icon-button
+      aria-label="Row actions"
+      [matMenuTriggerFor]="menu"
+      (click)="$event.stopPropagation()"
+    >
+      <mat-icon>more_vert</mat-icon>
+    </button>
+    <mat-menu #menu="matMenu" xPosition="before">
+      <button mat-menu-item (click)="view(invoice)">
+        <mat-icon>visibility</mat-icon>
+        <span>View</span>
+      </button>
+      @for (action of actionsFor(invoice); track action) {
+        <button mat-menu-item (click)="perform(action, invoice)">
+          <mat-icon>{{ actionLabels[action].icon }}</mat-icon>
+          <span>{{ actionLabels[action].label }}</span>
+        </button>
+      }
+    </mat-menu>
+  </ng-template>
+</app-data-list>
+
+<mat-paginator
+  [length]="page().metadata.totalElements"
+  [pageIndex]="pageIndex()"
+  [pageSize]="pageSize()"
+  [pageSizeOptions]="pageSizeOptions"
+  [hidePageSize]="isHandset()"
+  (page)="changePage($event)"
+/>
