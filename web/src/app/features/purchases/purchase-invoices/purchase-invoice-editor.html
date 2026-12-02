@@ -1,0 +1,235 @@
+<header class="details-header">
+  <a mat-icon-button [routerLink]="backRoute" aria-label="Back to purchase invoices">
+    <mat-icon>arrow_back</mat-icon>
+  </a>
+  <h1>{{ title() }}</h1>
+  @if (invoice(); as current) {
+    <app-status-badge [status]="current.status" />
+  }
+</header>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+@if (readOnly()) {
+  <p class="notice">
+    <mat-icon>lock</mat-icon>
+    Only drafts can be changed. Unpost the invoice to edit it.
+  </p>
+}
+
+<form id="invoice-form" [formGroup]="form" (ngSubmit)="save()">
+  <section class="form-grid" aria-label="Invoice header">
+    @if (isAdmin()) {
+      <mat-form-field appearance="outline">
+        <mat-label>Buyer organization</mat-label>
+        <mat-select formControlName="organizationId">
+          @for (organization of organizations(); track organization.id) {
+            <mat-option [value]="organization.id">{{ organization.name }}</mat-option>
+          }
+        </mat-select>
+        <mat-error>Required</mat-error>
+      </mat-form-field>
+    }
+
+    <mat-form-field appearance="outline">
+      <mat-label>Supplier</mat-label>
+      <mat-select formControlName="supplierId">
+        @for (supplier of suppliers(); track supplier.id) {
+          <mat-option [value]="supplier.id">{{ supplier.name }}</mat-option>
+        }
+      </mat-select>
+      <mat-error>Required</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Supplier invoice number</mat-label>
+      <input matInput autocomplete="off" formControlName="supplierInvoiceNumber" />
+      <mat-error>Required, at most 50 characters</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Currency</mat-label>
+      <mat-select formControlName="currencyId">
+        @for (currency of currencies(); track currency.id) {
+          <mat-option [value]="currency.id">{{ currency.code }} · {{ currency.name }}</mat-option>
+        }
+      </mat-select>
+      <mat-error>Required</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Issue date</mat-label>
+      <input matInput type="date" formControlName="issueDate" />
+      <mat-error>Required</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Due date</mat-label>
+      <input matInput type="date" formControlName="dueDate" />
+      <mat-hint>Payments settle the earliest due date first</mat-hint>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Posting date and time</mat-label>
+      <input matInput type="datetime-local" formControlName="postingDateTime" />
+      <mat-hint>Defaults to the start of the issue date</mat-hint>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Buyer reference</mat-label>
+      <input matInput autocomplete="off" formControlName="buyerReference" />
+      <mat-error>At most 100 characters</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="form-grid__wide">
+      <mat-label>Note</mat-label>
+      <textarea matInput rows="2" formControlName="note"></textarea>
+      <mat-error>At most 500 characters</mat-error>
+    </mat-form-field>
+  </section>
+
+  <h2 class="section-title">Lines</h2>
+  <div class="lines" formArrayName="lines">
+    @for (line of lines.controls; track line; let index = $index) {
+      <div
+        class="line"
+        [formGroupName]="index"
+        role="group"
+        [attr.aria-label]="'Line ' + (index + 1)"
+      >
+        <span class="line__number">{{ index + 1 }}</span>
+
+        <mat-form-field appearance="outline" class="line__item" subscriptSizing="dynamic">
+          <mat-label>Item</mat-label>
+          <mat-select formControlName="itemId" (selectionChange)="chooseItem(line, $event.value)">
+            @for (item of items(); track item.id) {
+              <mat-option [value]="item.id">{{ item.code }} · {{ item.name }}</mat-option>
+            } @empty {
+              <mat-option disabled>Add items to the catalog first</mat-option>
+            }
+          </mat-select>
+          <mat-error>Required</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="line__quantity" subscriptSizing="dynamic">
+          <mat-label>Quantity</mat-label>
+          <input matInput type="number" inputmode="decimal" step="any" formControlName="quantity" />
+          <mat-error>Above 0, up to 4 decimals</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="line__unit" subscriptSizing="dynamic">
+          <mat-label>Unit</mat-label>
+          <input matInput autocomplete="off" formControlName="unitCode" />
+          <mat-error>Code like HUR</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="line__price" subscriptSizing="dynamic">
+          <mat-label>Net unit price</mat-label>
+          <input
+            matInput
+            type="number"
+            inputmode="decimal"
+            step="any"
+            formControlName="unitPriceNet"
+          />
+          <mat-error>0 or more, up to 4 decimals</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="line__vat" subscriptSizing="dynamic">
+          <mat-label>VAT</mat-label>
+          <mat-select formControlName="vatCategory">
+            <mat-option [value]="null">From item</mat-option>
+            @for (category of vatCategories; track category.code) {
+              <mat-option [value]="category.code"
+                >{{ category.code }} · {{ category.label }}</mat-option
+              >
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="line__rate" subscriptSizing="dynamic">
+          <mat-label>Rate, %</mat-label>
+          <input matInput type="number" inputmode="decimal" step="any" formControlName="vatRate" />
+          <mat-error>0–100, up to 2 decimals</mat-error>
+        </mat-form-field>
+
+        <div class="line__net">
+          <span class="line__net-label">Net</span>
+          <span>{{ lineNet(index) }}</span>
+        </div>
+
+        <button
+          mat-icon-button
+          type="button"
+          class="line__remove"
+          aria-label="Remove line"
+          [disabled]="lines.length === 1 || readOnly()"
+          (click)="removeLine(index)"
+        >
+          <mat-icon>delete</mat-icon>
+        </button>
+
+        <mat-form-field appearance="outline" class="line__description" subscriptSizing="dynamic">
+          <mat-label>Description</mat-label>
+          <input matInput autocomplete="off" formControlName="description" />
+          <mat-error>At most 500 characters</mat-error>
+        </mat-form-field>
+      </div>
+    }
+  </div>
+
+  @if (!readOnly()) {
+    <button
+      mat-stroked-button
+      type="button"
+      class="add-line"
+      [disabled]="lines.length >= maxLines"
+      (click)="addLine()"
+    >
+      <mat-icon>add</mat-icon>
+      Add line
+    </button>
+  }
+
+  <section class="totals" aria-label="Totals">
+    <h2 class="section-title">Totals</h2>
+    @if (!showsServerTotals()) {
+      <p class="totals__hint">Preview. Final totals are calculated by the server when you save.</p>
+    }
+    @for (group of totals().vatBreakdown; track group.category + group.rate) {
+      <div class="totals__row">
+        <span
+          >VAT {{ vatLabel(group.category, group.rate) }} on {{ money(group.taxableAmount) }}</span
+        >
+        <span>{{ money(group.vatAmount) }}</span>
+      </div>
+    }
+    <div class="totals__row">
+      <span>Net</span>
+      <span>{{ money(totals().totalNet) }}</span>
+    </div>
+    <div class="totals__row">
+      <span>VAT</span>
+      <span>{{ money(totals().totalVat) }}</span>
+    </div>
+    <div class="totals__row totals__row--gross">
+      <span>Gross</span>
+      <span>{{ money(totals().totalGross) }}</span>
+    </div>
+  </section>
+</form>
+
+<div class="editor-actions">
+  <a mat-button [routerLink]="backRoute">{{ readOnly() ? 'Back' : 'Cancel' }}</a>
+  @if (!readOnly()) {
+    <button mat-flat-button type="submit" form="invoice-form" [disabled]="saving() || loading()">
+      @if (saving()) {
+        <mat-spinner diameter="20" />
+      } @else {
+        {{ isNew() ? 'Create draft' : 'Save' }}
+      }
+    </button>
+  }
+</div>

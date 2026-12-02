@@ -1,5 +1,5 @@
 import { Route, Routes } from '@angular/router';
-import { adminGuard, authGuard, guestGuard } from './core/auth/auth.guards';
+import { adminGuard, authGuard, guestGuard, writerGuard } from './core/auth/auth.guards';
 import {
   BANK_DOCUMENT_KIND,
   BankDocumentKind,
@@ -47,6 +47,12 @@ const PAGES: Readonly<Record<string, PageRoute>> = {
   'accounting-policies': entityPage(ACCOUNTING_POLICIES),
   banks: entityPage(BANKS),
   items: entityPage(ITEMS),
+  'purchase-invoices': {
+    loadComponent: () =>
+      import('./features/purchases/purchase-invoices/purchase-invoices-page').then(
+        (m) => m.PurchaseInvoicesPage,
+      ),
+  },
   'admin/users': {
     loadComponent: () => import('./features/admin/users/users-page').then((m) => m.UsersPage),
   },
@@ -70,6 +76,11 @@ const PAGES: Readonly<Record<string, PageRoute>> = {
       ),
   },
 };
+
+const invoiceEditor = () =>
+  import('./features/purchases/purchase-invoices/purchase-invoice-editor').then(
+    (m) => m.PurchaseInvoiceEditor,
+  );
 
 function pageFor(path: string): PageRoute {
   const page = PAGES[path];
@@ -102,6 +113,17 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: DEFAULT_ROUTE },
       ...navPages().map(pageRoute),
+      {
+        path: 'purchase-invoices/new',
+        title: 'New purchase invoice',
+        canMatch: [writerGuard],
+        loadComponent: invoiceEditor,
+      },
+      {
+        path: 'purchase-invoices/:id',
+        title: 'Purchase invoice',
+        loadComponent: invoiceEditor,
+      },
       {
         path: 'reports/account-turnovers/:accountId',
         title: 'Account movements',

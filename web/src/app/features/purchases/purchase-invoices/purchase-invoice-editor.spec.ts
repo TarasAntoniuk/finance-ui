@@ -1,0 +1,232 @@
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { AuthService } from '../../../core/auth/auth.service';
+import { ActionRunner } from '../../../core/errors/action-runner';
+import { Notifier } from '../../../core/errors/notifier';
+import { ReferenceDataApi } from '../../reference-data/reference-data.api';
+import { PurchaseInvoice } from './purchase-invoice';
+import { PurchaseInvoiceEditor } from './purchase-invoice-editor';
+import { PurchaseInvoicesApi } from './purchase-invoices.api';
+
+const DRAFT: PurchaseInvoice = {
+  id: 5,
+  organizationId: 1,
+  supplierId: 7,
+  supplierName: 'Acme',
+  supplierInvoiceNumber: 'A-1',
+  issueDate: '2026-12-01',
+  currencyCode: 'EUR',
+  status: 'DRAFT',
+  totalNet: 100,
+  totalVat: 20,
+  totalGross: 120,
+  vatBreakdown: [{ category: 'S', rate: 20, taxableAmount: 100, vatAmount: 20 }],
+  lines: [
+    {
+      lineNumber: 1,
+      itemId: 3,
+      itemCode: 'CONS-H',
+      itemName: 'Consulting',
+      quantity: 1,
+      unitCode: 'HUR',
+      unitPriceNet: 100,
+      lineNet: 100,
+      vatCategory: 'S',
+      vatRate: 20,
+    },
+  ],
+};
+
+interface Editor {
+  form: PurchaseInvoiceEditor['form'];
+  save(): Promise<void>;
+  chooseItem(line: unknown, itemId: number): void;
+  addLine(): void;
+  totals(): { totalGross: number };
+  showsServerTotals(): boolean;
+  readOnly(): boolean;
+}
+
+describe('PurchaseInvoiceEditor', () => {
+  const api = { get: vi.fn(), create: vi.fn(), update: vi.fn() };
+  const notifier = { success: vi.fn(), error: vi.fn() };
+
+  async function render(
+    options: { id?: string; admin?: boolean; invoice?: PurchaseInvoice } = {},
+  ): Promise<ComponentFixture<PurchaseInvoiceEditor>> {
+    vi.clearAllMocks();
+    api.get.mockReturnValue(of(options.invoice ?? DRAFT));
+    TestBed.configureTestingModule({
+      imports: [PurchaseInvoiceEditor],
+      providers: [
+        provideRouter([]),
+        { provide: PurchaseInvoicesApi, useValue: api },
+        { provide: Notifier, useValue: notifier },
+        { provide: ActionRunner, useValue: { report: vi.fn() } },
+        {
+          provide: AuthService,
+          useValue: {
+            currentUser: signal({ organizationId: 1 }),
+            isAdmin: signal(options.admin ?? false),
+            canWrite: signal(true),
+          },
+        },
+        {
+          provide: ReferenceDataApi,
+          useValue: {
+            counterparties: () => of([{ id: 7, name: 'Acme' }]),
+            currencies: () => of([{ id: 2, code: 'EUR', name: 'Euro' }]),
+            organizations: () => of([{ id: 1, name: 'Bronya LLC' }]),
+            items: () =>
+              of([
+                {
+                  id: 3,
+                  code: 'CONS-H',
+                  name: 'Consulting',
+                  unitCode: 'HUR',
+                  vatCategory: 'S',
+                  vatRate: 20,
+                },
+              ]),
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(PurchaseInvoiceEditor);
+    if (options.id) {
+      fixture.componentRef.setInput('id', options.id);
+    }
+    await fixture.whenStable();
+    return fixture;
+  }
+
+  const editor = (fixture: ComponentFixture<PurchaseInvoiceEditor>) =>
+    fixture.componentInstance as unknown as Editor;
+  const text = (fixture: ComponentFixture<PurchaseInvoiceEditor>) =>
+    (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+  function fillHeader(fixture: ComponentFixture<PurchaseInvoiceEditor>): void {
+    editor(fixture).form.patchValue({
+      supplierId: 7,
+      supplierInvoiceNumber: ' INV-9 ',
+      issueDate: '2026-12-02',
+      currencyId: 2,
+    });
+  }
+
+  it('starts a new invoice with one line', async () => {
+    const fixture = await render();
+
+    expect(editor(fixture).form.controls.lines.length).toBe(1);
+    expect(text(fixture)).toContain('New purchase invoice');
+  });
+
+  it('fills unit and VAT when an item is picked', async () => {
+    const fixture = await render();
+    const line = editor(fixture).form.controls.lines.at(0);
+
+    line.controls.itemId.setValue(3);
+    editor(fixture).chooseItem(line, 3);
+
+    expect(line.getRawValue()).toMatchObject({ unitCode: 'HUR', vatCategory: 'S', vatRate: 20 });
+  });
+
+  it('previews totals while typing', async () => {
+    const fixture = await render();
+    const line = editor(fixture).form.controls.lines.at(0);
+
+    line.patchValue({
+      itemId: 3,
+      quantity: 2,
+      unitPriceNet: 10.005,
+      vatCategory: 'S',
+      vatRate: 20,
+    });
+    fixture.detectChanges();
+
+    expect(editor(fixture).totals().totalGross).toBe(24.01);
+    expect(text(fixture)).toContain('Preview');
+  });
+
+  it('creates a draft without an organization for users and opens it', async () => {
+    const fixture = await render();
+    api.create.mockReturnValue(of({ ...DRAFT, id: 9 }));
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    fillHeader(fixture);
+    editor(fixture).form.controls.lines.at(0).patchValue({ itemId: 3, unitPriceNet: 50 });
+
+    await editor(fixture).save();
+
+    expect(api.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        organizationId: undefined,
+        supplierInvoiceNumber: 'INV-9',
+        lines: [expect.objectContaining({ itemId: 3, quantity: 1, unitPriceNet: 50 })],
+      }),
+    );
+    expect(navigate).toHaveBeenCalledWith(['/purchase-invoices', 9], { replaceUrl: true });
+  });
+
+  it('sends the buyer organization for admins', async () => {
+    const fixture = await render({ admin: true });
+    api.create.mockReturnValue(of({ ...DRAFT, id: 9 }));
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    fillHeader(fixture);
+    editor(fixture).form.controls.lines.at(0).patchValue({ itemId: 3, unitPriceNet: 50 });
+
+    await editor(fixture).save();
+
+    expect(api.create).toHaveBeenCalledWith(expect.objectContaining({ organizationId: 1 }));
+  });
+
+  it('does not save an invalid form', async () => {
+    const fixture = await render();
+
+    await editor(fixture).save();
+
+    expect(api.create).not.toHaveBeenCalled();
+  });
+
+  it('loads a draft with the server totals and its currency', async () => {
+    const fixture = await render({ id: '5' });
+    fixture.detectChanges();
+
+    expect(api.get).toHaveBeenCalledWith(5);
+    expect(editor(fixture).form.getRawValue()).toMatchObject({ supplierId: 7, currencyId: 2 });
+    expect(editor(fixture).showsServerTotals()).toBe(true);
+    expect(text(fixture)).toContain('120.00 EUR');
+    expect(text(fixture)).not.toContain('Preview');
+  });
+
+  it('switches to a preview once the loaded invoice is edited', async () => {
+    const fixture = await render({ id: '5' });
+    editor(fixture).form.controls.note.setValue('changed');
+    editor(fixture).form.controls.note.markAsDirty();
+    editor(fixture).form.controls.note.setValue('changed again');
+
+    expect(editor(fixture).showsServerTotals()).toBe(false);
+  });
+
+  it('updates an existing draft in place', async () => {
+    const fixture = await render({ id: '5' });
+    api.update.mockReturnValue(of({ ...DRAFT, totalGross: 240 }));
+
+    await editor(fixture).save();
+
+    expect(api.update).toHaveBeenCalledWith(5, expect.objectContaining({ currencyId: 2 }));
+    expect(editor(fixture).totals().totalGross).toBe(240);
+    expect(notifier.success).toHaveBeenCalledWith('Invoice saved');
+  });
+
+  it('shows a posted invoice read-only', async () => {
+    const fixture = await render({ id: '5', invoice: { ...DRAFT, status: 'POSTED' } });
+    fixture.detectChanges();
+
+    expect(editor(fixture).readOnly()).toBe(true);
+    expect(editor(fixture).form.disabled).toBe(true);
+    expect(text(fixture)).toContain('Only drafts can be changed');
+    expect(text(fixture)).not.toContain('Save');
+  });
+});

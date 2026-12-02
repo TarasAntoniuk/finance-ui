@@ -31,3 +31,6 @@ export const guestGuard: CanActivateFn = () => {
 
 export const adminGuard: CanMatchFn = () =>
   inject(AuthService).isAdmin() || inject(Router).createUrlTree([DEFAULT_ROUTE]);
+
+export const writerGuard: CanMatchFn = () =>
+  inject(AuthService).canWrite() || inject(Router).createUrlTree([DEFAULT_ROUTE]);

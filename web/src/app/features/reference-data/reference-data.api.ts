@@ -9,6 +9,7 @@ import {
   Counterparty,
   Currency,
   HolderType,
+  Item,
   LOOKUP_PAGE_SIZE,
   Organization,
   Schemas,
@@ -36,6 +37,15 @@ export class ReferenceDataApi {
         params: this.lookupPage,
       })
       .pipe(map((raw) => toPage(raw).content as readonly Counterparty[]));
+  }
+
+  /** Active catalog items, sorted by name. */
+  items(): Observable<readonly Item[]> {
+    return this.http
+      .get<Schemas['PageResponseItemResponse']>(this.url('/api/items'), {
+        params: this.lookupPage.set('activeOnly', true),
+      })
+      .pipe(map((raw) => toPage(raw).content as readonly Item[]));
   }
 
   banks(): Observable<readonly Bank[]> {

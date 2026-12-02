@@ -72,7 +72,10 @@ export const NAVIGATION: readonly NavNode[] = [
     id: 'purchases',
     label: 'Purchases',
     icon: 'shopping_cart',
-    children: [{ path: 'items', label: 'Items', icon: 'inventory_2' }],
+    children: [
+      { path: 'purchase-invoices', label: 'Purchase invoices', icon: 'receipt_long' },
+      { path: 'items', label: 'Items', icon: 'inventory_2' },
+    ],
   },
   {
     id: 'administration',
