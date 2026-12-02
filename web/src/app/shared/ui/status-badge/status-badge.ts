@@ -7,6 +7,12 @@ const LABELS: Readonly<Record<string, string>> = {
   ACTIVE: 'Active',
   INACTIVE: 'Inactive',
   CLOSED: 'Closed',
+  OPEN: 'Open',
+  UNPAID: 'Unpaid',
+  OVERDUE: 'Overdue',
+  PREPAID: 'Prepaid',
+  PREPAYMENT: 'Prepayment',
+  SETTLED: 'Settled',
 };
 
 @Component({
@@ -20,18 +26,27 @@ const LABELS: Readonly<Record<string, string>> = {
       font: var(--mat-sys-label-medium);
       white-space: nowrap;
     }
-    .badge--draft {
+    .badge--draft,
+    .badge--open,
+    .badge--unpaid {
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);
     }
     .badge--posted,
-    .badge--active {
+    .badge--active,
+    .badge--settled {
       background: #d1fae5;
       color: #065f46;
     }
+    .badge--prepaid,
+    .badge--prepayment {
+      background: var(--mat-sys-tertiary-container);
+      color: var(--mat-sys-on-tertiary-container);
+    }
     .badge--cancelled,
     .badge--inactive,
-    .badge--closed {
+    .badge--closed,
+    .badge--overdue {
       background: var(--mat-sys-error-container);
       color: var(--mat-sys-on-error-container);
     }

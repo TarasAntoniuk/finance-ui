@@ -53,6 +53,10 @@ const PAGES: Readonly<Record<string, PageRoute>> = {
         (m) => m.PurchaseInvoicesPage,
       ),
   },
+  'settlements/payables': {
+    loadComponent: () =>
+      import('./features/purchases/settlements/payables-page').then((m) => m.PayablesPage),
+  },
   'admin/users': {
     loadComponent: () => import('./features/admin/users/users-page').then((m) => m.UsersPage),
   },
@@ -123,6 +127,12 @@ export const routes: Routes = [
         path: 'purchase-invoices/:id',
         title: 'Purchase invoice',
         loadComponent: invoiceEditor,
+      },
+      {
+        path: 'settlements/payables/:counterpartyId',
+        title: 'Open items',
+        loadComponent: () =>
+          import('./features/purchases/settlements/open-items-page').then((m) => m.OpenItemsPage),
       },
       {
         path: 'reports/account-turnovers/:accountId',

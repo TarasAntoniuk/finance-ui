@@ -38,6 +38,17 @@ describe('BankDocumentsApi', () => {
     expect(documents[0]).toMatchObject({ id: 1, type: 'REFUND', documentNumber: 'IN-1' });
   });
 
+  it('reads one payment by id and maps its fields', () => {
+    let document: BankDocument | undefined;
+    api.get(PAYMENTS, 4).subscribe((found) => (document = found));
+
+    http
+      .expectOne(`${API}/api/v1/bank-payments/4`)
+      .flush({ id: 4, paymentType: 'SUPPLIER_PAYMENT', outgoingDocumentNumber: 'OUT-4' });
+
+    expect(document).toMatchObject({ id: 4, type: 'SUPPLIER_PAYMENT', documentNumber: 'OUT-4' });
+  });
+
   it('lists by status through the status endpoint', () => {
     api.list(PAYMENTS, { page: 0, size: 10 }, 'DRAFT').subscribe();
 
