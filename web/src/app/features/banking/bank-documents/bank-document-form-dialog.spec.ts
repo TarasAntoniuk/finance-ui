@@ -1,15 +1,18 @@
 import { signal } from '@angular/core';
+import { FormArray } from '@angular/forms';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { of } from 'rxjs';
 import { BankAccount } from '../../../core/api/models';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Notifier } from '../../../core/errors/notifier';
+import { SettlementsApi } from '../../purchases/settlements/settlements.api';
 import { ReferenceDataApi } from '../../reference-data/reference-data.api';
 import { BankDocument } from './bank-document';
 import { BankDocumentFormData, BankDocumentFormDialog } from './bank-document-form-dialog';
 import { PAYMENTS } from './bank-document-kinds';
 import { BankDocumentsApi } from './bank-documents.api';
+import { allocationForm } from './payment-allocation-form';
 
 const ACCOUNT: BankAccount = {
   id: 11,
@@ -24,11 +27,19 @@ type FormValue = Record<string, unknown>;
 describe('BankDocumentFormDialog', () => {
   const api = { create: vi.fn(), update: vi.fn() };
   const dialogRef = { close: vi.fn() };
+  const settlements = { openItems: vi.fn() };
 
   function render(
     data: BankDocumentFormData = { kind: PAYMENTS },
   ): ComponentFixture<BankDocumentFormDialog> {
     vi.clearAllMocks();
+    settlements.openItems.mockReturnValue(
+      of([
+        { documentType: 'PurchaseInvoice', documentId: 12, openAmount: 400, dueDate: '2026-12-01' },
+        { documentType: 'PurchaseInvoice', documentId: 13, openAmount: 900 },
+        { documentType: 'BankPayment', documentId: 4, openAmount: -50 },
+      ]),
+    );
     TestBed.configureTestingModule({
       imports: [BankDocumentFormDialog],
       providers: [
@@ -36,7 +47,11 @@ describe('BankDocumentFormDialog', () => {
         { provide: MatDialogRef, useValue: dialogRef },
         { provide: BankDocumentsApi, useValue: api },
         { provide: Notifier, useValue: { error: vi.fn() } },
-        { provide: AuthService, useValue: { currentUser: signal({ organizationId: 1 }) } },
+        { provide: SettlementsApi, useValue: settlements },
+        {
+          provide: AuthService,
+          useValue: { currentUser: signal({ organizationId: 1 }), isAdmin: signal(false) },
+        },
         {
           provide: ReferenceDataApi,
           useValue: {
@@ -137,6 +152,97 @@ describe('BankDocumentFormDialog', () => {
       PAYMENTS,
       7,
       expect.objectContaining({ transactionDateTime: '2026-11-10T10:00:00', amount: 1200 }),
+    );
+  });
+
+  const text = (fixture: ComponentFixture<BankDocumentFormDialog>) =>
+    (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+  function supplierPayment(fixture: ComponentFixture<BankDocumentFormDialog>): void {
+    form(fixture).patchValue({
+      transactionDateTime: '2026-11-26T10:30',
+      type: 'SUPPLIER_PAYMENT',
+      accountId: 11,
+      counterpartyId: 5,
+      amount: 1000,
+    });
+    fixture.detectChanges();
+  }
+
+  function allocations(fixture: ComponentFixture<BankDocumentFormDialog>) {
+    return (
+      fixture.componentInstance as unknown as {
+        form: { controls: { allocations: FormArray } };
+      }
+    ).form.controls.allocations;
+  }
+
+  it('offers invoice allocations only for supplier and contractor payments', () => {
+    const fixture = render();
+    form(fixture).patchValue({ type: 'RENT', counterpartyId: 5 });
+    fixture.detectChanges();
+    expect(text(fixture)).not.toContain('Invoices settled');
+
+    supplierPayment(fixture);
+
+    expect(text(fixture)).toContain('Invoices settled');
+    expect(text(fixture)).toContain('oldest due date first');
+    expect(settlements.openItems).toHaveBeenLastCalledWith(5, null);
+  });
+
+  it('sends the chosen allocations with the payment', async () => {
+    api.create.mockReturnValue(of({ id: 99 }));
+    const fixture = render();
+    supplierPayment(fixture);
+    allocations(fixture).push(allocationForm(12, 400, 400));
+
+    await save(fixture);
+
+    expect(api.create).toHaveBeenCalledWith(
+      PAYMENTS,
+      expect.objectContaining({ allocations: [{ purchaseInvoiceId: 12, amount: 400 }] }),
+    );
+  });
+
+  it('refuses allocations above the payment amount', async () => {
+    const fixture = render();
+    supplierPayment(fixture);
+    allocations(fixture).push(allocationForm(12, 400));
+    allocations(fixture).push(allocationForm(13, 900));
+    fixture.detectChanges();
+
+    await save(fixture);
+
+    expect(api.create).not.toHaveBeenCalled();
+    expect(text(fixture)).toContain('more than the payment amount');
+  });
+
+  it('drops allocations when the counterparty changes', async () => {
+    const fixture = render();
+    supplierPayment(fixture);
+    allocations(fixture).push(allocationForm(12, 400));
+
+    form(fixture).controls['counterpartyId'].setValue(6);
+
+    expect(allocations(fixture).length).toBe(0);
+  });
+
+  it('sends no allocations for other payment types', async () => {
+    api.create.mockReturnValue(of({ id: 99 }));
+    const fixture = render();
+    form(fixture).patchValue({
+      transactionDateTime: '2026-11-26T10:30',
+      type: 'RENT',
+      accountId: 11,
+      counterpartyId: 5,
+      amount: 100,
+    });
+
+    await save(fixture);
+
+    expect(api.create).toHaveBeenCalledWith(
+      PAYMENTS,
+      expect.objectContaining({ allocations: undefined }),
     );
   });
 });

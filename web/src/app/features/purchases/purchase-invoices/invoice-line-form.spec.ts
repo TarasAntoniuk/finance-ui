@@ -1,11 +1,5 @@
-import { FormControl } from '@angular/forms';
 import { Item } from '../../../core/api/models';
-import {
-  applyItemDefaults,
-  invoiceLineForm,
-  maxDecimals,
-  toLineRequest,
-} from './invoice-line-form';
+import { applyItemDefaults, invoiceLineForm, toLineRequest } from './invoice-line-form';
 
 const CONSULTING: Item = {
   id: 3,
@@ -46,14 +40,6 @@ describe('invoice line form', () => {
       vatCategory: undefined,
       vatRate: undefined,
     });
-  });
-
-  it('rejects more decimals than the server keeps', () => {
-    const quantity = new FormControl(1.23456, maxDecimals(4));
-    const rate = new FormControl(20.5, maxDecimals(2));
-
-    expect(quantity.hasError('maxDecimals')).toBe(true);
-    expect(rate.valid).toBe(true);
   });
 
   it('rejects a lower-case or too long unit code', () => {

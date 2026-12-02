@@ -19,6 +19,7 @@ export const PAYMENTS: BankDocumentKind = {
     INTERNAL_TRANSFER: 'Internal transfer',
     OTHER: 'Other',
   },
+  settlesInvoices: ['SUPPLIER_PAYMENT', 'CONTRACTOR_PAYMENT'],
 };
 
 export const RECEIPTS: BankDocumentKind = {

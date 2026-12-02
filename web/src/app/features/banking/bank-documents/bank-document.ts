@@ -30,6 +30,12 @@ export interface BankDocumentKind {
   readonly numberLabel: string;
   /** The backend enum with labels; overrides the generated schema, whose `allowableValues` are stale. */
   readonly types: Readonly<Record<string, string>>;
+  /** Types that settle supplier invoices and may carry invoice allocations. */
+  readonly settlesInvoices?: readonly string[];
+}
+
+export function settlesInvoices(kind: BankDocumentKind, type: string | null): boolean {
+  return type !== null && (kind.settlesInvoices ?? []).includes(type);
 }
 
 export const BANK_DOCUMENT_KIND = new InjectionToken<BankDocumentKind>('BANK_DOCUMENT_KIND');
