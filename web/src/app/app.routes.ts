@@ -5,6 +5,8 @@ import {
   BankDocumentKind,
 } from './features/banking/bank-documents/bank-document';
 import { PAYMENTS, RECEIPTS } from './features/banking/bank-documents/bank-document-kinds';
+import { INVOICE_KIND, InvoiceKind } from './features/invoices/invoice';
+import { PURCHASE_INVOICES, SALES_INVOICES } from './features/invoices/invoice-kinds';
 import { ACCOUNTING_POLICIES } from './features/reference-data/entities/accounting-policies';
 import { BANKS } from './features/reference-data/entities/banks';
 import { CONTRACTS } from './features/reference-data/entities/contracts';
@@ -15,6 +17,12 @@ import { EXCHANGE_RATES } from './features/reference-data/entities/exchange-rate
 import { ITEMS } from './features/reference-data/entities/items';
 import { ORGANIZATIONS } from './features/reference-data/entities/organizations';
 import { ENTITY_CONFIG, EntityConfig } from './features/reference-data/entity/entity-config';
+import {
+  PAYABLES,
+  RECEIVABLES,
+  SETTLEMENT_SIDE,
+  SettlementSide,
+} from './features/settlements/settlement';
 import { DEFAULT_ROUTE, NavPage, navPages } from './layout/navigation';
 
 type PageRoute = Pick<Route, 'loadComponent' | 'providers'>;
@@ -25,6 +33,17 @@ const bankDocuments = (kind: BankDocumentKind): PageRoute => ({
       (m) => m.BankDocumentsPage,
     ),
   providers: [{ provide: BANK_DOCUMENT_KIND, useValue: kind }],
+});
+
+const invoicesPage = (kind: InvoiceKind): PageRoute => ({
+  loadComponent: () => import('./features/invoices/invoices-page').then((m) => m.InvoicesPage),
+  providers: [{ provide: INVOICE_KIND, useValue: kind }],
+});
+
+const counterpartyDebts = (side: SettlementSide): PageRoute => ({
+  loadComponent: () =>
+    import('./features/settlements/counterparty-debts-page').then((m) => m.CounterpartyDebtsPage),
+  providers: [{ provide: SETTLEMENT_SIDE, useValue: side }],
 });
 
 const entityPage = (config: EntityConfig): PageRoute => ({
@@ -49,15 +68,12 @@ const PAGES: Readonly<Record<string, PageRoute>> = {
   'accounting-policies': entityPage(ACCOUNTING_POLICIES),
   banks: entityPage(BANKS),
   items: entityPage(ITEMS),
-  'purchase-invoices': {
-    loadComponent: () =>
-      import('./features/purchases/purchase-invoices/purchase-invoices-page').then(
-        (m) => m.PurchaseInvoicesPage,
-      ),
-  },
-  'settlements/payables': {
-    loadComponent: () =>
-      import('./features/purchases/settlements/payables-page').then((m) => m.PayablesPage),
+  'purchase-invoices': invoicesPage(PURCHASE_INVOICES),
+  'sales-invoices': invoicesPage(SALES_INVOICES),
+  'settlements/payables': counterpartyDebts(PAYABLES),
+  'settlements/receivables': counterpartyDebts(RECEIVABLES),
+  'settlements/balances': {
+    loadComponent: () => import('./features/settlements/balances-page').then((m) => m.BalancesPage),
   },
   'admin/users': {
     loadComponent: () => import('./features/admin/users/users-page').then((m) => m.UsersPage),
@@ -84,9 +100,35 @@ const PAGES: Readonly<Record<string, PageRoute>> = {
 };
 
 const invoiceEditor = () =>
-  import('./features/purchases/purchase-invoices/purchase-invoice-editor').then(
-    (m) => m.PurchaseInvoiceEditor,
-  );
+  import('./features/invoices/invoice-editor').then((m) => m.InvoiceEditor);
+
+const openItemsPage = () =>
+  import('./features/settlements/open-items-page').then((m) => m.OpenItemsPage);
+
+/** `<kind>/new` for writers and `<kind>/:id` for everyone, both in the invoice editor. */
+function invoiceEditorRoutes(kind: InvoiceKind): Route[] {
+  const path = kind.route.slice(1);
+  const providers = [{ provide: INVOICE_KIND, useValue: kind }];
+  return [
+    {
+      path: `${path}/new`,
+      title: `New ${kind.noun}`,
+      canMatch: [writerGuard],
+      loadComponent: invoiceEditor,
+      providers,
+    },
+    { path: `${path}/:id`, title: kind.title, loadComponent: invoiceEditor, providers },
+  ];
+}
+
+function openItemsRoute(side: SettlementSide): Route {
+  return {
+    path: `${side.route.slice(1)}/:counterpartyId`,
+    title: 'Open items',
+    loadComponent: openItemsPage,
+    providers: [{ provide: SETTLEMENT_SIDE, useValue: side }],
+  };
+}
 
 function pageFor(path: string): PageRoute {
   const page = PAGES[path];
@@ -119,23 +161,10 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: DEFAULT_ROUTE },
       ...navPages().map(pageRoute),
-      {
-        path: 'purchase-invoices/new',
-        title: 'New purchase invoice',
-        canMatch: [writerGuard],
-        loadComponent: invoiceEditor,
-      },
-      {
-        path: 'purchase-invoices/:id',
-        title: 'Purchase invoice',
-        loadComponent: invoiceEditor,
-      },
-      {
-        path: 'settlements/payables/:counterpartyId',
-        title: 'Open items',
-        loadComponent: () =>
-          import('./features/purchases/settlements/open-items-page').then((m) => m.OpenItemsPage),
-      },
+      ...invoiceEditorRoutes(PURCHASE_INVOICES),
+      ...invoiceEditorRoutes(SALES_INVOICES),
+      openItemsRoute(PAYABLES),
+      openItemsRoute(RECEIVABLES),
       {
         path: 'reports/account-turnovers/:accountId',
         title: 'Account movements',

@@ -1,8 +1,8 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { injectApiUrl } from '../../../core/api/api-url';
-import { OpenItem, Payable } from './settlement';
+import { injectApiUrl } from '../../core/api/api-url';
+import { CounterpartyBalance, CounterpartyDebt, OpenItem, SettlementSide } from './settlement';
 
 const RESOURCE = '/api/settlements';
 
@@ -12,10 +12,24 @@ export class SettlementsApi {
   private readonly http = inject(HttpClient);
   private readonly url = injectApiUrl();
 
-  /** `organizationId` is honoured for admins only. */
-  payables(organizationId: number | null = null): Observable<readonly Payable[]> {
-    return this.http.get<readonly Payable[]>(this.url(`${RESOURCE}/payables`), {
+  /** Payables or receivables per counterparty and currency; `organizationId` for admins only. */
+  debts(
+    side: SettlementSide,
+    organizationId: number | null = null,
+  ): Observable<readonly CounterpartyDebt[]> {
+    return this.http.get<readonly CounterpartyDebt[]>(this.url(`${RESOURCE}/${side.resource}`), {
       params: withOrganization(organizationId),
+    });
+  }
+
+  /** Balances by counterparty and currency, broken down by contract and open document. */
+  balances(
+    organizationId: number | null = null,
+    counterpartyId: number | null = null,
+  ): Observable<readonly CounterpartyBalance[]> {
+    const params = withOrganization(organizationId);
+    return this.http.get<readonly CounterpartyBalance[]>(this.url(`${RESOURCE}/balances`), {
+      params: counterpartyId === null ? params : params.set('counterpartyId', counterpartyId),
     });
   }
 

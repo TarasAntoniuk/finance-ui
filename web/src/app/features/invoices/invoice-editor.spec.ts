@@ -2,22 +2,23 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { AuthService } from '../../../core/auth/auth.service';
-import { ActionRunner } from '../../../core/errors/action-runner';
-import { Notifier } from '../../../core/errors/notifier';
-import { ReferenceDataApi } from '../../reference-data/reference-data.api';
-import { PurchaseInvoice } from './purchase-invoice';
-import { PurchaseInvoiceEditor } from './purchase-invoice-editor';
-import { PurchaseInvoicesApi } from './purchase-invoices.api';
+import { AuthService } from '../../core/auth/auth.service';
+import { ActionRunner } from '../../core/errors/action-runner';
+import { Notifier } from '../../core/errors/notifier';
+import { ReferenceDataApi } from '../reference-data/reference-data.api';
+import { INVOICE_KIND, Invoice, InvoiceKind } from './invoice';
+import { InvoiceEditor } from './invoice-editor';
+import { PURCHASE_INVOICES, SALES_INVOICES } from './invoice-kinds';
+import { InvoicesApi } from './invoices.api';
 
-const DRAFT: PurchaseInvoice = {
+const DRAFT: Invoice = {
   id: 5,
   organizationId: 1,
-  supplierId: 7,
-  supplierName: 'Acme',
+  counterpartyId: 7,
+  counterpartyName: 'Acme',
   contractId: 3,
   contractNumber: 'MAIN',
-  supplierInvoiceNumber: 'A-1',
+  number: 'A-1',
   issueDate: '2026-12-01',
   currencyCode: 'EUR',
   status: 'DRAFT',
@@ -42,7 +43,7 @@ const DRAFT: PurchaseInvoice = {
 };
 
 interface Editor {
-  form: PurchaseInvoiceEditor['form'];
+  form: InvoiceEditor['form'];
   save(): Promise<void>;
   chooseItem(line: unknown, itemId: number): void;
   addLine(): void;
@@ -61,7 +62,7 @@ const MAIN_CONTRACT = {
   isActive: true,
 };
 
-describe('PurchaseInvoiceEditor', () => {
+describe('InvoiceEditor', () => {
   const api = { get: vi.fn(), create: vi.fn(), update: vi.fn() };
   const contracts = vi.fn();
   const notifier = { success: vi.fn(), error: vi.fn() };
@@ -70,18 +71,20 @@ describe('PurchaseInvoiceEditor', () => {
     options: {
       id?: string;
       admin?: boolean;
-      invoice?: PurchaseInvoice;
+      invoice?: Invoice;
+      kind?: InvoiceKind;
       contracts?: readonly object[];
     } = {},
-  ): Promise<ComponentFixture<PurchaseInvoiceEditor>> {
+  ): Promise<ComponentFixture<InvoiceEditor>> {
     vi.clearAllMocks();
     api.get.mockReturnValue(of(options.invoice ?? DRAFT));
     contracts.mockReturnValue(of(options.contracts ?? [MAIN_CONTRACT]));
     TestBed.configureTestingModule({
-      imports: [PurchaseInvoiceEditor],
+      imports: [InvoiceEditor],
       providers: [
         provideRouter([]),
-        { provide: PurchaseInvoicesApi, useValue: api },
+        { provide: INVOICE_KIND, useValue: options.kind ?? PURCHASE_INVOICES },
+        { provide: InvoicesApi, useValue: api },
         { provide: Notifier, useValue: notifier },
         { provide: ActionRunner, useValue: { report: vi.fn() } },
         {
@@ -95,7 +98,11 @@ describe('PurchaseInvoiceEditor', () => {
         {
           provide: ReferenceDataApi,
           useValue: {
-            counterparties: () => of([{ id: 7, name: 'Acme' }]),
+            counterparties: () =>
+              of([
+                { id: 7, name: 'Acme', type: 'BOTH' },
+                { id: 8, name: 'Globex', type: 'CUSTOMER' },
+              ]),
             currencies: () => of([{ id: 2, code: 'EUR', name: 'Euro' }]),
             organizations: () => of([{ id: 1, name: 'Bronya LLC' }]),
             contracts,
@@ -114,7 +121,7 @@ describe('PurchaseInvoiceEditor', () => {
         },
       ],
     });
-    const fixture = TestBed.createComponent(PurchaseInvoiceEditor);
+    const fixture = TestBed.createComponent(InvoiceEditor);
     if (options.id) {
       fixture.componentRef.setInput('id', options.id);
     }
@@ -122,15 +129,15 @@ describe('PurchaseInvoiceEditor', () => {
     return fixture;
   }
 
-  const editor = (fixture: ComponentFixture<PurchaseInvoiceEditor>) =>
+  const editor = (fixture: ComponentFixture<InvoiceEditor>) =>
     fixture.componentInstance as unknown as Editor;
-  const text = (fixture: ComponentFixture<PurchaseInvoiceEditor>) =>
+  const text = (fixture: ComponentFixture<InvoiceEditor>) =>
     (fixture.nativeElement as HTMLElement).textContent ?? '';
 
-  async function fillHeader(fixture: ComponentFixture<PurchaseInvoiceEditor>): Promise<void> {
+  async function fillHeader(fixture: ComponentFixture<InvoiceEditor>): Promise<void> {
     editor(fixture).form.patchValue({
-      supplierId: 7,
-      supplierInvoiceNumber: ' INV-9 ',
+      counterpartyId: 7,
+      number: ' INV-9 ',
       issueDate: '2026-12-02',
       currencyId: 2,
     });
@@ -181,10 +188,11 @@ describe('PurchaseInvoiceEditor', () => {
     await editor(fixture).save();
 
     expect(api.create).toHaveBeenCalledWith(
+      PURCHASE_INVOICES,
       expect.objectContaining({
         organizationId: undefined,
         contractId: 3,
-        supplierInvoiceNumber: 'INV-9',
+        number: 'INV-9',
         lines: [expect.objectContaining({ itemId: 3, quantity: 1, unitPriceNet: 50 })],
       }),
     );
@@ -200,7 +208,10 @@ describe('PurchaseInvoiceEditor', () => {
 
     await editor(fixture).save();
 
-    expect(api.create).toHaveBeenCalledWith(expect.objectContaining({ organizationId: 1 }));
+    expect(api.create).toHaveBeenCalledWith(
+      PURCHASE_INVOICES,
+      expect.objectContaining({ organizationId: 1 }),
+    );
   });
 
   it("chooses the supplier's only contract and drops it when the supplier changes", async () => {
@@ -210,7 +221,7 @@ describe('PurchaseInvoiceEditor', () => {
     expect(contracts).toHaveBeenCalledWith(7, 'SUPPLIER');
     expect(editor(fixture).form.controls.contractId.value).toBe(3);
 
-    editor(fixture).form.controls.supplierId.setValue(8);
+    editor(fixture).form.controls.counterpartyId.setValue(8);
 
     expect(editor(fixture).form.controls.contractId.value).toBeNull();
   });
@@ -234,7 +245,7 @@ describe('PurchaseInvoiceEditor', () => {
     await fillHeader(fixture);
     fixture.detectChanges();
 
-    expect(text(fixture)).toContain('No active supplier contract with this supplier');
+    expect(text(fixture)).toContain('No active contract of this type');
   });
 
   it('does not save an invalid form', async () => {
@@ -249,9 +260,9 @@ describe('PurchaseInvoiceEditor', () => {
     const fixture = await render({ id: '5' });
     fixture.detectChanges();
 
-    expect(api.get).toHaveBeenCalledWith(5);
+    expect(api.get).toHaveBeenCalledWith(PURCHASE_INVOICES, 5);
     expect(editor(fixture).form.getRawValue()).toMatchObject({
-      supplierId: 7,
+      counterpartyId: 7,
       contractId: 3,
       currencyId: 2,
     });
@@ -275,7 +286,11 @@ describe('PurchaseInvoiceEditor', () => {
 
     await editor(fixture).save();
 
-    expect(api.update).toHaveBeenCalledWith(5, expect.objectContaining({ currencyId: 2 }));
+    expect(api.update).toHaveBeenCalledWith(
+      PURCHASE_INVOICES,
+      5,
+      expect.objectContaining({ currencyId: 2 }),
+    );
     expect(editor(fixture).totals().totalGross).toBe(240);
     expect(notifier.success).toHaveBeenCalledWith('Invoice saved');
   });
@@ -288,5 +303,36 @@ describe('PurchaseInvoiceEditor', () => {
     expect(editor(fixture).form.disabled).toBe(true);
     expect(text(fixture)).toContain('Only drafts can be changed');
     expect(text(fixture)).not.toContain('Save');
+  });
+
+  it('creates a sales draft for a customer without a number and with a customer contract', async () => {
+    const fixture = await render({ kind: SALES_INVOICES });
+    api.create.mockReturnValue(of({ ...DRAFT, id: 9, number: undefined }));
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    editor(fixture).form.patchValue({ counterpartyId: 7, issueDate: '2026-12-02', currencyId: 2 });
+    await fixture.whenStable();
+    editor(fixture).form.controls.lines.at(0).patchValue({ itemId: 3, unitPriceNet: 50 });
+
+    await editor(fixture).save();
+
+    expect(contracts).toHaveBeenCalledWith(7, 'CUSTOMER');
+    expect(api.create).toHaveBeenCalledWith(
+      SALES_INVOICES,
+      expect.objectContaining({ counterpartyId: 7, contractId: 3, number: undefined }),
+    );
+    expect(navigate).toHaveBeenCalledWith(['/sales-invoices', 9], { replaceUrl: true });
+  });
+
+  it('shows the sales number as assigned on posting and offers customers only', async () => {
+    const fixture = await render({ kind: SALES_INVOICES });
+    fixture.detectChanges();
+
+    expect(text(fixture)).toContain('New sales invoice');
+    expect(text(fixture)).toContain('Assigned on the first posting');
+    expect(
+      (fixture.componentInstance as unknown as { counterparties(): { name: string }[] })
+        .counterparties()
+        .map((counterparty) => counterparty.name),
+    ).toEqual(['Acme', 'Globex']);
   });
 });

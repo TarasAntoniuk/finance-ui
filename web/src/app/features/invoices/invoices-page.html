@@ -1,12 +1,12 @@
-<app-page-header title="Purchase invoices" [createLabel]="createLabel()" (create)="create()" />
+<app-page-header [title]="kind.title" [createLabel]="createLabel()" (create)="create()" />
 
 <div class="toolbar-row">
-  <mat-form-field appearance="outline" class="supplier-filter" subscriptSizing="dynamic">
-    <mat-label>Supplier</mat-label>
-    <mat-select [value]="supplierId()" (selectionChange)="filterBySupplier($event.value)">
-      <mat-option [value]="null">All suppliers</mat-option>
-      @for (supplier of suppliers(); track supplier.id) {
-        <mat-option [value]="supplier.id">{{ supplier.name }}</mat-option>
+  <mat-form-field appearance="outline" class="counterparty-filter" subscriptSizing="dynamic">
+    <mat-label>{{ kind.counterpartyLabel }}</mat-label>
+    <mat-select [value]="counterpartyId()" (selectionChange)="filterByCounterparty($event.value)">
+      <mat-option [value]="null">All</mat-option>
+      @for (counterparty of counterparties(); track counterparty.id) {
+        <mat-option [value]="counterparty.id">{{ counterparty.name }}</mat-option>
       }
     </mat-select>
   </mat-form-field>

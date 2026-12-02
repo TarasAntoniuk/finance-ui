@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormArray } from '@angular/forms';
-import { OpenItem } from '../../purchases/settlements/settlement';
+import { OpenItem } from '../../settlements/settlement';
 import { AllocationForm, allocatedTotal } from './payment-allocation-form';
 import { PaymentAllocations } from './payment-allocations';
 

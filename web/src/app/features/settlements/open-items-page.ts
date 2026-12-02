@@ -1,32 +1,16 @@
 import { Component, inject, input, numberAttribute, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { Router, RouterLink } from '@angular/router';
-import { catchError, combineLatest, finalize, firstValueFrom, of, switchMap } from 'rxjs';
-import { ActionRunner } from '../../../core/errors/action-runner';
-import { Viewport } from '../../../core/layout/viewport';
-import { formatDate } from '../../../shared/format/date-time';
-import { formatMoney } from '../../../shared/format/money';
-import { Column } from '../../../shared/ui/data-list/column';
-import { DataList } from '../../../shared/ui/data-list/data-list';
-import { formDialogSize } from '../../../shared/ui/dialog-size';
-import {
-  BankDocumentDetailsData,
-  BankDocumentDetailsDialog,
-} from '../../banking/bank-documents/bank-document-details-dialog';
-import { PAYMENTS } from '../../banking/bank-documents/bank-document-kinds';
-import { BankDocumentsApi } from '../../banking/bank-documents/bank-documents.api';
-import { PURCHASE_INVOICES_ROUTE } from '../purchase-invoices/purchase-invoice';
-import {
-  INVOICE_DOCUMENT,
-  OpenItem,
-  PAYABLES_ROUTE,
-  PAYMENT_DOCUMENT,
-  documentLabel,
-  openItemState,
-} from './settlement';
+import { RouterLink } from '@angular/router';
+import { catchError, combineLatest, finalize, map, of, switchMap } from 'rxjs';
+import { ActionRunner } from '../../core/errors/action-runner';
+import { formatDate } from '../../shared/format/date-time';
+import { formatMoney } from '../../shared/format/money';
+import { Column } from '../../shared/ui/data-list/column';
+import { DataList } from '../../shared/ui/data-list/data-list';
+import { OpenItem, SETTLEMENT_SIDE, documentLabel, openItemState } from './settlement';
+import { SettlementDocuments } from './settlement-documents';
 import { SettlementsApi } from './settlements.api';
 
 export const OPEN_ITEM_COLUMNS: readonly Column<OpenItem>[] = [
@@ -50,7 +34,7 @@ export const OPEN_ITEM_COLUMNS: readonly Column<OpenItem>[] = [
   { key: 'state', header: 'State', value: openItemState, role: 'status' },
 ];
 
-/** Unpaid invoices and unused prepayments of one counterparty, oldest due date first. */
+/** Unpaid invoices and unused advances of one counterparty on the route's side, oldest first. */
 @Component({
   selector: 'app-open-items-page',
   imports: [DataList, MatButtonModule, MatIconModule, RouterLink],
@@ -60,7 +44,7 @@ export const OPEN_ITEM_COLUMNS: readonly Column<OpenItem>[] = [
         mat-icon-button
         [routerLink]="backRoute"
         [queryParams]="backQuery()"
-        aria-label="Back to payables"
+        [attr.aria-label]="'Back to ' + side.title"
       >
         <mat-icon>arrow_back</mat-icon>
       </a>
@@ -98,11 +82,8 @@ export const OPEN_ITEM_COLUMNS: readonly Column<OpenItem>[] = [
 })
 export class OpenItemsPage {
   private readonly api = inject(SettlementsApi);
-  private readonly payments = inject(BankDocumentsApi);
   private readonly actions = inject(ActionRunner);
-  private readonly router = inject(Router);
-  private readonly dialog = inject(MatDialog);
-  private readonly isHandset = inject(Viewport).isHandset;
+  private readonly documents = inject(SettlementDocuments);
 
   /** Route parameter and query parameters, bound by the router. */
   readonly counterpartyId = input.required({ transform: numberAttribute });
@@ -112,7 +93,8 @@ export class OpenItemsPage {
       value === undefined || value === null ? null : numberAttribute(value),
   });
 
-  protected readonly backRoute = PAYABLES_ROUTE;
+  protected readonly side = inject(SETTLEMENT_SIDE);
+  protected readonly backRoute = this.side.route;
   protected readonly columns = OPEN_ITEM_COLUMNS;
   protected readonly loading = signal(false);
 
@@ -121,6 +103,7 @@ export class OpenItemsPage {
       switchMap(([counterpartyId, organizationId]) => {
         this.loading.set(true);
         return this.api.openItems(counterpartyId, organizationId).pipe(
+          map((items) => items.filter((item) => item.contractType === this.side.contractType)),
           catchError((error: unknown) => {
             this.actions.report(error);
             return of([] as readonly OpenItem[]);
@@ -137,25 +120,7 @@ export class OpenItemsPage {
     return organization === null ? {} : { organization };
   }
 
-  protected async openDocument(item: OpenItem): Promise<void> {
-    if (item.documentType === INVOICE_DOCUMENT) {
-      await this.router.navigate([PURCHASE_INVOICES_ROUTE, item.documentId]);
-      return;
-    }
-    if (item.documentType === PAYMENT_DOCUMENT) {
-      await this.showPayment(item.documentId);
-    }
-  }
-
-  private async showPayment(id: number): Promise<void> {
-    try {
-      const document = await firstValueFrom(this.payments.get(PAYMENTS, id));
-      this.dialog.open<BankDocumentDetailsDialog, BankDocumentDetailsData>(
-        BankDocumentDetailsDialog,
-        { data: { kind: PAYMENTS, document }, ...formDialogSize(this.isHandset()) },
-      );
-    } catch (error) {
-      this.actions.report(error);
-    }
+  protected openDocument(item: OpenItem): Promise<void> {
+    return this.documents.open(item);
   }
 }

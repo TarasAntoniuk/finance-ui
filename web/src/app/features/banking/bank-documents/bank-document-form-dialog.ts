@@ -24,8 +24,8 @@ import { errorMessage } from '../../../core/errors/error-message';
 import { Notifier } from '../../../core/errors/notifier';
 import { nowForDateTimeInput } from '../../../shared/format/date-time';
 import { optionalText, requiredValue } from '../../../shared/forms/form-values';
-import { INVOICE_DOCUMENT, OpenItem } from '../../purchases/settlements/settlement';
-import { SettlementsApi } from '../../purchases/settlements/settlements.api';
+import { PURCHASE_INVOICE_DOCUMENT, OpenItem } from '../../settlements/settlement';
+import { SettlementsApi } from '../../settlements/settlements.api';
 import { accountLabel } from '../../reference-data/account-label';
 import { contractChoices, contractRef } from '../../reference-data/contract-choices';
 import { ReferenceDataApi } from '../../reference-data/reference-data.api';
@@ -274,7 +274,7 @@ export class BankDocumentFormDialog {
       map((items) =>
         items.filter(
           (item) =>
-            item.documentType === INVOICE_DOCUMENT &&
+            item.documentType === PURCHASE_INVOICE_DOCUMENT &&
             item.contractId === contractId &&
             item.openAmount > 0,
         ),

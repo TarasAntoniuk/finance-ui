@@ -1,4 +1,4 @@
-import { Item } from '../../../core/api/models';
+import { Item } from '../../core/api/models';
 import { applyItemDefaults, invoiceLineForm, toLineRequest } from './invoice-line-form';
 
 const CONSULTING: Item = {

@@ -60,6 +60,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sales-invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get sales invoice with lines and VAT breakdown */
+        get: operations["getById_1"];
+        /**
+         * Update a draft sales invoice
+         * @description Replaces header and lines; an issued number is kept
+         */
+        put: operations["update_1"];
+        post?: never;
+        /**
+         * Delete a draft sales invoice
+         * @description ADMIN only; only drafts that never received a number
+         */
+        delete: operations["delete_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/purchase-invoices/{id}": {
         parameters: {
             query?: never;
@@ -68,18 +93,18 @@ export interface paths {
             cookie?: never;
         };
         /** Get purchase invoice with lines and VAT breakdown */
-        get: operations["getById_1"];
+        get: operations["getById_2"];
         /**
          * Update a draft purchase invoice
          * @description Replaces header and lines
          */
-        put: operations["update_1"];
+        put: operations["update_2"];
         post?: never;
         /**
          * Delete a draft purchase invoice
          * @description ADMIN only
          */
-        delete: operations["delete_1"];
+        delete: operations["delete_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -121,15 +146,15 @@ export interface paths {
             cookie?: never;
         };
         /** Get item by ID */
-        get: operations["getById_2"];
+        get: operations["getById_3"];
         /** Update item */
-        put: operations["update_2"];
+        put: operations["update_3"];
         post?: never;
         /**
          * Delete item
          * @description ADMIN only
          */
-        delete: operations["delete_2"];
+        delete: operations["delete_3"];
         options?: never;
         head?: never;
         patch?: never;
@@ -227,12 +252,12 @@ export interface paths {
             cookie?: never;
         };
         /** Get counterparty by ID */
-        get: operations["getById_3"];
+        get: operations["getById_4"];
         /** Update counterparty */
-        put: operations["update_3"];
+        put: operations["update_4"];
         post?: never;
         /** Delete counterparty */
-        delete: operations["delete_3"];
+        delete: operations["delete_4"];
         options?: never;
         head?: never;
         patch?: never;
@@ -246,18 +271,18 @@ export interface paths {
             cookie?: never;
         };
         /** Get contract by ID */
-        get: operations["getById_4"];
+        get: operations["getById_5"];
         /**
          * Update contract
          * @description Number, date and description only; counterparty, type and currency are fixed
          */
-        put: operations["update_4"];
+        put: operations["update_5"];
         post?: never;
         /**
          * Delete contract
          * @description ADMIN only. Refused while documents reference it; deactivate it instead
          */
-        delete: operations["delete_4"];
+        delete: operations["delete_5"];
         options?: never;
         head?: never;
         patch?: never;
@@ -498,6 +523,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sales-invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search sales invoices
+         * @description Newest issue date first
+         */
+        get: operations["search"];
+        put?: never;
+        /**
+         * Create a draft sales invoice
+         * @description Totals (BT-109/110/112) and the VAT breakdown (BG-23) are computed from the lines; VAT is rounded
+         *     once per category and rate. Unit code and VAT default to the item's values when omitted.
+         *     The number is assigned on posting.
+         */
+        post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-invoices/{id}/unpost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unpost: reverse the customer's debt
+         * @description POSTED → DRAFT; the number is kept. Refused while customer receipts are allocated to the invoice.
+         */
+        post: operations["unpost_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-invoices/{id}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post: assign the number and open the customer's debt
+         * @description DRAFT → POSTED. The first posting assigns the next number of the organization and issue year
+         *     (SI-2026-00001, no gaps). Opens the debt with the invoice's due date and consumes the customer's
+         *     unused advances under the same contract, oldest first.
+         */
+        post: operations["post_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/purchase-invoices": {
         parameters: {
             query?: never;
@@ -509,14 +602,14 @@ export interface paths {
          * Search purchase invoices
          * @description Newest issue date first
          */
-        get: operations["search"];
+        get: operations["search_1"];
         put?: never;
         /**
          * Create a draft purchase invoice
          * @description Totals (BT-109/110/112) and the VAT breakdown (BG-23) are computed from the lines; VAT is rounded
          *     once per category and rate. Unit code and VAT default to the item's values when omitted.
          */
-        post: operations["create_1"];
+        post: operations["create_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -536,7 +629,7 @@ export interface paths {
          * Unpost: reverse the debt
          * @description POSTED → DRAFT. Refused while payments are allocated to the invoice: unpost those payments first.
          */
-        post: operations["unpost_2"];
+        post: operations["unpost_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -556,7 +649,7 @@ export interface paths {
          * Post: open the debt to the supplier
          * @description DRAFT → POSTED. Opens the debt with the invoice's due date and consumes the supplier's unused prepayments, oldest first.
          */
-        post: operations["post_2"];
+        post: operations["post_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -598,13 +691,13 @@ export interface paths {
          * Search items
          * @description Case-insensitive search by code or name, sorted by name
          */
-        get: operations["search_1"];
+        get: operations["search_2"];
         put?: never;
         /**
          * Create item
          * @description VAT rate must be positive for category S and zero for every other category
          */
-        post: operations["create_2"];
+        post: operations["create_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -707,7 +800,7 @@ export interface paths {
         get: operations["getAll_1"];
         put?: never;
         /** Create counterparty */
-        post: operations["create_3"];
+        post: operations["create_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -725,10 +818,10 @@ export interface paths {
          * Search contracts
          * @description Scoped to the caller's organization, sorted by contract date
          */
-        get: operations["search_2"];
+        get: operations["search_3"];
         put?: never;
         /** Create contract */
-        post: operations["create_4"];
+        post: operations["create_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1659,6 +1752,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settlements/receivables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What customers owe the organization, per counterparty and currency
+         * @description CUSTOMER contracts only. Positive balance: the customer owes; negative: paid in advance. Overdue counts unpaid sales invoices past their due date.
+         */
+        get: operations["getReceivables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settlements/payables": {
         parameters: {
             query?: never;
@@ -1667,8 +1780,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Balance per counterparty and currency
-         * @description Positive balance: we owe; negative: prepaid. Overdue counts unpaid invoices past their due date.
+         * What the organization owes suppliers, per counterparty and currency
+         * @description SUPPLIER contracts only. Positive balance: we owe; negative: prepaid. Overdue counts unpaid invoices past their due date.
          */
         get: operations["getPayables"];
         put?: never;
@@ -2979,6 +3092,132 @@ export interface components {
              */
             updatedAt?: string;
         };
+        /** @description Sales invoice line. Unit code and VAT default to the item's values when omitted. */
+        SalesInvoiceLineRequest: {
+            /** Format: int64 */
+            itemId: number;
+            description?: string;
+            /** @example 8 */
+            quantity: number;
+            /**
+             * @description UN/ECE Recommendation 20; defaults to the item's unit
+             * @example HUR
+             */
+            unitCode?: string;
+            /** @example 60 */
+            unitPriceNet: number;
+            /**
+             * @description Defaults to the item's category; give together with vatRate
+             * @enum {string}
+             */
+            vatCategory?: "S" | "Z" | "E" | "AE" | "K" | "G" | "O";
+            /**
+             * @description Defaults to the item's rate; give together with vatCategory
+             * @example 20
+             */
+            vatRate?: number;
+        };
+        /** @description Sales invoice issued to a customer (fields follow EN 16931 business terms). The number is assigned on posting. */
+        SalesInvoiceRequest: {
+            /**
+             * Format: int64
+             * @description Seller organization; required for ADMIN, defaults to the caller's organization otherwise
+             */
+            organizationId?: number;
+            /** Format: int64 */
+            customerId: number;
+            /**
+             * Format: int64
+             * @description BT-12, an active CUSTOMER contract with this customer; settlements are kept per contract
+             * @example 5
+             */
+            contractId: number;
+            /**
+             * Format: date
+             * @description BT-2; its year selects the number series
+             * @example 2026-12-01
+             */
+            issueDate: string;
+            /**
+             * Format: date
+             * @description BT-9; customer receipts settle invoices with the earliest due date first
+             * @example 2026-12-31
+             */
+            dueDate?: string;
+            /**
+             * Format: date-time
+             * @description Accounting date of the receivable; defaults to the start of the issue date
+             */
+            postingDateTime?: string;
+            /**
+             * Format: int64
+             * @description BT-5
+             */
+            currencyId: number;
+            /** @description BT-10, the customer's reference such as a purchase order number */
+            buyerReference?: string;
+            /** @description BT-22 */
+            note?: string;
+            lines: components["schemas"]["SalesInvoiceLineRequest"][];
+        };
+        SalesInvoiceLineResponse: {
+            /** Format: int32 */
+            lineNumber?: number;
+            /** Format: int64 */
+            itemId?: number;
+            itemCode?: string;
+            itemName?: string;
+            description?: string;
+            quantity?: number;
+            unitCode?: string;
+            unitPriceNet?: number;
+            lineNet?: number;
+            /** @enum {string} */
+            vatCategory?: "S" | "Z" | "E" | "AE" | "K" | "G" | "O";
+            vatRate?: number;
+        };
+        SalesInvoiceResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            organizationId?: number;
+            /** Format: int64 */
+            customerId?: number;
+            customerName?: string;
+            /** Format: int64 */
+            contractId?: number;
+            contractNumber?: string;
+            /**
+             * @description BT-1; null until the first posting, kept after unposting
+             * @example SI-2026-00001
+             */
+            number?: string;
+            /** Format: date */
+            issueDate?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** Format: date-time */
+            postingDateTime?: string;
+            currencyCode?: string;
+            buyerReference?: string;
+            note?: string;
+            /** @enum {string} */
+            status?: "DRAFT" | "POSTED" | "CANCELLED";
+            /** Format: date-time */
+            postedAt?: string;
+            totalNet?: number;
+            totalVat?: number;
+            totalGross?: number;
+            vatBreakdown?: components["schemas"]["VatBreakdown"][];
+            lines?: components["schemas"]["SalesInvoiceLineResponse"][];
+        };
+        VatBreakdown: {
+            /** @enum {string} */
+            category?: "S" | "Z" | "E" | "AE" | "K" | "G" | "O";
+            rate?: number;
+            taxableAmount?: number;
+            vatAmount?: number;
+        };
         /** @description Invoice line. Unit code and VAT default to the item's values when omitted. */
         PurchaseInvoiceLineRequest: {
             /** Format: int64 */
@@ -3098,13 +3337,6 @@ export interface components {
             totalGross?: number;
             vatBreakdown?: components["schemas"]["VatBreakdown"][];
             lines?: components["schemas"]["PurchaseInvoiceLineResponse"][];
-        };
-        VatBreakdown: {
-            /** @enum {string} */
-            category?: "S" | "Z" | "E" | "AE" | "K" | "G" | "O";
-            rate?: number;
-            taxableAmount?: number;
-            vatAmount?: number;
         };
         /** @description Organization data */
         OrganizationRequestDto: {
@@ -3937,7 +4169,25 @@ export interface components {
             /** @description Pagination metadata */
             metadata?: components["schemas"]["PageMetadata"];
         };
-        /** @description What the organization owes one counterparty in one currency */
+        /** @description What one customer owes the organization in one currency (CUSTOMER contracts) */
+        CounterpartyReceivable: {
+            /** Format: int64 */
+            organizationId?: number;
+            /** Format: int64 */
+            counterpartyId?: number;
+            counterpartyName?: string;
+            currencyCode?: string;
+            /** @description Net open amount: positive = the customer owes, negative = the customer paid in advance */
+            balance?: number;
+            /** @description Unpaid amount of invoices past their due date */
+            overdue?: number;
+            /**
+             * Format: int64
+             * @description Number of open invoices and prepayments
+             */
+            openItems?: number;
+        };
+        /** @description What the organization owes one supplier in one currency (SUPPLIER contracts) */
         CounterpartyPayable: {
             /** Format: int64 */
             organizationId?: number;
@@ -4020,6 +4270,34 @@ export interface components {
             /** @description Unpaid amount of invoices past their due date */
             overdue?: number;
             contracts?: components["schemas"]["ContractBalance"][];
+        };
+        /** @description Paginated response wrapper containing a list of items and pagination metadata */
+        PageResponseSalesInvoiceSummary: {
+            /** @description List of items on the current page */
+            content?: components["schemas"]["SalesInvoiceSummary"][];
+            /** @description Pagination metadata */
+            metadata?: components["schemas"]["PageMetadata"];
+        };
+        SalesInvoiceSummary: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            organizationId?: number;
+            /** Format: int64 */
+            customerId?: number;
+            customerName?: string;
+            /** Format: int64 */
+            contractId?: number;
+            contractNumber?: string;
+            number?: string;
+            /** Format: date */
+            issueDate?: string;
+            /** Format: date */
+            dueDate?: string;
+            currencyCode?: string;
+            /** @enum {string} */
+            status?: "DRAFT" | "POSTED" | "CANCELLED";
+            totalGross?: number;
         };
         /** @description Paginated response wrapper containing a list of items and pagination metadata */
         PageResponsePurchaseInvoiceSummary: {
@@ -4552,7 +4830,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["PurchaseInvoiceResponse"];
+                    "*/*": components["schemas"]["SalesInvoiceResponse"];
                 };
             };
             /** @description No valid identity: missing, expired, blacklisted or revoked access token */
@@ -4585,6 +4863,171 @@ export interface operations {
         };
     };
     update_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesInvoiceRequest"];
+            };
+        };
+        responses: {
+            /** @description Invalid request: malformed body or failed validation (see validationErrors) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a DRAFT */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SalesInvoiceResponse"];
+                };
+            };
+        };
+    };
+    delete_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a DRAFT, or the invoice already has a number */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getById_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseInvoiceResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -4646,7 +5089,7 @@ export interface operations {
             };
         };
     };
-    delete_1: {
+    delete_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -4859,7 +5302,7 @@ export interface operations {
             };
         };
     };
-    getById_2: {
+    getById_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -4908,7 +5351,7 @@ export interface operations {
             };
         };
     };
-    update_2: {
+    update_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -4970,7 +5413,7 @@ export interface operations {
             };
         };
     };
-    delete_2: {
+    delete_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -5494,7 +5937,7 @@ export interface operations {
             };
         };
     };
-    getById_3: {
+    getById_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -5543,7 +5986,7 @@ export interface operations {
             };
         };
     };
-    update_3: {
+    update_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -5605,7 +6048,7 @@ export interface operations {
             };
         };
     };
-    delete_3: {
+    delete_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -5652,7 +6095,7 @@ export interface operations {
             };
         };
     };
-    getById_4: {
+    getById_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -5701,7 +6144,7 @@ export interface operations {
             };
         };
     };
-    update_4: {
+    update_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -5763,7 +6206,7 @@ export interface operations {
             };
         };
     };
-    delete_4: {
+    delete_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -6782,6 +7225,207 @@ export interface operations {
     search: {
         parameters: {
             query?: {
+                customerId?: number;
+                status?: "DRAFT" | "POSTED" | "CANCELLED";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseSalesInvoiceSummary"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesInvoiceRequest"];
+            };
+        };
+        responses: {
+            /** @description Draft created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SalesInvoiceResponse"];
+                };
+            };
+            /** @description Invalid request: malformed body or failed validation (see validationErrors) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    unpost_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not POSTED, or receipts are allocated to the invoice */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SalesInvoiceResponse"];
+                };
+            };
+        };
+    };
+    post_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The invoice total is not positive */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SalesInvoiceResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a DRAFT */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SalesInvoiceResponse"];
+                };
+            };
+        };
+    };
+    search_1: {
+        parameters: {
+            query?: {
                 supplierId?: number;
                 status?: "DRAFT" | "POSTED" | "CANCELLED";
                 page?: number;
@@ -6822,7 +7466,7 @@ export interface operations {
             };
         };
     };
-    create_1: {
+    create_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -6882,7 +7526,7 @@ export interface operations {
             };
         };
     };
-    unpost_2: {
+    unpost_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -6931,7 +7575,7 @@ export interface operations {
             };
         };
     };
-    post_2: {
+    post_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -7089,7 +7733,7 @@ export interface operations {
             };
         };
     };
-    search_1: {
+    search_2: {
         parameters: {
             query?: {
                 /** @description Part of the code or name */
@@ -7134,7 +7778,7 @@ export interface operations {
             };
         };
     };
-    create_2: {
+    create_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -7521,7 +8165,7 @@ export interface operations {
             };
         };
     };
-    create_3: {
+    create_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -7572,7 +8216,7 @@ export interface operations {
             };
         };
     };
-    search_2: {
+    search_3: {
         parameters: {
             query?: {
                 counterpartyId?: number;
@@ -7617,7 +8261,7 @@ export interface operations {
             };
         };
     };
-    create_4: {
+    create_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -9968,6 +10612,47 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getReceivables: {
+        parameters: {
+            query?: {
+                /** @description ADMIN only: limit to one organization */
+                organizationId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CounterpartyReceivable"][];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };

@@ -2,15 +2,21 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { AuthService } from '../../../core/auth/auth.service';
-import { ActionRunner } from '../../../core/errors/action-runner';
-import { Viewport } from '../../../core/layout/viewport';
-import { ReferenceDataApi } from '../../reference-data/reference-data.api';
-import { PayablesPage } from './payables-page';
-import { Payable } from './settlement';
+import { AuthService } from '../../core/auth/auth.service';
+import { ActionRunner } from '../../core/errors/action-runner';
+import { Viewport } from '../../core/layout/viewport';
+import { ReferenceDataApi } from '../reference-data/reference-data.api';
+import { CounterpartyDebtsPage } from './counterparty-debts-page';
+import {
+  CounterpartyDebt,
+  PAYABLES,
+  RECEIVABLES,
+  SETTLEMENT_SIDE,
+  SettlementSide,
+} from './settlement';
 import { SettlementsApi } from './settlements.api';
 
-const PAYABLES: readonly Payable[] = [
+const DEBTS: readonly CounterpartyDebt[] = [
   {
     counterpartyId: 7,
     counterpartyName: 'Acme',
@@ -29,16 +35,17 @@ const PAYABLES: readonly Payable[] = [
   },
 ];
 
-describe('PayablesPage', () => {
-  const api = { payables: vi.fn() };
+describe('CounterpartyDebtsPage', () => {
+  const api = { debts: vi.fn() };
 
-  function render(admin = false): ComponentFixture<PayablesPage> {
+  function render(admin = false, side: SettlementSide = PAYABLES) {
     vi.clearAllMocks();
-    api.payables.mockReturnValue(of(PAYABLES));
+    api.debts.mockReturnValue(of(DEBTS));
     TestBed.configureTestingModule({
-      imports: [PayablesPage],
+      imports: [CounterpartyDebtsPage],
       providers: [
         provideRouter([]),
+        { provide: SETTLEMENT_SIDE, useValue: side },
         { provide: SettlementsApi, useValue: api },
         { provide: ActionRunner, useValue: { report: vi.fn() } },
         { provide: Viewport, useValue: { isHandset: signal(false) } },
@@ -49,12 +56,12 @@ describe('PayablesPage', () => {
         },
       ],
     });
-    const fixture = TestBed.createComponent(PayablesPage);
+    const fixture = TestBed.createComponent(CounterpartyDebtsPage);
     fixture.detectChanges();
     return fixture;
   }
 
-  const text = (fixture: ComponentFixture<PayablesPage>) =>
+  const text = (fixture: ComponentFixture<CounterpartyDebtsPage>) =>
     (fixture.nativeElement as HTMLElement).textContent ?? '';
 
   it('totals each currency at the top with what is overdue', () => {
@@ -82,9 +89,22 @@ describe('PayablesPage', () => {
     const fixture = render();
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
-    (fixture.componentInstance as unknown as { open(payable: Payable): void }).open(PAYABLES[0]);
+    (fixture.componentInstance as unknown as { open(debt: CounterpartyDebt): void }).open(DEBTS[0]);
 
     expect(navigate).toHaveBeenCalledWith(['/settlements/payables', 7], {
+      queryParams: { name: 'Acme' },
+    });
+  });
+
+  it('reads receivables and opens a customer under their own route', () => {
+    const fixture = render(false, RECEIVABLES);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    (fixture.componentInstance as unknown as { open(debt: CounterpartyDebt): void }).open(DEBTS[0]);
+
+    expect(api.debts).toHaveBeenCalledWith(RECEIVABLES, null);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Receivables');
+    expect(navigate).toHaveBeenCalledWith(['/settlements/receivables', 7], {
       queryParams: { name: 'Acme' },
     });
   });

@@ -7,7 +7,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { formatDate } from '../../../shared/format/date-time';
 import { formatMoney } from '../../../shared/format/money';
-import { OpenItem } from '../../purchases/settlements/settlement';
+import { OpenItem } from '../../settlements/settlement';
 import {
   AllocationForm,
   allocatedTotal,
