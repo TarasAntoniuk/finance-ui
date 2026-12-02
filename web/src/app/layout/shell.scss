@@ -1,3 +1,5 @@
+@use '@angular/material' as mat;
+
 $drawer-width: 264px;
 $tablet-min: 600px;
 
@@ -7,6 +9,11 @@ $tablet-min: 600px;
 
 .shell__drawer {
   width: $drawer-width;
+  @include mat.sidenav-overrides(
+    (
+      container-shape: 0,
+    )
+  );
 }
 
 .shell__brand {

@@ -1,6 +1,6 @@
 import { routes } from './app.routes';
 import { adminGuard } from './core/auth/auth.guards';
-import { NAVIGATION } from './layout/navigation';
+import { navPages } from './layout/navigation';
 
 describe('routes', () => {
   const shellRoute = routes.find((route) => route.path === '');
@@ -9,7 +9,7 @@ describe('routes', () => {
   it('registers a route for every navigation item', () => {
     const paths = children.map((route) => route.path);
 
-    for (const item of NAVIGATION.flatMap((group) => group.items)) {
+    for (const item of navPages()) {
       expect(paths).toContain(item.path);
     }
   });
@@ -19,9 +19,7 @@ describe('routes', () => {
   });
 
   it('restricts administration pages to admins', () => {
-    const adminPaths = NAVIGATION.filter((group) => group.adminOnly).flatMap(
-      (group) => group.items,
-    );
+    const adminPaths = navPages().filter((page) => page.adminOnly);
 
     for (const item of adminPaths) {
       expect(children.find((route) => route.path === item.path)?.canMatch).toContain(adminGuard);

@@ -1,0 +1,21 @@
+@use '@angular/material' as mat;
+
+$level-indent: 12px;
+$item-corner: 4px;
+
+:host {
+  @include mat.list-overrides(
+    (
+      active-indicator-shape: $item-corner,
+    )
+  );
+}
+
+.nav-tree__section {
+  font-weight: 500;
+}
+
+.nav-tree__children {
+  margin-inline-start: $level-indent;
+  border-inline-start: 1px solid var(--mat-sys-outline-variant);
+}

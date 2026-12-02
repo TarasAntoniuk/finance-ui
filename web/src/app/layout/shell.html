@@ -7,24 +7,7 @@
     [fixedInViewport]="isHandset()"
   >
     <div class="shell__brand">Finance</div>
-    <mat-nav-list aria-label="Main navigation">
-      @for (group of navigation(); track group.label) {
-        <h3 matSubheader>{{ group.label }}</h3>
-        @for (item of group.items; track item.path) {
-          <a
-            mat-list-item
-            [routerLink]="item.path"
-            routerLinkActive
-            #link="routerLinkActive"
-            [activated]="link.isActive"
-            (click)="closeOnHandset(drawer)"
-          >
-            <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
-            <span matListItemTitle>{{ item.label }}</span>
-          </a>
-        }
-      }
-    </mat-nav-list>
+    <app-nav-tree [nodes]="navigation()" (navigated)="closeOnHandset(drawer)" />
   </mat-sidenav>
 
   <mat-sidenav-content>

@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
-import { NAVIGATION } from './navigation';
+import { NAVIGATION, isSection } from './navigation';
 import { Shell } from './shell';
 
 interface ShellOptions {
@@ -34,21 +34,22 @@ function renderShell({ handset = false, admin = false }: ShellOptions = {}): HTM
   return fixture.nativeElement as HTMLElement;
 }
 
-const countItems = (adminIncluded: boolean) =>
-  NAVIGATION.filter((group) => adminIncluded || !group.adminOnly).flatMap((group) => group.items)
-    .length;
+const topLevelSections = (adminIncluded: boolean) =>
+  NAVIGATION.filter(isSection).filter((section) => adminIncluded || !section.adminOnly).length;
+
+const SECTION_SELECTOR = '.nav-tree__section';
 
 describe('Shell', () => {
-  it('shows every section to an admin', () => {
-    const links = renderShell({ admin: true }).querySelectorAll('a[mat-list-item]');
+  it('shows every top-level section to an admin', () => {
+    const sections = renderShell({ admin: true }).querySelectorAll(SECTION_SELECTOR);
 
-    expect(links.length).toBe(countItems(true));
+    expect(sections.length).toBe(topLevelSections(true));
   });
 
   it('hides the administration section from other roles', () => {
     const element = renderShell({ admin: false });
 
-    expect(element.querySelectorAll('a[mat-list-item]').length).toBe(countItems(false));
+    expect(element.querySelectorAll(SECTION_SELECTOR).length).toBe(topLevelSections(false));
     expect(element.textContent).not.toContain('Administration');
   });
 

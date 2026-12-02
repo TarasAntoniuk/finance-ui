@@ -13,7 +13,7 @@ import { CURRENCIES } from './features/reference-data/entities/currencies';
 import { EXCHANGE_RATES } from './features/reference-data/entities/exchange-rates';
 import { ORGANIZATIONS } from './features/reference-data/entities/organizations';
 import { ENTITY_CONFIG, EntityConfig } from './features/reference-data/entity/entity-config';
-import { DEFAULT_ROUTE, NAVIGATION, NavGroup } from './layout/navigation';
+import { DEFAULT_ROUTE, NavPage, navPages } from './layout/navigation';
 
 type PageRoute = Pick<Route, 'loadComponent' | 'providers'>;
 
@@ -77,13 +77,13 @@ function pageFor(path: string): PageRoute {
   return page;
 }
 
-function pageRoutes(group: NavGroup): Route[] {
-  return group.items.map((item) => ({
-    path: item.path,
-    title: item.label,
-    canMatch: group.adminOnly ? [adminGuard] : [],
-    ...pageFor(item.path),
-  }));
+function pageRoute(page: NavPage): Route {
+  return {
+    path: page.path,
+    title: page.label,
+    canMatch: page.adminOnly ? [adminGuard] : [],
+    ...pageFor(page.path),
+  };
 }
 
 export const routes: Routes = [
@@ -99,7 +99,7 @@ export const routes: Routes = [
     canActivate: [authGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: DEFAULT_ROUTE },
-      ...NAVIGATION.flatMap(pageRoutes),
+      ...navPages().map(pageRoute),
       {
         path: 'reports/account-turnovers/:accountId',
         title: 'Account movements',

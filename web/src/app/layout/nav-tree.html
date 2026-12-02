@@ -1,0 +1,38 @@
+<mat-nav-list aria-label="Main navigation">
+  <ng-container *ngTemplateOutlet="level; context: { $implicit: nodes() }" />
+</mat-nav-list>
+
+<ng-template #level let-nodes>
+  @for (node of nodes; track node.label) {
+    @if (isSection(node)) {
+      <button
+        mat-list-item
+        type="button"
+        class="nav-tree__section"
+        [attr.aria-expanded]="isExpanded(node)"
+        (click)="toggle(node, nodes)"
+      >
+        <mat-icon matListItemIcon>{{ node.icon }}</mat-icon>
+        <span matListItemTitle>{{ node.label }}</span>
+        <mat-icon matListItemMeta>{{ isExpanded(node) ? 'expand_less' : 'expand_more' }}</mat-icon>
+      </button>
+      @if (isExpanded(node)) {
+        <div class="nav-tree__children" role="group" [attr.aria-label]="node.label">
+          <ng-container *ngTemplateOutlet="level; context: { $implicit: node.children }" />
+        </div>
+      }
+    } @else {
+      <a
+        mat-list-item
+        [routerLink]="node.path"
+        routerLinkActive
+        #link="routerLinkActive"
+        [activated]="link.isActive"
+        (click)="navigated.emit()"
+      >
+        <mat-icon matListItemIcon>{{ node.icon }}</mat-icon>
+        <span matListItemTitle>{{ node.label }}</span>
+      </a>
+    }
+  }
+</ng-template>
