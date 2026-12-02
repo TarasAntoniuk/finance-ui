@@ -29,6 +29,7 @@ export const NAVIGATION: readonly NavNode[] = [
     children: [
       { path: 'organizations', label: 'Organizations', icon: 'domain' },
       { path: 'counterparties', label: 'Counterparties', icon: 'groups' },
+      { path: 'contracts', label: 'Contracts', icon: 'handshake' },
       { path: 'countries', label: 'Countries', icon: 'public' },
       {
         id: 'currencies',
