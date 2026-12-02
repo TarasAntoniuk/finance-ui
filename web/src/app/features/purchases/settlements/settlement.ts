@@ -13,9 +13,31 @@ export type OpenItem = Schemas['OpenItemResponse'] & {
   readonly openAmount: number;
 };
 
+export type ContractBalance = Schemas['ContractBalance'] & {
+  readonly contractId: number;
+  readonly balance: number;
+  readonly overdue: number;
+  readonly documents: readonly OpenItem[];
+};
+
+export type CounterpartyBalance = Schemas['CounterpartyBalance'] & {
+  readonly counterpartyId: number;
+  readonly currencyCode: string;
+  readonly balance: number;
+  readonly overdue: number;
+  readonly contracts: readonly ContractBalance[];
+};
+
+/** Net balance with what of it is overdue; positive: we owe, negative: we prepaid. */
+export interface Balance {
+  readonly balance: number;
+  readonly overdue: number;
+}
+
 export const INVOICE_DOCUMENT = 'PurchaseInvoice';
 export const PAYMENT_DOCUMENT = 'BankPayment';
 export const PAYABLES_ROUTE = '/settlements/payables';
+export const BALANCES_ROUTE = '/settlements/balances';
 
 export type PayableState = 'OVERDUE' | 'OPEN' | 'PREPAID' | 'SETTLED';
 export type OpenItemState = 'OVERDUE' | 'UNPAID' | 'PREPAYMENT';
@@ -27,7 +49,7 @@ export interface CurrencyPayables {
 }
 
 /** Positive balance: we owe; negative: we prepaid. Overdue wins because it needs action. */
-export function payableState(payable: Payable): PayableState {
+export function payableState(payable: Balance): PayableState {
   if (payable.overdue > 0) {
     return 'OVERDUE';
   }
@@ -56,7 +78,9 @@ export function documentLabel(item: OpenItem): string {
 }
 
 /** Net balance and overdue amount per currency, ordered by currency code. */
-export function totalsByCurrency(payables: readonly Payable[]): CurrencyPayables[] {
+export function totalsByCurrency(
+  payables: readonly (Balance & { readonly currencyCode: string })[],
+): CurrencyPayables[] {
   const totals = new Map<string, { balance: number; overdue: number }>();
   for (const payable of payables) {
     const total = totals.get(payable.currencyCode) ?? { balance: 0, overdue: 0 };

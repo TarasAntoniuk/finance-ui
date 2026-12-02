@@ -41,4 +41,12 @@ describe('SettlementsApi', () => {
 
     http.expectOne(`${API}/api/settlements/counterparties/7/open-items?organizationId=3`).flush([]);
   });
+
+  it('reads balances by contract, optionally for one organization and counterparty', () => {
+    api.balances().subscribe();
+    api.balances(3, 7).subscribe();
+
+    http.expectOne(`${API}/api/settlements/balances`).flush([]);
+    http.expectOne(`${API}/api/settlements/balances?organizationId=3&counterpartyId=7`).flush([]);
+  });
 });

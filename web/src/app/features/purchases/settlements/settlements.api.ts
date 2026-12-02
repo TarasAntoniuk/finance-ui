@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { injectApiUrl } from '../../../core/api/api-url';
-import { OpenItem, Payable } from './settlement';
+import { CounterpartyBalance, OpenItem, Payable } from './settlement';
 
 const RESOURCE = '/api/settlements';
 
@@ -16,6 +16,17 @@ export class SettlementsApi {
   payables(organizationId: number | null = null): Observable<readonly Payable[]> {
     return this.http.get<readonly Payable[]>(this.url(`${RESOURCE}/payables`), {
       params: withOrganization(organizationId),
+    });
+  }
+
+  /** Balances by counterparty and currency, broken down by contract and open document. */
+  balances(
+    organizationId: number | null = null,
+    counterpartyId: number | null = null,
+  ): Observable<readonly CounterpartyBalance[]> {
+    const params = withOrganization(organizationId);
+    return this.http.get<readonly CounterpartyBalance[]>(this.url(`${RESOURCE}/balances`), {
+      params: counterpartyId === null ? params : params.set('counterpartyId', counterpartyId),
     });
   }
 
