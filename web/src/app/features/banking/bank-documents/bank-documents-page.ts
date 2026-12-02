@@ -7,7 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { Observable, catchError, finalize, firstValueFrom, of, switchMap } from 'rxjs';
-import { DEFAULT_PAGE_SIZE, DocumentStatus, Page } from '../../../core/api/models';
+import { DEFAULT_PAGE_SIZE, Page } from '../../../core/api/models';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ActionRunner } from '../../../core/errors/action-runner';
 import { Notifier } from '../../../core/errors/notifier';
@@ -21,6 +21,12 @@ import { DataList } from '../../../shared/ui/data-list/data-list';
 import { RowActions } from '../../../shared/ui/data-list/row-actions';
 import { PageHeader } from '../../../shared/ui/page-header/page-header';
 import { formDialogSize } from '../../../shared/ui/dialog-size';
+import {
+  ALL_STATUSES,
+  STATUS_FILTERS,
+  StatusFilter,
+  statusOrUndefined,
+} from '../../../shared/ui/status-badge/status-filters';
 import { BANK_DOCUMENT_KIND, BankDocument, BankDocumentKind, typeLabel } from './bank-document';
 import { BankDocumentDetailsData, BankDocumentDetailsDialog } from './bank-document-details-dialog';
 import { BankDocumentFormData, BankDocumentFormDialog } from './bank-document-form-dialog';
@@ -31,16 +37,6 @@ const EMPTY_PAGE: Page<BankDocument> = {
   metadata: { currentPage: 0, totalPages: 0, pageSize: DEFAULT_PAGE_SIZE, totalElements: 0 },
 };
 const PAGE_SIZE_OPTIONS = [10, 20, 50];
-const ALL_STATUSES = 'ALL';
-
-type StatusFilter = DocumentStatus | typeof ALL_STATUSES;
-
-export const STATUS_FILTERS: readonly { label: string; value: StatusFilter }[] = [
-  { label: 'All', value: ALL_STATUSES },
-  { label: 'Draft', value: 'DRAFT' },
-  { label: 'Posted', value: 'POSTED' },
-  { label: 'Cancelled', value: 'CANCELLED' },
-];
 
 export function documentColumns(kind: BankDocumentKind): readonly Column<BankDocument>[] {
   return [
@@ -215,7 +211,7 @@ export class BankDocumentsPage {
 
   private load(query: ListQuery): Observable<Page<BankDocument>> {
     this.loading.set(true);
-    const status = query.status === ALL_STATUSES ? undefined : query.status;
+    const status = statusOrUndefined(query.status);
     return this.api.list(this.kind, { page: query.page, size: query.size }, status).pipe(
       catchError((error: unknown) => {
         this.actions.report(error);
