@@ -1,12 +1,6 @@
-import {
-  AbstractControl,
-  FormControl,
-  FormGroup,
-  ValidationErrors,
-  ValidatorFn,
-  Validators,
-} from '@angular/forms';
+import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { Item, VatCategory } from '../../../core/api/models';
+import { maxDecimals } from '../../../shared/forms/decimal-validators';
 import { optionalText, requiredValue } from '../../../shared/forms/form-values';
 import { PurchaseInvoiceLine, PurchaseInvoiceLineRequest } from './purchase-invoice';
 
@@ -83,16 +77,5 @@ export function toLineRequest(value: InvoiceLineValue): PurchaseInvoiceLineReque
     unitCode: optionalText(value.unitCode),
     vatCategory: hasVat ? (value.vatCategory ?? undefined) : undefined,
     vatRate: hasVat ? (value.vatRate ?? undefined) : undefined,
-  };
-}
-
-export function maxDecimals(digits: number): ValidatorFn {
-  return (control: AbstractControl<number | null>): ValidationErrors | null => {
-    const value = control.value;
-    if (value === null || value === undefined || !Number.isFinite(value)) {
-      return null;
-    }
-    const decimals = String(value).split('.')[1]?.length ?? 0;
-    return decimals > digits ? { maxDecimals: { digits } } : null;
   };
 }
