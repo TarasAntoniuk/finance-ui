@@ -1,0 +1,176 @@
+$plot-height: 200px;
+$axis-gutter: 40px;
+
+:host {
+  display: block;
+  position: relative;
+}
+
+.chart-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.view-toggle {
+  border: 0;
+  background: none;
+  padding: 4px 0;
+  font: var(--mat-sys-label-medium);
+  color: var(--mat-sys-primary);
+  cursor: pointer;
+}
+
+.flow-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--mat-sys-body-medium);
+
+  caption {
+    display: none;
+  }
+
+  th,
+  td {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+    text-align: right;
+  }
+
+  th:first-child {
+    text-align: left;
+  }
+}
+
+.legend {
+  display: flex;
+  gap: 16px;
+  font: var(--mat-sys-label-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+
+.legend .swatch {
+  margin-right: 0;
+}
+
+.swatch--received {
+  background: var(--series-received);
+}
+
+.swatch--paid {
+  background: var(--series-paid);
+}
+
+.plot {
+  position: relative;
+  height: $plot-height;
+  margin-left: $axis-gutter;
+}
+
+.grid-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.grid-line__label {
+  position: absolute;
+  right: calc(100% + 8px);
+  transform: translateY(-50%);
+  font: var(--mat-sys-label-small);
+  color: var(--mat-sys-on-surface-variant);
+  white-space: nowrap;
+}
+
+.columns {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.column {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.column--active {
+  background: var(--mat-sys-surface-container);
+}
+
+.column__bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 100%;
+  width: 60%;
+  max-width: 48px;
+}
+
+.bar {
+  flex: 1;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+}
+
+.bar--received {
+  background: var(--series-received);
+}
+
+.bar--paid {
+  background: var(--series-paid);
+}
+
+.bar--empty {
+  min-height: 0;
+}
+
+.months {
+  display: flex;
+  margin: 8px 0 0 $axis-gutter;
+
+  span {
+    flex: 1;
+    text-align: center;
+    font: var(--mat-sys-label-medium);
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.tooltip {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--mat-sys-inverse-surface);
+  color: var(--mat-sys-inverse-on-surface);
+  font: var(--mat-sys-body-small);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 1;
+}

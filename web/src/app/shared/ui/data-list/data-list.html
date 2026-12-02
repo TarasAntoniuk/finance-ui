@@ -1,0 +1,76 @@
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+@if (!loading() && items().length === 0) {
+  <p class="data-list__empty">{{ emptyMessage() }}</p>
+} @else if (isHandset()) {
+  <ul class="data-list__cards">
+    @for (row of items(); track $index) {
+      <li class="data-list__card">
+        <button type="button" class="data-list__card-body" (click)="select(row)">
+          <span class="data-list__card-line">
+            <span class="data-list__card-title">{{ cardTitle()?.value(row) }}</span>
+            <span class="data-list__card-trailing">{{ cardTrailing()?.value(row) }}</span>
+          </span>
+          <span class="data-list__card-line">
+            <span class="data-list__card-subtitle">{{ cardSubtitle()?.value(row) }}</span>
+            @if (cardStatus(); as status) {
+              <app-status-badge [status]="status.value(row)" />
+            }
+          </span>
+        </button>
+        @if (actions(); as rowActions) {
+          <div class="data-list__card-actions">
+            <ng-container *ngTemplateOutlet="rowActions.template; context: { $implicit: row }" />
+          </div>
+        }
+      </li>
+    }
+  </ul>
+} @else {
+  <div class="data-list__table-wrapper">
+    <table mat-table [dataSource]="items()" class="data-list__table">
+      @for (column of desktopColumns(); track column.key) {
+        <ng-container [matColumnDef]="column.key">
+          <th
+            mat-header-cell
+            *matHeaderCellDef
+            [class.data-list__cell--end]="column.align === 'end'"
+          >
+            {{ column.header }}
+          </th>
+          <td
+            mat-cell
+            *matCellDef="let row"
+            [class.data-list__cell--end]="column.align === 'end'"
+            [class.data-list__cell--nowrap]="column.nowrap"
+          >
+            @if (column.role === 'status') {
+              <app-status-badge [status]="column.value(row)" />
+            } @else {
+              {{ column.value(row) }}
+            }
+          </td>
+        </ng-container>
+      }
+
+      @if (actions(); as rowActions) {
+        <ng-container [matColumnDef]="actionsColumn">
+          <th mat-header-cell *matHeaderCellDef class="data-list__cell--actions"></th>
+          <td mat-cell *matCellDef="let row" class="data-list__cell--actions">
+            <ng-container *ngTemplateOutlet="rowActions.template; context: { $implicit: row }" />
+          </td>
+        </ng-container>
+      }
+
+      <tr mat-header-row *matHeaderRowDef="displayedColumns()"></tr>
+      <tr
+        mat-row
+        *matRowDef="let row; columns: displayedColumns()"
+        class="data-list__row"
+        (click)="select(row)"
+      ></tr>
+    </table>
+  </div>
+}

@@ -1,0 +1,72 @@
+$tablet-min: 600px;
+$card-max-width: 420px;
+
+.login {
+  min-height: 100dvh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+
+  @media (min-width: $tablet-min) {
+    align-items: center;
+    padding: 24px;
+  }
+}
+
+.login__card {
+  width: 100%;
+  max-width: $card-max-width;
+}
+
+.login__form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 20px;
+}
+
+.login__submit {
+  height: 48px;
+}
+
+.login__notice,
+.login__error {
+  margin: 12px 0 0;
+  padding: 12px;
+  border-radius: 8px;
+  font: var(--mat-sys-body-medium);
+}
+
+.login__notice {
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+
+.login__error {
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+}
+
+.login__divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 16px;
+  color: var(--mat-sys-on-surface-variant);
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--mat-sys-outline-variant);
+  }
+}
+
+.login__google-button {
+  display: flex;
+  overflow: hidden;
+  justify-content: center;
+  min-height: 44px;
+}

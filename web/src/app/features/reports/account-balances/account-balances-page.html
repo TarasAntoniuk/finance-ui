@@ -1,0 +1,29 @@
+<app-page-header title="Account balances" />
+
+<div class="toolbar-row">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Balances on</mat-label>
+    <input
+      matInput
+      type="date"
+      [value]="asOfDate()"
+      (change)="changeDate($any($event.target).value)"
+    />
+  </mat-form-field>
+  <app-organization-filter [(organizationId)]="organizationId" />
+</div>
+
+@if (totals().length > 0) {
+  <section class="tile-grid" aria-label="Totals by currency">
+    @for (total of totals(); track total.currency) {
+      <app-stat-tile [label]="total.currency" [value]="total.amount" />
+    }
+  </section>
+}
+
+<app-data-list
+  [items]="accounts()"
+  [columns]="columns"
+  [loading]="loading()"
+  emptyMessage="No accounts with balances for this selection."
+/>

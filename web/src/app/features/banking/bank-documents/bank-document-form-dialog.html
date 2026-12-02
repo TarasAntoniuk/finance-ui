@@ -1,0 +1,139 @@
+<h2 mat-dialog-title>{{ title }}</h2>
+
+<mat-dialog-content>
+  <form id="bank-document-form" class="form-grid" [formGroup]="form" (ngSubmit)="save()">
+    <mat-form-field appearance="outline">
+      <mat-label>Date and time</mat-label>
+      <input matInput type="datetime-local" formControlName="transactionDateTime" />
+      <mat-error>Required</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Type</mat-label>
+      <mat-select formControlName="type">
+        @for (type of types; track type.value) {
+          <mat-option [value]="type.value">{{ type.label }}</mat-option>
+        }
+      </mat-select>
+      <mat-error>Required</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Organization</mat-label>
+      <mat-select formControlName="organizationId">
+        @for (organization of organizations(); track organization.id) {
+          <mat-option [value]="organization.id">{{ organization.name }}</mat-option>
+        }
+      </mat-select>
+      <mat-error>Required</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Account</mat-label>
+      <mat-select formControlName="accountId">
+        @for (account of accounts(); track account.id) {
+          <mat-option [value]="account.id">{{ accountLabel(account) }}</mat-option>
+        } @empty {
+          <mat-option disabled>Choose an organization first</mat-option>
+        }
+      </mat-select>
+      <mat-error>Required</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Counterparty</mat-label>
+      <mat-select formControlName="counterpartyId">
+        @for (counterparty of counterparties(); track counterparty.id) {
+          <mat-option [value]="counterparty.id">{{ counterparty.name }}</mat-option>
+        }
+      </mat-select>
+      <mat-error>Required</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Counterparty account</mat-label>
+      <mat-select formControlName="counterpartyBankAccountId">
+        <mat-option [value]="null">None</mat-option>
+        @for (account of counterpartyAccounts(); track account.id) {
+          <mat-option [value]="account.id">{{ accountLabel(account) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Amount</mat-label>
+      <input matInput type="number" inputmode="decimal" step="0.01" formControlName="amount" />
+      <mat-error>Enter an amount greater than zero</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Currency</mat-label>
+      <mat-select formControlName="currencyId">
+        @for (currency of currencies(); track currency.id) {
+          <mat-option [value]="currency.id">{{ currency.code }} · {{ currency.name }}</mat-option>
+        }
+      </mat-select>
+      <mat-error>Required</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="form-grid__wide">
+      <mat-label>Payment purpose</mat-label>
+      <textarea matInput rows="2" formControlName="paymentPurpose"></textarea>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="form-grid__wide">
+      <mat-label>Description</mat-label>
+      <input matInput formControlName="description" />
+    </mat-form-field>
+
+    <mat-expansion-panel class="form-grid__wide">
+      <mat-expansion-panel-header>
+        <mat-panel-title>Bank details</mat-panel-title>
+      </mat-expansion-panel-header>
+      <div class="form-grid">
+        <mat-form-field appearance="outline">
+          <mat-label>Bank commission</mat-label>
+          <input
+            matInput
+            type="number"
+            inputmode="decimal"
+            step="0.01"
+            formControlName="bankCommission"
+          />
+          <mat-error>Cannot be negative</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Value date</mat-label>
+          <input matInput type="date" formControlName="valueDate" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ kind.numberLabel }}</mat-label>
+          <input matInput formControlName="documentNumber" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Payment reference</mat-label>
+          <input matInput formControlName="paymentReference" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Bank reference</mat-label>
+          <input matInput formControlName="bankReference" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>External transaction ID</mat-label>
+          <input matInput formControlName="externalTransactionId" />
+        </mat-form-field>
+      </div>
+    </mat-expansion-panel>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close type="button">Cancel</button>
+  <button mat-flat-button type="submit" form="bank-document-form" [disabled]="saving()">
+    @if (saving()) {
+      <mat-spinner diameter="20" />
+    } @else {
+      {{ isEdit ? 'Save' : 'Create' }}
+    }
+  </button>
+</mat-dialog-actions>

@@ -1,0 +1,69 @@
+<header class="intro">
+  <h1>Overview</h1>
+  <p>
+    @if (organizationName()) {
+      {{ organizationName() }} ·
+    }
+    {{ monthName }}
+  </p>
+</header>
+
+@if (loading()) {
+  <section class="headlines" aria-busy="true">
+    @for (placeholder of [1, 2, 3, 4]; track placeholder) {
+      <div class="headline headline--loading"></div>
+    }
+  </section>
+} @else if (source()) {
+  <section class="headlines" aria-label="This month at a glance">
+    @for (headline of headlines(); track headline.label; let first = $first) {
+      <article class="headline" [class.headline--primary]="first">
+        <span class="headline__label">{{ headline.label }}</span>
+        <span class="headline__value">{{ headline.value }}</span>
+        <span class="headline__change">{{ headline.change }}</span>
+      </article>
+    }
+  </section>
+
+  @if (drafts() > 0) {
+    <a class="notice" routerLink="/bank-payments">
+      <mat-icon>pending_actions</mat-icon>
+      <span>
+        {{ drafts() }} {{ drafts() === 1 ? 'document is' : 'documents are' }} waiting to be posted
+      </span>
+      <mat-icon class="notice__arrow">chevron_right</mat-icon>
+    </a>
+  }
+
+  <section class="card">
+    <h2>Money in and out</h2>
+    <p class="card__subtitle">Last {{ flows().length }} months, {{ currency() }}</p>
+    <app-flow-chart [points]="flows()" [currency]="currency()" />
+  </section>
+
+  <div class="pair">
+    <section class="card">
+      <h2>Who paid us</h2>
+      <p class="card__subtitle">Largest payers this month</p>
+      <app-bar-list
+        [items]="topCustomers()"
+        [currency]="currency()"
+        tone="received"
+        emptyMessage="No money received this month yet."
+      />
+    </section>
+
+    <section class="card">
+      <h2>Where the money went</h2>
+      <p class="card__subtitle">Spending by category this month</p>
+      <app-bar-list
+        [items]="spending()"
+        [currency]="currency()"
+        tone="paid"
+        emptyMessage="Nothing paid this month yet."
+      />
+    </section>
+  </div>
+} @else {
+  <p class="unavailable">The overview could not be loaded. Try again in a moment.</p>
+}

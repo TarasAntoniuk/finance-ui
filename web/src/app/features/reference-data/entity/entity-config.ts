@@ -1,0 +1,68 @@
+import { InjectionToken } from '@angular/core';
+import { Observable } from 'rxjs';
+import { Column } from '../../../shared/ui/data-list/column';
+import { ReferenceDataApi } from '../reference-data.api';
+
+/** ADMIN: administrators only. WRITER: users and administrators. */
+export type Permission = 'ADMIN' | 'WRITER';
+
+export type FieldValue = string | number | boolean | null;
+
+export interface SelectOption {
+  readonly value: string | number;
+  readonly label: string;
+}
+
+export type FieldType = 'text' | 'email' | 'number' | 'textarea' | 'select' | 'checkbox' | 'date';
+
+export interface FieldDef {
+  /** The request property this field fills, e.g. `countryId`. */
+  readonly key: string;
+  readonly label: string;
+  readonly type: FieldType;
+  readonly required?: boolean;
+  readonly minLength?: number;
+  readonly maxLength?: number;
+  readonly min?: number;
+  readonly max?: number;
+  readonly pattern?: RegExp;
+  readonly hint?: string;
+  readonly wide?: boolean;
+  readonly defaultValue?: FieldValue;
+  readonly options?: (lookups: ReferenceDataApi) => Observable<readonly SelectOption[]>;
+}
+
+export interface DateFilter {
+  readonly label: string;
+  /** API path listing the entities for one date. */
+  readonly path: (isoDate: string) => string;
+}
+
+export interface EntityConfig<T extends { readonly id: number } = { readonly id: number }> {
+  readonly title: string;
+  readonly noun: string;
+  readonly resource: string;
+  /** True when the list endpoint returns a page; false when it returns every row at once. */
+  readonly paged: boolean;
+  readonly columns: readonly Column<T>[];
+  readonly fields: readonly FieldDef[];
+  /** Maps an entity to form values keyed like `fields`. */
+  readonly toFormValue: (entity: T) => Readonly<Record<string, FieldValue | undefined>>;
+  readonly createBy: Permission;
+  readonly editBy: Permission;
+  /** Present when the resource has `/activate` and `/deactivate` endpoints. */
+  readonly isActive?: (entity: T) => boolean;
+  readonly dateFilter?: DateFilter;
+}
+
+export const ENTITY_CONFIG = new InjectionToken<EntityConfig>('ENTITY_CONFIG');
+
+export function defineEntity<T extends { readonly id: number }>(
+  config: EntityConfig<T>,
+): EntityConfig {
+  return config as unknown as EntityConfig;
+}
+
+export function activeStatus(entity: { readonly isActive?: boolean }): string {
+  return entity.isActive === false ? 'INACTIVE' : 'ACTIVE';
+}

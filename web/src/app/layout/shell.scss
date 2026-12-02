@@ -1,0 +1,56 @@
+@use '@angular/material' as mat;
+
+$drawer-width: 264px;
+$tablet-min: 600px;
+
+.shell {
+  height: 100dvh;
+}
+
+.shell__drawer {
+  width: $drawer-width;
+  @include mat.sidenav-overrides(
+    (
+      container-shape: 0,
+    )
+  );
+}
+
+.shell__brand {
+  padding: 20px 16px 8px;
+  font: var(--mat-sys-title-large);
+}
+
+.shell__toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  gap: 8px;
+  background: var(--mat-sys-surface-container);
+}
+
+.shell__spacer {
+  flex: 1;
+}
+
+.shell__account {
+  padding: 8px 16px 12px;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.shell__account-email {
+  font: var(--mat-sys-body-large);
+}
+
+.shell__account-role {
+  font: var(--mat-sys-label-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.shell__content {
+  padding: 16px;
+
+  @media (min-width: $tablet-min) {
+    padding: 24px;
+  }
+}
