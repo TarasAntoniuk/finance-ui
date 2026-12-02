@@ -38,6 +38,19 @@ export interface DateFilter {
   readonly path: (isoDate: string) => string;
 }
 
+/** Server-side list filters; only for paged resources. */
+export interface ListFilters {
+  /** Label of a free-text search box, sent as `q`. */
+  readonly searchLabel?: string;
+  /** Adds an "Active only" toggle, sent as `activeOnly`. */
+  readonly activeOnly?: boolean;
+}
+
+export interface ListFilterValues {
+  readonly search: string;
+  readonly activeOnly: boolean;
+}
+
 export interface EntityConfig<T extends { readonly id: number } = { readonly id: number }> {
   readonly title: string;
   readonly noun: string;
@@ -53,6 +66,7 @@ export interface EntityConfig<T extends { readonly id: number } = { readonly id:
   /** Present when the resource has `/activate` and `/deactivate` endpoints. */
   readonly isActive?: (entity: T) => boolean;
   readonly dateFilter?: DateFilter;
+  readonly listFilters?: ListFilters;
 }
 
 export const ENTITY_CONFIG = new InjectionToken<EntityConfig>('ENTITY_CONFIG');

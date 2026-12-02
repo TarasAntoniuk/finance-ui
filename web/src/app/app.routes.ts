@@ -11,6 +11,7 @@ import { COUNTERPARTIES } from './features/reference-data/entities/counterpartie
 import { COUNTRIES } from './features/reference-data/entities/countries';
 import { CURRENCIES } from './features/reference-data/entities/currencies';
 import { EXCHANGE_RATES } from './features/reference-data/entities/exchange-rates';
+import { ITEMS } from './features/reference-data/entities/items';
 import { ORGANIZATIONS } from './features/reference-data/entities/organizations';
 import { ENTITY_CONFIG, EntityConfig } from './features/reference-data/entity/entity-config';
 import { DEFAULT_ROUTE, NavPage, navPages } from './layout/navigation';
@@ -45,6 +46,7 @@ const PAGES: Readonly<Record<string, PageRoute>> = {
   'exchange-rates': entityPage(EXCHANGE_RATES),
   'accounting-policies': entityPage(ACCOUNTING_POLICIES),
   banks: entityPage(BANKS),
+  items: entityPage(ITEMS),
   'admin/users': {
     loadComponent: () => import('./features/admin/users/users-page').then((m) => m.UsersPage),
   },

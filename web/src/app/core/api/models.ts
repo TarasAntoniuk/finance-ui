@@ -11,6 +11,9 @@ export type Currency = Schemas['CurrencyResponseDto'] & { readonly id: number };
 export type Organization = Schemas['OrganizationResponseDto'] & { readonly id: number };
 export type Bank = Schemas['BankResponseDto'] & { readonly id: number };
 export type Country = Schemas['CountryResponseDto'] & { readonly id: number };
+export type Item = Schemas['ItemResponse'] & { readonly id: number };
+export type ItemType = NonNullable<Schemas['ItemResponse']['type']>;
+export type VatCategory = NonNullable<Schemas['ItemResponse']['vatCategory']>;
 export type AccountStatus = NonNullable<Schemas['BankAccountResponseDto']['status']>;
 
 export interface PageMetadata {

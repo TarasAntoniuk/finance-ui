@@ -7,6 +7,7 @@ import { Viewport } from '../../../core/layout/viewport';
 import { Confirmation } from '../../../shared/ui/confirm-dialog/confirmation';
 import { BANKS } from '../entities/banks';
 import { EXCHANGE_RATES } from '../entities/exchange-rates';
+import { ITEMS } from '../entities/items';
 import { ORGANIZATIONS } from '../entities/organizations';
 import { ENTITY_CONFIG, EntityConfig } from './entity-config';
 import { EntityApi } from './entity.api';
@@ -64,6 +65,8 @@ describe('EntityPage', () => {
   const page = (fixture: ComponentFixture<EntityPage>) =>
     fixture.componentInstance as unknown as {
       filterByDate(date: string): void;
+      searchFor(text: string): void;
+      showActiveOnly(activeOnly: boolean): void;
       toggleActive(entity: { id: number; isActive?: boolean }): Promise<void>;
       remove(entity: { id: number }): Promise<void>;
     };
@@ -88,7 +91,11 @@ describe('EntityPage', () => {
   it('lets users edit organizations but not create them', () => {
     const fixture = render(ORGANIZATIONS, 'USER');
 
-    expect(api.page).toHaveBeenCalledWith(ORGANIZATIONS, { page: 0, size: 20 });
+    expect(api.page).toHaveBeenCalledWith(
+      ORGANIZATIONS,
+      { page: 0, size: 20 },
+      { search: '', activeOnly: false },
+    );
     expect(text(fixture)).not.toContain('New organization');
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('[aria-label="Row actions"]'),
@@ -102,6 +109,47 @@ describe('EntityPage', () => {
     fixture.detectChanges();
 
     expect(api.byDate).toHaveBeenCalledWith(EXCHANGE_RATES, '2026-11-26');
+  });
+
+  it('shows list filters only for resources that have them', () => {
+    expect(text(render(BANKS, 'ADMIN'))).not.toContain('Active only');
+    TestBed.resetTestingModule();
+    expect(text(render(ITEMS, 'USER'))).toContain('Active only');
+  });
+
+  it('searches once typing pauses and starts from the first page', () => {
+    vi.useFakeTimers();
+    try {
+      const fixture = render(ITEMS, 'USER');
+
+      page(fixture).searchFor('con');
+      page(fixture).searchFor('cons ');
+      fixture.detectChanges();
+      vi.advanceTimersByTime(300);
+      fixture.detectChanges();
+
+      expect(api.page).toHaveBeenLastCalledWith(
+        ITEMS,
+        { page: 0, size: 20 },
+        { search: 'cons', activeOnly: false },
+      );
+      expect(api.page).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('asks for active entities only when the toggle is on', () => {
+    const fixture = render(ITEMS, 'USER');
+
+    page(fixture).showActiveOnly(true);
+    fixture.detectChanges();
+
+    expect(api.page).toHaveBeenLastCalledWith(
+      ITEMS,
+      { page: 0, size: 20 },
+      { search: '', activeOnly: true },
+    );
   });
 
   it('deactivates an active entity', async () => {

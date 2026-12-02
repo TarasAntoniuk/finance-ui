@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { API_BASE_URL } from '../../../core/api/api-base-url';
 import { BANKS } from '../entities/banks';
 import { EXCHANGE_RATES } from '../entities/exchange-rates';
+import { ITEMS } from '../entities/items';
 import { EntityApi } from './entity.api';
 
 const API = 'http://api.test';
@@ -30,6 +31,18 @@ describe('EntityApi', () => {
     api.page(EXCHANGE_RATES, { page: 3, size: 20 }).subscribe();
 
     http.expectOne(`${API}/api/exchange-rates?page=3&size=20`).flush({ content: [] });
+  });
+
+  it('sends the search text and the active-only flag', () => {
+    api.page(ITEMS, { page: 0, size: 20 }, { search: 'cons', activeOnly: true }).subscribe();
+
+    http.expectOne(`${API}/api/items?page=0&size=20&q=cons&activeOnly=true`).flush({ content: [] });
+  });
+
+  it('leaves out filters that are not set', () => {
+    api.page(ITEMS, { page: 0, size: 20 }, { search: '', activeOnly: false }).subscribe();
+
+    http.expectOne(`${API}/api/items?page=0&size=20`).flush({ content: [] });
   });
 
   it('reads rates for one date through the date filter path', () => {

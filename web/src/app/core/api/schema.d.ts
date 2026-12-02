@@ -60,6 +60,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/purchase-invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get purchase invoice with lines and VAT breakdown */
+        get: operations["getById_1"];
+        /**
+         * Update a draft purchase invoice
+         * @description Replaces header and lines
+         */
+        put: operations["update_1"];
+        post?: never;
+        /**
+         * Delete a draft purchase invoice
+         * @description ADMIN only
+         */
+        delete: operations["delete_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organizations/{id}": {
         parameters: {
             query?: never;
@@ -83,6 +108,28 @@ export interface paths {
          * @description Delete an organization by its ID
          */
         delete: operations["deleteOrganization"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/items/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get item by ID */
+        get: operations["getById_2"];
+        /** Update item */
+        put: operations["update_2"];
+        post?: never;
+        /**
+         * Delete item
+         * @description ADMIN only
+         */
+        delete: operations["delete_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -180,12 +227,12 @@ export interface paths {
             cookie?: never;
         };
         /** Get counterparty by ID */
-        get: operations["getById_1"];
+        get: operations["getById_3"];
         /** Update counterparty */
-        put: operations["update_1"];
+        put: operations["update_3"];
         post?: never;
         /** Delete counterparty */
-        delete: operations["delete_1"];
+        delete: operations["delete_3"];
         options?: never;
         head?: never;
         patch?: never;
@@ -319,12 +366,9 @@ export interface paths {
         put?: never;
         /**
          * Unpost bank receipt
-         * @description Unposts the bank receipt (changes status from POSTED to DRAFT) and removes corresponding accounting entries.
-         *     This operation:
-         *     - Changes document status from POSTED to DRAFT
-         *     - Removes all related accounting entries
-         *     - Reverses bank account balance changes
-         *     - Clears posting timestamp
+         * @description POSTED → DRAFT. Writes a reversal event with the original date; the original event is kept and
+         *     marked reversed. Refused if removing the money would make the balance negative on any later date,
+         *     for example when a later payment was funded by this receipt.
          */
         post: operations["unpost"];
         delete?: never;
@@ -344,12 +388,8 @@ export interface paths {
         put?: never;
         /**
          * Post bank receipt
-         * @description Posts the bank receipt (changes status from DRAFT to POSTED) and creates corresponding accounting entries.
-         *     This operation:
-         *     - Changes document status from DRAFT to POSTED
-         *     - Creates accounting entries (debiting bank account, crediting income/liability accounts)
-         *     - Updates bank account balance
-         *     - Records posting timestamp
+         * @description DRAFT → POSTED. Writes the incoming bank transaction event dated with the receipt's date.
+         *     A backdated receipt invalidates the daily balance snapshots it lands behind; they are rebuilt overnight.
          */
         post: operations["post"];
         delete?: never;
@@ -398,7 +438,8 @@ export interface paths {
         put?: never;
         /**
          * Unpost bank payment
-         * @description Unposts the bank payment (changes status from POSTED to DRAFT) and removes corresponding accounting entries
+         * @description POSTED → DRAFT. Writes a reversal event with the original date; the original event is kept and
+         *     marked reversed. A supplier payment's settlements are reversed too, reopening the invoices it paid.
          */
         post: operations["unpost_1"];
         delete?: never;
@@ -418,9 +459,78 @@ export interface paths {
         put?: never;
         /**
          * Post bank payment
-         * @description Posts the bank payment (changes status from DRAFT to POSTED) and creates corresponding accounting entries
+         * @description DRAFT → POSTED. Writes the outgoing bank transaction event dated with the payment's date.
+         *     The account balance may not become negative on any date from then on, future-dated postings included.
+         *     Supplier and contractor payments also reduce the supplier's debt in counterparty settlements: listed
+         *     allocations first, otherwise unpaid invoices oldest due date first; the rest becomes a prepayment.
+         *     Any refusal rolls the whole posting back.
          */
         post: operations["post_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchase-invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search purchase invoices
+         * @description Newest issue date first
+         */
+        get: operations["search"];
+        put?: never;
+        /**
+         * Create a draft purchase invoice
+         * @description Totals (BT-109/110/112) and the VAT breakdown (BG-23) are computed from the lines; VAT is rounded
+         *     once per category and rate. Unit code and VAT default to the item's values when omitted.
+         */
+        post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchase-invoices/{id}/unpost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unpost: reverse the debt
+         * @description POSTED → DRAFT. Refused while payments are allocated to the invoice: unpost those payments first.
+         */
+        post: operations["unpost_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchase-invoices/{id}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post: open the debt to the supplier
+         * @description DRAFT → POSTED. Opens the debt with the invoice's due date and consumes the supplier's unused prepayments, oldest first.
+         */
+        post: operations["post_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -445,6 +555,30 @@ export interface paths {
          * @description Create a new organization record
          */
         post: operations["createOrganization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search items
+         * @description Case-insensitive search by code or name, sorted by name
+         */
+        get: operations["search_1"];
+        put?: never;
+        /**
+         * Create item
+         * @description VAT rate must be positive for category S and zero for every other category
+         */
+        post: operations["create_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -547,7 +681,7 @@ export interface paths {
         get: operations["getAll_1"];
         put?: never;
         /** Create counterparty */
-        post: operations["create_1"];
+        post: operations["create_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -786,6 +920,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/items/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Deactivate item */
+        patch: operations["deactivate"];
+        trace?: never;
+    };
+    "/api/items/{id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Activate item */
+        patch: operations["activate"];
+        trace?: never;
+    };
     "/api/exchange-rates/{id}/deactivate": {
         parameters: {
             query?: never;
@@ -880,7 +1048,7 @@ export interface paths {
         options?: never;
         head?: never;
         /** Deactivate counterparty */
-        patch: operations["deactivate"];
+        patch: operations["deactivate_1"];
         trace?: never;
     };
     "/api/counterparties/{id}/activate": {
@@ -897,7 +1065,7 @@ export interface paths {
         options?: never;
         head?: never;
         /** Activate counterparty */
-        patch: operations["activate"];
+        patch: operations["activate_1"];
         trace?: never;
     };
     "/api/banks/{id}/deactivate": {
@@ -1399,6 +1567,46 @@ export interface paths {
          * @description Returns a list of bank payments for the specified bank account
          */
         get: operations["getBankPaymentsByAccountId"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settlements/payables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Balance per counterparty and currency
+         * @description Positive balance: we owe; negative: prepaid. Overdue counts unpaid invoices past their due date.
+         */
+        get: operations["getPayables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settlements/counterparties/{counterpartyId}/open-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Open invoices and prepayments of a counterparty
+         * @description Oldest due date first
+         */
+        get: operations["getOpenItems"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2486,6 +2694,8 @@ export interface components {
              * @example BANK-REF-654321
              */
             bankReference?: string;
+            /** @description Supplier and contractor payments only: invoices this payment settles. Empty: unpaid invoices are settled oldest due date first; any remainder is a prepayment. */
+            allocations?: components["schemas"]["InvoiceAllocationDto"][];
             /**
              * Format: int64
              * @description ID of the bank account from which the payment is made
@@ -2516,6 +2726,13 @@ export interface components {
              * @example 1
              */
             organizationId: number;
+        };
+        /** @description Part of a supplier payment assigned to one purchase invoice */
+        InvoiceAllocationDto: {
+            /** Format: int64 */
+            purchaseInvoiceId: number;
+            /** @example 400 */
+            amount: number;
         };
         /** @description Bank payment response with full details and related entities */
         BankPaymentResponseDto: {
@@ -2577,6 +2794,8 @@ export interface components {
              * @example BANK-REF-654321
              */
             bankReference?: string;
+            /** @description Supplier and contractor payments only: invoices this payment settles. Empty: unpaid invoices are settled oldest due date first; any remainder is a prepayment. */
+            allocations?: components["schemas"]["InvoiceAllocationDto"][];
             /**
              * Format: int64
              * @description Unique identifier of the bank payment
@@ -2624,6 +2843,124 @@ export interface components {
              */
             updatedAt?: string;
         };
+        /** @description Invoice line. Unit code and VAT default to the item's values when omitted. */
+        PurchaseInvoiceLineRequest: {
+            /** Format: int64 */
+            itemId: number;
+            description?: string;
+            /** @example 16 */
+            quantity: number;
+            /**
+             * @description UN/ECE Recommendation 20; defaults to the item's unit
+             * @example HUR
+             */
+            unitCode?: string;
+            /** @example 45 */
+            unitPriceNet: number;
+            /**
+             * @description Defaults to the item's category; give together with vatRate
+             * @enum {string}
+             */
+            vatCategory?: "S" | "Z" | "E" | "AE" | "K" | "G" | "O";
+            /**
+             * @description Defaults to the item's rate; give together with vatCategory
+             * @example 20
+             */
+            vatRate?: number;
+        };
+        /** @description Purchase invoice received from a supplier (fields follow EN 16931 business terms) */
+        PurchaseInvoiceRequest: {
+            /**
+             * Format: int64
+             * @description Buyer organization; required for ADMIN, defaults to the caller's organization otherwise
+             */
+            organizationId?: number;
+            /** Format: int64 */
+            supplierId: number;
+            /**
+             * @description BT-1, the supplier's own invoice number
+             * @example INV-2026-0042
+             */
+            supplierInvoiceNumber: string;
+            /**
+             * Format: date
+             * @description BT-2
+             * @example 2026-11-20
+             */
+            issueDate: string;
+            /**
+             * Format: date
+             * @description BT-9; payments settle invoices with the earliest due date first
+             * @example 2026-12-20
+             */
+            dueDate?: string;
+            /**
+             * Format: date-time
+             * @description Accounting date of the debt; defaults to the start of the issue date
+             */
+            postingDateTime?: string;
+            /**
+             * Format: int64
+             * @description BT-5
+             */
+            currencyId: number;
+            /** @description BT-10 */
+            buyerReference?: string;
+            /** @description BT-22 */
+            note?: string;
+            lines: components["schemas"]["PurchaseInvoiceLineRequest"][];
+        };
+        PurchaseInvoiceLineResponse: {
+            /** Format: int32 */
+            lineNumber?: number;
+            /** Format: int64 */
+            itemId?: number;
+            itemCode?: string;
+            itemName?: string;
+            description?: string;
+            quantity?: number;
+            unitCode?: string;
+            unitPriceNet?: number;
+            lineNet?: number;
+            /** @enum {string} */
+            vatCategory?: "S" | "Z" | "E" | "AE" | "K" | "G" | "O";
+            vatRate?: number;
+        };
+        PurchaseInvoiceResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            organizationId?: number;
+            /** Format: int64 */
+            supplierId?: number;
+            supplierName?: string;
+            supplierInvoiceNumber?: string;
+            /** Format: date */
+            issueDate?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** Format: date-time */
+            postingDateTime?: string;
+            currencyCode?: string;
+            buyerReference?: string;
+            note?: string;
+            /** @enum {string} */
+            status?: "DRAFT" | "POSTED" | "CANCELLED";
+            /** Format: date-time */
+            postedAt?: string;
+            totalNet?: number;
+            totalVat?: number;
+            totalGross?: number;
+            vatBreakdown?: components["schemas"]["VatBreakdown"][];
+            lines?: components["schemas"]["PurchaseInvoiceLineResponse"][];
+        };
+        VatBreakdown: {
+            /** @enum {string} */
+            category?: "S" | "Z" | "E" | "AE" | "K" | "G" | "O";
+            rate?: number;
+            taxableAmount?: number;
+            vatAmount?: number;
+        };
         /** @description Organization data */
         OrganizationRequestDto: {
             name: string;
@@ -2635,6 +2972,50 @@ export interface components {
             phone?: string;
             /** Format: int64 */
             countryId: number;
+        };
+        /** @description Item catalog entry to create or update */
+        ItemRequest: {
+            /** @example CONS-SENIOR-H */
+            code: string;
+            /** @example Senior consultant, hourly */
+            name: string;
+            /** @enum {string} */
+            type: "SERVICE" | "GOODS";
+            /**
+             * @description UN/ECE Recommendation 20 unit code
+             * @example HUR
+             */
+            unitCode: string;
+            /**
+             * @description EN 16931 VAT category (BT-151)
+             * @example S
+             * @enum {string}
+             */
+            vatCategory: "S" | "Z" | "E" | "AE" | "K" | "G" | "O";
+            /**
+             * @description VAT rate in percent (BT-152); positive for S, zero otherwise
+             * @example 20
+             */
+            vatRate: number;
+            description?: string;
+        };
+        ItemResponse: {
+            /** Format: int64 */
+            id?: number;
+            code?: string;
+            name?: string;
+            /** @enum {string} */
+            type?: "SERVICE" | "GOODS";
+            unitCode?: string;
+            /** @enum {string} */
+            vatCategory?: "S" | "Z" | "E" | "AE" | "K" | "G" | "O";
+            vatRate?: number;
+            description?: string;
+            isActive?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
         };
         /** @description Exchange rate data */
         ExternalExchangeRateRequestDto: {
@@ -3349,10 +3730,86 @@ export interface components {
             /** @description Pagination metadata */
             metadata?: components["schemas"]["PageMetadata"];
         };
+        /** @description What the organization owes one counterparty in one currency */
+        CounterpartyPayable: {
+            /** Format: int64 */
+            organizationId?: number;
+            /** Format: int64 */
+            counterpartyId?: number;
+            counterpartyName?: string;
+            currencyCode?: string;
+            /** @description Net open amount: positive = we owe, negative = prepaid */
+            balance?: number;
+            /** @description Unpaid amount of invoices past their due date */
+            overdue?: number;
+            /**
+             * Format: int64
+             * @description Number of open invoices and prepayments
+             */
+            openItems?: number;
+        };
+        /** @description An unpaid invoice or an unused prepayment */
+        OpenItemResponse: {
+            /**
+             * @description PurchaseInvoice for an invoice, BankPayment for a prepayment
+             * @example PurchaseInvoice
+             */
+            documentType?: string;
+            /** Format: int64 */
+            documentId?: number;
+            /** @example UAH */
+            currencyCode?: string;
+            /** Format: date */
+            documentDate?: string;
+            /**
+             * Format: date
+             * @description Empty for prepayments
+             */
+            dueDate?: string;
+            /**
+             * @description Positive: still owed on the invoice; negative: prepayment not yet used
+             * @example 1200
+             */
+            openAmount?: number;
+            /** @description Unpaid and past its due date */
+            overdue?: boolean;
+        };
+        /** @description Paginated response wrapper containing a list of items and pagination metadata */
+        PageResponsePurchaseInvoiceSummary: {
+            /** @description List of items on the current page */
+            content?: components["schemas"]["PurchaseInvoiceSummary"][];
+            /** @description Pagination metadata */
+            metadata?: components["schemas"]["PageMetadata"];
+        };
+        PurchaseInvoiceSummary: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            organizationId?: number;
+            /** Format: int64 */
+            supplierId?: number;
+            supplierName?: string;
+            supplierInvoiceNumber?: string;
+            /** Format: date */
+            issueDate?: string;
+            /** Format: date */
+            dueDate?: string;
+            currencyCode?: string;
+            /** @enum {string} */
+            status?: "DRAFT" | "POSTED" | "CANCELLED";
+            totalGross?: number;
+        };
         /** @description Paginated response wrapper containing a list of items and pagination metadata */
         PageResponseOrganizationResponseDto: {
             /** @description List of items on the current page */
             content?: components["schemas"]["OrganizationResponseDto"][];
+            /** @description Pagination metadata */
+            metadata?: components["schemas"]["PageMetadata"];
+        };
+        /** @description Paginated response wrapper containing a list of items and pagination metadata */
+        PageResponseItemResponse: {
+            /** @description List of items on the current page */
+            content?: components["schemas"]["ItemResponse"][];
             /** @description Pagination metadata */
             metadata?: components["schemas"]["PageMetadata"];
         };
@@ -3460,6 +3917,20 @@ export interface components {
             /** @description Pagination metadata */
             metadata?: components["schemas"]["PageMetadata"];
         };
+        ErrorResponse: {
+            /** Format: int32 */
+            status?: number;
+            error?: string;
+            message?: string;
+            path?: string;
+            /** Format: date-time */
+            timestamp?: string;
+            validationErrors?: components["schemas"]["ValidationError"][];
+        };
+        ValidationError: {
+            field?: string;
+            message?: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -3488,6 +3959,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BankReceiptResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Bank receipt not found */
@@ -3535,6 +4024,24 @@ export interface operations {
                     "*/*": components["schemas"]["BankReceiptResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Bank receipt not found */
             404: {
                 headers: {
@@ -3577,6 +4084,24 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Bank receipt not found */
             404: {
                 headers: {
@@ -3612,6 +4137,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BankPaymentResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Bank payment not found */
@@ -3655,6 +4198,24 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Bank payment not found */
             404: {
                 headers: {
@@ -3690,8 +4251,191 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Bank payment not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getById_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseInvoiceResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseInvoiceRequest"];
+            };
+        };
+        responses: {
+            /** @description Invalid request: malformed body or failed validation (see validationErrors) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a DRAFT, or the new supplier invoice number is taken */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseInvoiceResponse"];
+                };
+            };
+        };
+    };
+    delete_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a DRAFT */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3718,6 +4462,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["OrganizationResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Organization not found */
@@ -3765,6 +4527,24 @@ export interface operations {
                     "*/*": components["schemas"]["OrganizationResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Organization not found */
             404: {
                 headers: {
@@ -3795,12 +4575,188 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Organization not found */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getById_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemRequest"];
+            };
+        };
+        responses: {
+            /** @description Invalid request: malformed body or failed validation (see validationErrors) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The new code is already used */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemResponse"];
+                };
+            };
+        };
+    };
+    delete_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -3823,6 +4779,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ExternalExchangeRateResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Exchange rate not found */
@@ -3870,6 +4844,24 @@ export interface operations {
                     "*/*": components["schemas"]["ExternalExchangeRateResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Exchange rate not found */
             404: {
                 headers: {
@@ -3900,6 +4892,24 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Exchange rate not found */
             404: {
                 headers: {
@@ -3928,6 +4938,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CurrencyResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Currency not found */
@@ -3975,6 +5003,24 @@ export interface operations {
                     "*/*": components["schemas"]["CurrencyResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Currency not found */
             404: {
                 headers: {
@@ -4005,6 +5051,24 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Currency not found */
             404: {
                 headers: {
@@ -4033,6 +5097,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CountryResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Country not found */
@@ -4080,6 +5162,24 @@ export interface operations {
                     "*/*": components["schemas"]["CountryResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Country not found */
             404: {
                 headers: {
@@ -4110,6 +5210,24 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Country not found */
             404: {
                 headers: {
@@ -4119,7 +5237,7 @@ export interface operations {
             };
         };
     };
-    getById_1: {
+    getById_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -4139,9 +5257,36 @@ export interface operations {
                     "*/*": components["schemas"]["CounterpartyResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
-    update_1: {
+    update_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -4165,9 +5310,45 @@ export interface operations {
                     "*/*": components["schemas"]["CounterpartyResponseDto"];
                 };
             };
+            /** @description Invalid request: malformed body or failed validation (see validationErrors) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
-    delete_1: {
+    delete_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -4184,6 +5365,33 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -4206,6 +5414,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BankResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Bank not found */
@@ -4253,6 +5479,24 @@ export interface operations {
                     "*/*": components["schemas"]["BankResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Bank not found */
             404: {
                 headers: {
@@ -4283,6 +5527,24 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Bank not found */
             404: {
                 headers: {
@@ -4311,6 +5573,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BankAccountResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Bank account not found */
@@ -4358,6 +5638,24 @@ export interface operations {
                     "*/*": components["schemas"]["BankAccountResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Bank account not found */
             404: {
                 headers: {
@@ -4388,6 +5686,24 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Bank account not found */
             404: {
                 headers: {
@@ -4416,6 +5732,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AccountingPolicyResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Accounting policy not found */
@@ -4463,6 +5797,24 @@ export interface operations {
                     "*/*": components["schemas"]["AccountingPolicyResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Accounting policy not found */
             404: {
                 headers: {
@@ -4493,6 +5845,24 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Accounting policy not found */
             404: {
                 headers: {
@@ -4521,6 +5891,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -4555,6 +5943,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BankReceiptResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Related entity not found */
@@ -4592,7 +5998,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Bank receipt successfully unposted */
+            /** @description Unposted */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4601,26 +6007,44 @@ export interface operations {
                     "*/*": components["schemas"]["BankReceiptResponseDto"];
                 };
             };
-            /** @description Document not posted or cannot be unposted */
-            400: {
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["BankReceiptResponseDto"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Bank receipt not found */
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The receipt is not POSTED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
                     "*/*": components["schemas"]["BankReceiptResponseDto"];
                 };
             };
-            /** @description Business rule violation (e.g., closed period, dependent documents exist) */
-            409: {
+            /** @description The account balance would become negative on some date */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4645,7 +6069,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Bank receipt successfully posted */
+            /** @description Posted */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4654,25 +6078,34 @@ export interface operations {
                     "*/*": components["schemas"]["BankReceiptResponseDto"];
                 };
             };
-            /** @description Document already posted or cannot be posted */
-            400: {
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["BankReceiptResponseDto"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Bank receipt not found */
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["BankReceiptResponseDto"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Business rule violation (e.g., insufficient balance, closed period) */
+            /** @description The receipt is not in DRAFT status */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4711,6 +6144,24 @@ export interface operations {
                     "*/*": components["schemas"]["PageResponseBankPaymentResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     createBankPayment: {
@@ -4743,6 +6194,24 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Account or counterparty not found */
             404: {
                 headers: {
@@ -4764,7 +6233,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Bank payment successfully unposted */
+            /** @description Unposted */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4773,19 +6242,41 @@ export interface operations {
                     "*/*": components["schemas"]["BankPaymentResponseDto"];
                 };
             };
-            /** @description Document not posted or cannot be unposted */
-            400: {
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
-            /** @description Bank payment not found */
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The payment is not POSTED, or a purchase invoice has already used its prepayment */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BankPaymentResponseDto"];
+                };
             };
         };
     };
@@ -4801,7 +6292,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Bank payment successfully posted */
+            /** @description Posted */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4810,19 +6301,269 @@ export interface operations {
                     "*/*": components["schemas"]["BankPaymentResponseDto"];
                 };
             };
-            /** @description Document already posted or cannot be posted */
+            /** @description An allocation does not fit the supplier's open invoices */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "*/*": components["schemas"]["BankPaymentResponseDto"];
+                };
             };
-            /** @description Bank payment not found */
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The payment is not in DRAFT status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BankPaymentResponseDto"];
+                };
+            };
+            /** @description The account balance would become negative on some date */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BankPaymentResponseDto"];
+                };
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query?: {
+                supplierId?: number;
+                status?: "DRAFT" | "POSTED" | "CANCELLED";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponsePurchaseInvoiceSummary"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseInvoiceRequest"];
+            };
+        };
+        responses: {
+            /** @description Draft created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseInvoiceResponse"];
+                };
+            };
+            /** @description Invalid request: malformed body or failed validation (see validationErrors) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The supplier invoice number is already registered for this supplier */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseInvoiceResponse"];
+                };
+            };
+        };
+    };
+    unpost_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not POSTED, or payments are allocated to the invoice */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseInvoiceResponse"];
+                };
+            };
+        };
+    };
+    post_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The invoice total is not positive */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseInvoiceResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a DRAFT */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseInvoiceResponse"];
+                };
             };
         };
     };
@@ -4853,6 +6594,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseOrganizationResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -4888,6 +6647,129 @@ export interface operations {
                     "*/*": components["schemas"]["OrganizationResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    search_1: {
+        parameters: {
+            query?: {
+                /** @description Part of the code or name */
+                q?: string;
+                /** @description Only active items */
+                activeOnly?: boolean;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseItemResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemResponse"];
+                };
+            };
+            /** @description Invalid request: malformed body or failed validation (see validationErrors) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The code is already used */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemResponse"];
+                };
+            };
         };
     };
     getAllExchangeRates: {
@@ -4917,6 +6799,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseExternalExchangeRateResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -4952,6 +6852,24 @@ export interface operations {
                     "*/*": components["schemas"]["ExternalExchangeRateResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getAllCurrencies: {
@@ -4970,6 +6888,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CurrencyResponseDto"][];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -5005,6 +6941,24 @@ export interface operations {
                     "*/*": components["schemas"]["CurrencyResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getAllCountries: {
@@ -5023,6 +6977,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CountryResponseDto"][];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -5058,6 +7030,24 @@ export interface operations {
                     "*/*": components["schemas"]["CountryResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getAll_1: {
@@ -5089,9 +7079,27 @@ export interface operations {
                     "*/*": components["schemas"]["PageResponseCounterpartyResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
-    create_1: {
+    create_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -5113,6 +7121,33 @@ export interface operations {
                     "*/*": components["schemas"]["CounterpartyResponseDto"];
                 };
             };
+            /** @description Invalid request: malformed body or failed validation (see validationErrors) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getAllBanks: {
@@ -5131,6 +7166,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BankResponseDto"][];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -5166,6 +7219,24 @@ export interface operations {
                     "*/*": components["schemas"]["BankResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getAllBankAccounts: {
@@ -5184,6 +7255,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BankAccountResponseDto"][];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -5217,6 +7306,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BankAccountResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -5328,6 +7435,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     login: {
@@ -5350,6 +7466,15 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AccessTokenResponse"];
+                };
+            };
+            /** @description Invalid request: malformed body or failed validation (see validationErrors) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Invalid email or password */
@@ -5403,6 +7528,15 @@ export interface operations {
                     "*/*": components["schemas"]["AccessTokenResponse"];
                 };
             };
+            /** @description Invalid request: malformed body or failed validation (see validationErrors) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Invalid Google ID token or unverified email */
             401: {
                 headers: {
@@ -5454,12 +7588,30 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Invalid request: malformed body or failed validation (see validationErrors) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Current password is incorrect */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -5481,6 +7633,24 @@ export interface operations {
                     "*/*": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description ECB service unavailable or sync failed */
@@ -5514,6 +7684,24 @@ export interface operations {
                     "*/*": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description ECB service unavailable or sync failed */
@@ -5558,6 +7746,24 @@ export interface operations {
                     "*/*": components["schemas"]["PageResponseAccountingPolicyResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     createAccountingPolicy: {
@@ -5591,6 +7797,122 @@ export interface operations {
                     "*/*": components["schemas"]["AccountingPolicyResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deactivate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    activate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     deactivateExchangeRate: {
@@ -5612,6 +7934,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ExternalExchangeRateResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Exchange rate not found */
@@ -5646,6 +7986,24 @@ export interface operations {
                     "*/*": components["schemas"]["ExternalExchangeRateResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Exchange rate not found */
             404: {
                 headers: {
@@ -5676,6 +8034,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CurrencyResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Currency not found */
@@ -5710,6 +8086,24 @@ export interface operations {
                     "*/*": components["schemas"]["CurrencyResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Currency not found */
             404: {
                 headers: {
@@ -5721,7 +8115,7 @@ export interface operations {
             };
         };
     };
-    deactivate: {
+    deactivate_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -5739,11 +8133,38 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CounterpartyResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
     };
-    activate: {
+    activate_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -5761,6 +8182,33 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CounterpartyResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -5784,6 +8232,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BankResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Bank not found */
@@ -5818,6 +8284,24 @@ export interface operations {
                     "*/*": components["schemas"]["BankResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Bank not found */
             404: {
                 headers: {
@@ -5848,6 +8332,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BankAccountResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Bank account not found */
@@ -5884,6 +8386,24 @@ export interface operations {
                     "*/*": components["schemas"]["BankAccountResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Bank account not found */
             404: {
                 headers: {
@@ -5914,6 +8434,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BankAccountResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Bank account not found */
@@ -6034,6 +8572,24 @@ export interface operations {
                     "*/*": components["schemas"]["AccountingPolicyResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Accounting policy not found */
             404: {
                 headers: {
@@ -6064,6 +8620,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AccountingPolicyResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Accounting policy not found */
@@ -6135,6 +8709,24 @@ export interface operations {
                     "*/*": components["schemas"]["AccountTurnoverReportDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getAccountTurnoverDetails: {
@@ -6202,6 +8794,24 @@ export interface operations {
                     "*/*": components["schemas"]["AccountTurnoverDetailsDTO"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Account not found - The specified accountId does not exist in the system */
             404: {
                 headers: {
@@ -6256,6 +8866,24 @@ export interface operations {
                     "*/*": components["schemas"]["AccountBalanceReportDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getByStatus: {
@@ -6280,6 +8908,33 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -6315,6 +8970,24 @@ export interface operations {
                     "*/*": components["schemas"]["PageResponse"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getByCounterpartyId: {
@@ -6344,6 +9017,33 @@ export interface operations {
                     "*/*": components["schemas"]["PageResponse"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getByAccountId: {
@@ -6371,6 +9071,33 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -6407,6 +9134,33 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseBankPaymentResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -6456,6 +9210,24 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getBankPaymentsByCounterpartyId: {
@@ -6487,6 +9259,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseBankPaymentResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Counterparty not found */
@@ -6529,12 +9319,123 @@ export interface operations {
                     "*/*": components["schemas"]["PageResponseBankPaymentResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Account not found */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getPayables: {
+        parameters: {
+            query?: {
+                /** @description ADMIN only: limit to one organization */
+                organizationId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CounterpartyPayable"][];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getOpenItems: {
+        parameters: {
+            query?: {
+                /** @description ADMIN only: limit to one organization */
+                organizationId?: number;
+            };
+            header?: never;
+            path: {
+                counterpartyId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OpenItemResponse"][];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -6572,6 +9473,24 @@ export interface operations {
                     "*/*": components["schemas"]["PageResponseOrganizationResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getOrganizationsByCountry: {
@@ -6599,6 +9518,33 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["OrganizationResponseDto"][];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -6638,6 +9584,15 @@ export interface operations {
                     "*/*": components["schemas"]["ExternalExchangeRateResponseDto"][];
                 };
             };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getExchangeRatesByDate: {
@@ -6668,6 +9623,33 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ExternalExchangeRateResponseDto"][];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -6705,6 +9687,33 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ExternalExchangeRateResponseDto"][];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -6748,6 +9757,24 @@ export interface operations {
                     "*/*": components["schemas"]["PageResponseExternalExchangeRateResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getExchangeRatesByCurrencyPair: {
@@ -6789,6 +9816,24 @@ export interface operations {
                     "*/*": components["schemas"]["PageResponseExternalExchangeRateResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     calculateCrossRate: {
@@ -6821,6 +9866,24 @@ export interface operations {
                     "*/*": number;
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     searchCurrenciesByName: {
@@ -6847,6 +9910,24 @@ export interface operations {
                     "*/*": components["schemas"]["CurrencyResponseDto"][];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getCurrencyByNumericCode: {
@@ -6871,6 +9952,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CurrencyResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Currency not found */
@@ -6908,6 +10007,24 @@ export interface operations {
                     "*/*": components["schemas"]["CurrencyResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Currency not found */
             404: {
                 headers: {
@@ -6937,6 +10054,24 @@ export interface operations {
                     "*/*": components["schemas"]["CurrencyResponseDto"][];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getCountryByIsoCode: {
@@ -6961,6 +10096,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CountryResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Country not found */
@@ -6995,6 +10148,24 @@ export interface operations {
                     "*/*": components["schemas"]["BankResponseDto"];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Bank not found */
             404: {
                 headers: {
@@ -7027,6 +10198,33 @@ export interface operations {
                     "*/*": components["schemas"]["BankResponseDto"][];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getActiveBanks: {
@@ -7045,6 +10243,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BankResponseDto"][];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -7068,6 +10284,33 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BankAccountResponseDto"][];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -7094,6 +10337,33 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BankAccountResponseDto"][];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -7127,6 +10397,33 @@ export interface operations {
                     "*/*": components["schemas"]["BankAccountResponseDto"][];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getDefaultBankAccountsByHolder: {
@@ -7152,6 +10449,33 @@ export interface operations {
                     "*/*": components["schemas"]["BankAccountResponseDto"][];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getBankAccountsByBank: {
@@ -7175,6 +10499,33 @@ export interface operations {
                     "*/*": components["schemas"]["BankAccountResponseDto"][];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getBankAccountByAccountNumber: {
@@ -7196,6 +10547,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BankAccountResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Bank account not found */
@@ -7329,6 +10698,33 @@ export interface operations {
                     "*/*": components["schemas"]["AccountingPolicyResponseDto"][];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getAccountingPoliciesByYearRange: {
@@ -7365,6 +10761,24 @@ export interface operations {
                     "*/*": components["schemas"]["AccountingPolicyResponseDto"][];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getAccountingPoliciesByOrganization: {
@@ -7394,6 +10808,33 @@ export interface operations {
                     "*/*": components["schemas"]["AccountingPolicyResponseDto"][];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getAccountingPolicyByOrganizationAndYear: {
@@ -7420,6 +10861,24 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AccountingPolicyResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Accounting policy not found */
@@ -7460,6 +10919,33 @@ export interface operations {
                     "*/*": components["schemas"]["AccountingPolicyResponseDto"][];
                 };
             };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getAccountingPoliciesByCurrency: {
@@ -7487,6 +10973,33 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AccountingPolicyResponseDto"][];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
