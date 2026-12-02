@@ -1,17 +1,19 @@
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { of } from 'rxjs';
-import { ActionRunner } from '../../../core/errors/action-runner';
-import { Viewport } from '../../../core/layout/viewport';
+import { ActionRunner } from '../../core/errors/action-runner';
+import { Viewport } from '../../core/layout/viewport';
 import { signal } from '@angular/core';
-import { PurchaseInvoice } from './purchase-invoice';
-import { PurchaseInvoiceDetailsDialog } from './purchase-invoice-details-dialog';
-import { PurchaseInvoicesApi } from './purchase-invoices.api';
+import { Invoice, InvoiceKind } from './invoice';
+import { InvoiceDetailsDialog } from './invoice-details-dialog';
+import { PURCHASE_INVOICES, SALES_INVOICES } from './invoice-kinds';
+import { InvoicesApi } from './invoices.api';
 
-const POSTED: PurchaseInvoice = {
+const POSTED: Invoice = {
   id: 5,
-  supplierName: 'Acme',
-  supplierInvoiceNumber: 'A-1',
+  counterpartyName: 'Acme',
+  contractNumber: 'MAIN',
+  number: 'A-1',
   issueDate: '2026-12-01',
   currencyCode: 'EUR',
   status: 'POSTED',
@@ -32,32 +34,40 @@ const POSTED: PurchaseInvoice = {
   ],
 };
 
-function render(canWrite: boolean): HTMLElement {
+function render(
+  canWrite: boolean,
+  kind: InvoiceKind = PURCHASE_INVOICES,
+  invoice: Invoice = POSTED,
+): HTMLElement {
   TestBed.configureTestingModule({
-    imports: [PurchaseInvoiceDetailsDialog],
+    imports: [InvoiceDetailsDialog],
     providers: [
-      { provide: PurchaseInvoicesApi, useValue: { get: () => of(POSTED) } },
+      { provide: InvoicesApi, useValue: { get: () => of(invoice) } },
       { provide: ActionRunner, useValue: { report: vi.fn() } },
       { provide: Viewport, useValue: { isHandset: signal(false) } },
       {
         provide: MAT_DIALOG_DATA,
         useValue: {
-          summary: { id: 5, supplierInvoiceNumber: 'A-1', status: 'DRAFT' },
-          permissions: { canWrite, isAdmin: false },
+          kind,
+          summary: { id: 5, number: invoice.number, status: 'DRAFT' },
+          permissions: { canWrite, isAdmin: true },
         },
       },
     ],
   });
-  const fixture = TestBed.createComponent(PurchaseInvoiceDetailsDialog);
+  const fixture = TestBed.createComponent(InvoiceDetailsDialog);
   fixture.detectChanges();
   return fixture.nativeElement as HTMLElement;
 }
 
-describe('PurchaseInvoiceDetailsDialog', () => {
+describe('InvoiceDetailsDialog', () => {
   it('shows lines, VAT breakdown and server totals', () => {
     const text = render(true).textContent ?? '';
 
     expect(text).toContain('Invoice A-1');
+    expect(text).toContain('Supplier');
+    expect(text).toContain('Supplier invoice number');
+    expect(text).toContain('MAIN');
     expect(text).toContain('Consulting');
     expect(text).toContain('1.5 HUR · hours');
     expect(text).toContain('S · Standard rate 20%');
@@ -73,5 +83,21 @@ describe('PurchaseInvoiceDetailsDialog', () => {
 
   it('offers no actions to read-only users', () => {
     expect(render(false).textContent).not.toContain('Unpost');
+  });
+
+  it('names the customer and our number on a sales invoice', () => {
+    const text = render(true, SALES_INVOICES, { ...POSTED, number: 'SI-2026-00001' }).textContent;
+
+    expect(text).toContain('Invoice SI-2026-00001');
+    expect(text).toContain('Customer');
+    expect(text).toContain('Invoice number');
+  });
+
+  it('does not offer to delete a numbered sales draft', () => {
+    const draft = { ...POSTED, status: 'DRAFT' as const, number: 'SI-2026-00001' };
+    const text = render(true, SALES_INVOICES, draft).textContent ?? '';
+
+    expect(text).toContain('Post');
+    expect(text).not.toContain('Delete');
   });
 });

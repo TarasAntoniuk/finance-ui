@@ -3,19 +3,20 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { AuthService } from '../../../core/auth/auth.service';
-import { ActionRunner } from '../../../core/errors/action-runner';
-import { Viewport } from '../../../core/layout/viewport';
-import { Confirmation } from '../../../shared/ui/confirm-dialog/confirmation';
-import { ReferenceDataApi } from '../../reference-data/reference-data.api';
-import { PurchaseInvoiceSummary } from './purchase-invoice';
-import { PurchaseInvoicesApi } from './purchase-invoices.api';
-import { PurchaseInvoicesPage } from './purchase-invoices-page';
+import { AuthService } from '../../core/auth/auth.service';
+import { ActionRunner } from '../../core/errors/action-runner';
+import { Viewport } from '../../core/layout/viewport';
+import { Confirmation } from '../../shared/ui/confirm-dialog/confirmation';
+import { ReferenceDataApi } from '../reference-data/reference-data.api';
+import { INVOICE_KIND, InvoiceKind, InvoiceSummary } from './invoice';
+import { PURCHASE_INVOICES, SALES_INVOICES } from './invoice-kinds';
+import { InvoicesApi } from './invoices.api';
+import { InvoicesPage } from './invoices-page';
 
-const INVOICE: PurchaseInvoiceSummary = {
+const INVOICE: InvoiceSummary = {
   id: 5,
-  supplierName: 'Acme',
-  supplierInvoiceNumber: 'A-1',
+  counterpartyName: 'Acme',
+  number: 'A-1',
   issueDate: '2026-12-01',
   dueDate: '2026-12-31',
   currencyCode: 'EUR',
@@ -25,12 +26,12 @@ const INVOICE: PurchaseInvoiceSummary = {
 
 interface Page {
   filterByStatus(status: string): void;
-  filterBySupplier(id: number | null): void;
-  perform(action: string, invoice: PurchaseInvoiceSummary): Promise<void>;
-  view(invoice: PurchaseInvoiceSummary): Promise<void>;
+  filterByCounterparty(id: number | null): void;
+  perform(action: string, invoice: InvoiceSummary): Promise<void>;
+  view(invoice: InvoiceSummary): Promise<void>;
 }
 
-describe('PurchaseInvoicesPage', () => {
+describe('InvoicesPage', () => {
   const api = { list: vi.fn(), post: vi.fn(), unpost: vi.fn(), delete: vi.fn() };
   const actions = { run: vi.fn().mockResolvedValue(true), report: vi.fn() };
   const confirmation = { ask: vi.fn() };
@@ -38,7 +39,8 @@ describe('PurchaseInvoicesPage', () => {
 
   function render(
     role: 'ADMIN' | 'USER' | 'GUEST' = 'USER',
-  ): ComponentFixture<PurchaseInvoicesPage> {
+    kind: InvoiceKind = PURCHASE_INVOICES,
+  ): ComponentFixture<InvoicesPage> {
     vi.clearAllMocks();
     api.list.mockReturnValue(
       of({
@@ -47,17 +49,25 @@ describe('PurchaseInvoicesPage', () => {
       }),
     );
     TestBed.configureTestingModule({
-      imports: [PurchaseInvoicesPage],
+      imports: [InvoicesPage],
       providers: [
         provideRouter([]),
-        { provide: PurchaseInvoicesApi, useValue: api },
+        { provide: INVOICE_KIND, useValue: kind },
+        { provide: InvoicesApi, useValue: api },
         { provide: ActionRunner, useValue: actions },
         { provide: Confirmation, useValue: confirmation },
         { provide: MatDialog, useValue: dialog },
         { provide: Viewport, useValue: { isHandset: signal(false) } },
         {
           provide: ReferenceDataApi,
-          useValue: { counterparties: () => of([{ id: 7, name: 'Acme' }]) },
+          useValue: {
+            counterparties: () =>
+              of([
+                { id: 7, name: 'Acme', type: 'SUPPLIER' },
+                { id: 8, name: 'Globex', type: 'CUSTOMER' },
+                { id: 9, name: 'Initech', type: 'BOTH' },
+              ]),
+          },
         },
         {
           provide: AuthService,
@@ -65,17 +75,17 @@ describe('PurchaseInvoicesPage', () => {
         },
       ],
     });
-    const fixture = TestBed.createComponent(PurchaseInvoicesPage);
+    const fixture = TestBed.createComponent(InvoicesPage);
     fixture.detectChanges();
     return fixture;
   }
 
-  const page = (fixture: ComponentFixture<PurchaseInvoicesPage>) =>
+  const page = (fixture: ComponentFixture<InvoicesPage>) =>
     fixture.componentInstance as unknown as Page;
-  const text = (fixture: ComponentFixture<PurchaseInvoicesPage>) =>
+  const text = (fixture: ComponentFixture<InvoicesPage>) =>
     (fixture.nativeElement as HTMLElement).textContent ?? '';
 
-  it('lists invoices with supplier, number and gross total', () => {
+  it('lists invoices with counterparty, number and gross total', () => {
     const fixture = render();
 
     expect(text(fixture)).toContain('A-1');
@@ -83,17 +93,45 @@ describe('PurchaseInvoicesPage', () => {
     expect(text(fixture)).toContain('1,200.00 EUR');
   });
 
-  it('filters by supplier and status from the first page', () => {
+  it('filters by counterparty and status from the first page', () => {
     const fixture = render();
 
-    page(fixture).filterBySupplier(7);
+    page(fixture).filterByCounterparty(7);
     page(fixture).filterByStatus('POSTED');
     fixture.detectChanges();
 
     expect(api.list).toHaveBeenLastCalledWith(
+      PURCHASE_INVOICES,
       { page: 0, size: 20 },
-      { status: 'POSTED', supplierId: 7 },
+      { status: 'POSTED', counterpartyId: 7 },
     );
+  });
+
+  it('offers suppliers for purchases and customers for sales', () => {
+    const counterparties = (fixture: ComponentFixture<InvoicesPage>) =>
+      (fixture.componentInstance as unknown as { counterparties(): { name: string }[] })
+        .counterparties()
+        .map((counterparty) => counterparty.name);
+
+    expect(counterparties(render())).toEqual(['Acme', 'Initech']);
+    TestBed.resetTestingModule();
+    expect(counterparties(render('USER', SALES_INVOICES))).toEqual(['Globex', 'Initech']);
+  });
+
+  it('titles the page and shows an unnumbered sales draft as such', () => {
+    api.list.mockReturnValue(of({ content: [], metadata: { totalElements: 0 } }));
+    const fixture = render('USER', SALES_INVOICES);
+    api.list.mockReturnValue(
+      of({
+        content: [{ ...INVOICE, number: undefined }],
+        metadata: { currentPage: 0, totalPages: 1, pageSize: 20, totalElements: 1 },
+      }),
+    );
+    page(fixture).filterByStatus('DRAFT');
+    fixture.detectChanges();
+
+    expect(text(fixture)).toContain('Sales invoices');
+    expect(text(fixture)).toContain('Not numbered yet');
   });
 
   it('hides the create action from read-only users', () => {
@@ -111,6 +149,15 @@ describe('PurchaseInvoicesPage', () => {
     expect(navigate).toHaveBeenCalledWith(['/purchase-invoices', 5]);
   });
 
+  it('opens sales invoices in their own editor', async () => {
+    const fixture = render('USER', SALES_INVOICES);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    await page(fixture).perform('edit', INVOICE);
+
+    expect(navigate).toHaveBeenCalledWith(['/sales-invoices', 5]);
+  });
+
   it('posts and reloads the list', async () => {
     const fixture = render();
     api.post.mockReturnValue(of(null));
@@ -118,7 +165,7 @@ describe('PurchaseInvoicesPage', () => {
     await page(fixture).perform('post', INVOICE);
 
     expect(actions.run).toHaveBeenCalledWith(expect.anything(), 'Invoice posted');
-    expect(api.post).toHaveBeenCalledWith(5);
+    expect(api.post).toHaveBeenCalledWith(PURCHASE_INVOICES, 5);
   });
 
   it('unposts and deletes only after confirmation', async () => {
@@ -142,9 +189,13 @@ describe('PurchaseInvoicesPage', () => {
     expect(dialog.open).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
-        data: { summary: INVOICE, permissions: { canWrite: true, isAdmin: false } },
+        data: {
+          kind: PURCHASE_INVOICES,
+          summary: INVOICE,
+          permissions: { canWrite: true, isAdmin: false },
+        },
       }),
     );
-    expect(api.post).toHaveBeenCalledWith(5);
+    expect(api.post).toHaveBeenCalledWith(PURCHASE_INVOICES, 5);
   });
 });

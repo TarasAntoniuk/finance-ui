@@ -1,8 +1,8 @@
 import { FormControl, FormGroup, Validators } from '@angular/forms';
-import { Item, VatCategory } from '../../../core/api/models';
-import { maxDecimals } from '../../../shared/forms/decimal-validators';
-import { optionalText, requiredValue } from '../../../shared/forms/form-values';
-import { PurchaseInvoiceLine, PurchaseInvoiceLineRequest } from './purchase-invoice';
+import { Item, VatCategory } from '../../core/api/models';
+import { maxDecimals } from '../../shared/forms/decimal-validators';
+import { optionalText, requiredValue } from '../../shared/forms/form-values';
+import { InvoiceLine, InvoiceLineRequest } from './invoice';
 
 export const QUANTITY_DECIMALS = 4;
 export const PRICE_DECIMALS = 4;
@@ -24,7 +24,7 @@ export type InvoiceLineForm = FormGroup<{
 
 export type InvoiceLineValue = ReturnType<InvoiceLineForm['getRawValue']>;
 
-export function invoiceLineForm(line?: PurchaseInvoiceLine): InvoiceLineForm {
+export function invoiceLineForm(line?: InvoiceLine): InvoiceLineForm {
   return new FormGroup({
     itemId: new FormControl(line?.itemId ?? null, Validators.required),
     description: new FormControl(line?.description ?? '', {
@@ -67,7 +67,7 @@ export function applyItemDefaults(line: InvoiceLineForm, item: Item | undefined)
 }
 
 /** Blank unit or VAT means "take it from the item"; category and rate go together or not at all. */
-export function toLineRequest(value: InvoiceLineValue): PurchaseInvoiceLineRequest {
+export function toLineRequest(value: InvoiceLineValue): InvoiceLineRequest {
   const hasVat = value.vatCategory !== null && value.vatRate !== null;
   return {
     itemId: requiredValue(value.itemId),

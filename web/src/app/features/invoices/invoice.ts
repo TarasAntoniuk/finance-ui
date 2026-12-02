@@ -1,16 +1,36 @@
-import { DocumentStatus, Schemas, VatCategory } from '../../../core/api/models';
+import { InjectionToken } from '@angular/core';
+import { ContractType, DocumentStatus, Schemas, VatCategory } from '../../core/api/models';
 
-export type PurchaseInvoice = Schemas['PurchaseInvoiceResponse'] & {
+type PurchaseResponse = Schemas['PurchaseInvoiceResponse'];
+type PurchaseSummary = Schemas['PurchaseInvoiceSummary'];
+type PurchaseRequest = Schemas['PurchaseInvoiceRequest'];
+type CounterpartyFields = 'supplierId' | 'supplierName' | 'supplierInvoiceNumber';
+
+/** The counterparty and the number in one shape; the API layer maps the kind's own fields. */
+interface InvoiceIdentity {
   readonly id: number;
   readonly status: DocumentStatus;
+  readonly counterpartyId?: number;
+  readonly counterpartyName?: string;
+  /** Purchases: the supplier's number. Sales: ours, empty until the first posting. */
+  readonly number?: string;
+}
+
+/**
+ * A purchase or a sales invoice. The two DTOs differ only in how they name the counterparty and
+ * the number, so the app works with one shape.
+ */
+export type Invoice = Omit<PurchaseResponse, CounterpartyFields | 'id' | 'status'> &
+  InvoiceIdentity;
+export type InvoiceSummary = Omit<PurchaseSummary, CounterpartyFields | 'id' | 'status'> &
+  InvoiceIdentity;
+export type InvoiceLine = Schemas['PurchaseInvoiceLineResponse'];
+export type InvoiceLineRequest = Schemas['PurchaseInvoiceLineRequest'];
+export type InvoiceRequest = Omit<PurchaseRequest, 'supplierId' | 'supplierInvoiceNumber'> & {
+  readonly counterpartyId: number;
+  /** Purchases only; sales invoices are numbered by the server. */
+  readonly number?: string;
 };
-export type PurchaseInvoiceSummary = Schemas['PurchaseInvoiceSummary'] & {
-  readonly id: number;
-  readonly status: DocumentStatus;
-};
-export type PurchaseInvoiceLine = Schemas['PurchaseInvoiceLineResponse'];
-export type PurchaseInvoiceRequest = Schemas['PurchaseInvoiceRequest'];
-export type PurchaseInvoiceLineRequest = Schemas['PurchaseInvoiceLineRequest'];
 export type VatGroup = Schemas['VatBreakdown'] & {
   readonly category: VatCategory;
   readonly rate: number;
@@ -18,18 +38,35 @@ export type VatGroup = Schemas['VatBreakdown'] & {
   readonly vatAmount: number;
 };
 
-export interface PurchaseInvoiceFilter {
-  readonly supplierId?: number;
+export interface InvoiceFilter {
+  readonly counterpartyId?: number;
   readonly status?: DocumentStatus;
 }
 
+export interface InvoiceKind {
+  readonly resource: string;
+  /** App route of the list; the editor lives under it. */
+  readonly route: string;
+  readonly title: string;
+  readonly noun: string;
+  /** Request and filter field naming the counterparty. */
+  readonly counterpartyField: 'supplierId' | 'customerId';
+  readonly counterpartyLabel: string;
+  /** Counterparties of this type cannot be on the invoice, so they are not offered. */
+  readonly excludedCounterpartyType: 'CUSTOMER' | 'SUPPLIER';
+  readonly contractType: ContractType;
+  readonly organizationLabel: string;
+  /** True when the server numbers the invoice on its first posting; false when the user types it. */
+  readonly numberedOnPosting: boolean;
+  readonly unpostMessage: string;
+}
+
+export const INVOICE_KIND = new InjectionToken<InvoiceKind>('INVOICE_KIND');
+
 export const MAX_INVOICE_LINES = 500;
 
-export const PURCHASE_INVOICES_ROUTE = '/purchase-invoices';
-
-/** The user-visible invoice name: the supplier's own number, which is what people search for. */
-export function invoiceTitle(invoice: { readonly supplierInvoiceNumber?: string }): string {
-  return invoice.supplierInvoiceNumber ? `Invoice ${invoice.supplierInvoiceNumber}` : 'Invoice';
+export function invoiceTitle(invoice: { readonly number?: string }): string {
+  return invoice.number ? `Invoice ${invoice.number}` : 'Invoice';
 }
 
 export type InvoiceAction = 'edit' | 'post' | 'unpost' | 'delete';
@@ -39,21 +76,26 @@ export interface InvoicePermissions {
   readonly isAdmin: boolean;
 }
 
-/** DRAFT: edit, post, delete (admins); POSTED: unpost. */
+/**
+ * DRAFT: edit, post, delete (admins); POSTED: unpost. A sales invoice that once got a number
+ * cannot be deleted, so the series stays without gaps.
+ */
 export function invoiceActions(
-  status: DocumentStatus,
+  kind: InvoiceKind,
+  invoice: { readonly status: DocumentStatus; readonly number?: string },
   { canWrite, isAdmin }: InvoicePermissions,
 ): readonly InvoiceAction[] {
   if (!canWrite) {
     return [];
   }
-  if (status === 'POSTED') {
+  if (invoice.status === 'POSTED') {
     return ['unpost'];
   }
-  if (status !== 'DRAFT') {
+  if (invoice.status !== 'DRAFT') {
     return [];
   }
-  return isAdmin ? ['edit', 'post', 'delete'] : ['edit', 'post'];
+  const deletable = isAdmin && !(kind.numberedOnPosting && invoice.number);
+  return deletable ? ['edit', 'post', 'delete'] : ['edit', 'post'];
 }
 
 export const INVOICE_ACTION_LABELS: Readonly<

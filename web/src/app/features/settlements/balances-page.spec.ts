@@ -1,10 +1,10 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { AuthService } from '../../../core/auth/auth.service';
-import { ActionRunner } from '../../../core/errors/action-runner';
-import { Viewport } from '../../../core/layout/viewport';
-import { ReferenceDataApi } from '../../reference-data/reference-data.api';
+import { AuthService } from '../../core/auth/auth.service';
+import { ActionRunner } from '../../core/errors/action-runner';
+import { Viewport } from '../../core/layout/viewport';
+import { ReferenceDataApi } from '../reference-data/reference-data.api';
 import { BalancesPage } from './balances-page';
 import { CounterpartyBalance, OpenItem } from './settlement';
 import { SettlementDocuments } from './settlement-documents';
@@ -14,6 +14,7 @@ const OVERDUE_INVOICE: OpenItem = {
   documentType: 'PurchaseInvoice',
   documentId: 4,
   contractId: 3,
+  contractType: 'SUPPLIER',
   contractNumber: 'MAIN',
   currencyCode: 'EUR',
   dueDate: '2026-10-31',
@@ -92,7 +93,7 @@ describe('BalancesPage', () => {
 
     expect(api.balances).toHaveBeenCalledWith(null);
     expect(text(fixture)).toContain('151.20');
-    expect(text(fixture)).toContain('531.68 overdue');
+    expect(text(fixture)).toContain('Net: we owe');
   });
 
   it('shows one panel per counterparty with its net balance and state', () => {
@@ -100,10 +101,10 @@ describe('BalancesPage', () => {
 
     expect(element(fixture).querySelectorAll('mat-expansion-panel').length).toBe(2);
     expect(text(fixture)).toContain('Brightdesk');
-    expect(text(fixture)).toContain('651.20 EUR · 531.68 EUR overdue');
+    expect(text(fixture)).toContain('651.20 EUR we owe · 531.68 EUR overdue');
     expect(text(fixture)).toContain('Overdue');
-    expect(text(fixture)).toContain('-500.00 EUR');
-    expect(text(fixture)).toContain('Prepaid');
+    expect(text(fixture)).toContain('500.00 EUR owed to us');
+    expect(text(fixture)).not.toContain('-500.00');
   });
 
   it('breaks a counterparty down by contract', () => {

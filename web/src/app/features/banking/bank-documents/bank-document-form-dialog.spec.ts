@@ -6,7 +6,7 @@ import { of } from 'rxjs';
 import { BankAccount } from '../../../core/api/models';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Notifier } from '../../../core/errors/notifier';
-import { SettlementsApi } from '../../purchases/settlements/settlements.api';
+import { SettlementsApi } from '../../settlements/settlements.api';
 import { ReferenceDataApi } from '../../reference-data/reference-data.api';
 import { BankDocument } from './bank-document';
 import { BankDocumentFormData, BankDocumentFormDialog } from './bank-document-form-dialog';

@@ -10,17 +10,17 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 import { EMPTY, catchError, filter, firstValueFrom, map, startWith, switchMap } from 'rxjs';
-import { Currency, Item } from '../../../core/api/models';
-import { AuthService } from '../../../core/auth/auth.service';
-import { ActionRunner } from '../../../core/errors/action-runner';
-import { errorMessage } from '../../../core/errors/error-message';
-import { Notifier } from '../../../core/errors/notifier';
-import { optionalText, requiredValue } from '../../../shared/forms/form-values';
-import { VAT_CATEGORY_LABELS, formatPercent } from '../../../shared/format/item-codes';
-import { formatMoney } from '../../../shared/format/money';
-import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
-import { contractChoices, contractRef } from '../../reference-data/contract-choices';
-import { ReferenceDataApi } from '../../reference-data/reference-data.api';
+import { Currency, Item } from '../../core/api/models';
+import { AuthService } from '../../core/auth/auth.service';
+import { ActionRunner } from '../../core/errors/action-runner';
+import { errorMessage } from '../../core/errors/error-message';
+import { Notifier } from '../../core/errors/notifier';
+import { optionalText, requiredValue } from '../../shared/forms/form-values';
+import { VAT_CATEGORY_LABELS, formatPercent } from '../../shared/format/item-codes';
+import { formatMoney } from '../../shared/format/money';
+import { StatusBadge } from '../../shared/ui/status-badge/status-badge';
+import { contractChoices, contractRef } from '../reference-data/contract-choices';
+import { ReferenceDataApi } from '../reference-data/reference-data.api';
 import {
   InvoiceLineForm,
   applyItemDefaults,
@@ -29,14 +29,14 @@ import {
 } from './invoice-line-form';
 import { InvoiceTotals, invoiceTotals, lineNet } from './invoice-totals';
 import {
+  INVOICE_KIND,
+  Invoice,
+  InvoiceRequest,
   MAX_INVOICE_LINES,
-  PURCHASE_INVOICES_ROUTE,
-  PurchaseInvoice,
-  PurchaseInvoiceRequest,
   VatGroup,
   invoiceTitle,
-} from './purchase-invoice';
-import { PurchaseInvoicesApi } from './purchase-invoices.api';
+} from './invoice';
+import { InvoicesApi } from './invoices.api';
 
 const SECONDS_SUFFIX = ':00';
 const DATE_TIME_INPUT_LENGTH = 16;
@@ -45,11 +45,11 @@ const MAX_BUYER_REFERENCE = 100;
 const MAX_NOTE = 500;
 
 /**
- * Full-page editor for a purchase invoice: `new` creates a draft, an id edits one.
+ * Full-page editor for an invoice of the route's kind: `new` creates a draft, an id edits one.
  * Totals shown while typing are a preview; after saving the server's totals are shown.
  */
 @Component({
-  selector: 'app-purchase-invoice-editor',
+  selector: 'app-invoice-editor',
   imports: [
     ReactiveFormsModule,
     RouterLink,
@@ -62,21 +62,22 @@ const MAX_NOTE = 500;
     MatProgressSpinnerModule,
     MatSelectModule,
   ],
-  templateUrl: './purchase-invoice-editor.html',
-  styleUrl: './purchase-invoice-editor.scss',
+  templateUrl: './invoice-editor.html',
+  styleUrl: './invoice-editor.scss',
 })
-export class PurchaseInvoiceEditor {
-  private readonly api = inject(PurchaseInvoicesApi);
+export class InvoiceEditor {
+  private readonly api = inject(InvoicesApi);
   private readonly referenceData = inject(ReferenceDataApi);
   private readonly notifier = inject(Notifier);
   private readonly actions = inject(ActionRunner);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
 
-  /** Route parameter; absent on `purchase-invoices/new`. */
+  /** Route parameter; absent on `<kind route>/new`. */
   readonly id = input<string>();
 
-  protected readonly backRoute = PURCHASE_INVOICES_ROUTE;
+  protected readonly kind = inject(INVOICE_KIND);
+  protected readonly backRoute = this.kind.route;
   protected readonly isAdmin = this.auth.isAdmin;
   protected readonly vatCategories = Object.entries(VAT_CATEGORY_LABELS).map(([code, label]) => ({
     code,
@@ -85,7 +86,7 @@ export class PurchaseInvoiceEditor {
   protected readonly maxLines = MAX_INVOICE_LINES;
   protected readonly formatPercent = formatPercent;
 
-  protected readonly invoice = signal<PurchaseInvoice | null>(null);
+  protected readonly invoice = signal<Invoice | null>(null);
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
   private readonly edited = signal(false);
@@ -95,9 +96,14 @@ export class PurchaseInvoiceEditor {
       this.auth.currentUser()?.organizationId ?? (null as number | null),
       this.auth.isAdmin() ? Validators.required : [],
     ],
-    supplierId: [null as number | null, Validators.required],
+    counterpartyId: [null as number | null, Validators.required],
     contractId: [null as number | null, Validators.required],
-    supplierInvoiceNumber: ['', [Validators.required, Validators.maxLength(MAX_INVOICE_NUMBER)]],
+    number: [
+      '',
+      this.kind.numberedOnPosting
+        ? []
+        : [Validators.required, Validators.maxLength(MAX_INVOICE_NUMBER)],
+    ],
     issueDate: ['', Validators.required],
     dueDate: [''],
     postingDateTime: [''],
@@ -111,9 +117,14 @@ export class PurchaseInvoiceEditor {
   });
   protected readonly lines = this.form.controls.lines;
 
-  protected readonly suppliers = toSignal(this.referenceData.counterparties(), {
+  private readonly allCounterparties = toSignal(this.referenceData.counterparties(), {
     initialValue: [],
   });
+  protected readonly counterparties = computed(() =>
+    this.allCounterparties().filter(
+      (counterparty) => counterparty.type !== this.kind.excludedCounterpartyType,
+    ),
+  );
   protected readonly currencies = toSignal(this.referenceData.currencies(), { initialValue: [] });
   protected readonly organizations = toSignal(
     toObservable(this.isAdmin).pipe(
@@ -155,20 +166,20 @@ export class PurchaseInvoiceEditor {
       '',
   );
   protected readonly contracts = contractChoices(
-    'SUPPLIER',
+    this.kind.contractType,
     this.form.controls.contractId,
-    computed(() => this.formValue().supplierId),
+    computed(() => this.formValue().counterpartyId),
     computed(() => ({
       organizationId: this.isAdmin() ? this.formValue().organizationId : null,
       currencyCode: this.currencyCode(),
     })),
     computed(() => {
       const invoice = this.invoice();
-      return contractRef(invoice?.contractId, invoice?.contractNumber, invoice?.supplierId);
+      return contractRef(invoice?.contractId, invoice?.contractNumber, invoice?.counterpartyId);
     }),
   );
   protected readonly lacksContract = computed(
-    () => this.formValue().supplierId !== null && this.contracts().length === 0,
+    () => this.formValue().counterpartyId !== null && this.contracts().length === 0,
   );
   protected readonly isNew = computed(() => !this.id());
   protected readonly readOnly = computed(() => {
@@ -177,7 +188,7 @@ export class PurchaseInvoiceEditor {
   });
   protected readonly title = computed(() => {
     const invoice = this.invoice();
-    return invoice ? invoiceTitle(invoice) : this.isNew() ? 'New purchase invoice' : 'Invoice';
+    return invoice ? invoiceTitle(invoice) : this.isNew() ? `New ${this.kind.noun}` : 'Invoice';
   });
   protected readonly showsServerTotals = computed(() => this.invoice() !== null && !this.edited());
   protected readonly totals = computed<InvoiceTotals>(() => {
@@ -199,7 +210,7 @@ export class PurchaseInvoiceEditor {
     this.form.valueChanges
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe(() => this.edited.set(this.edited() || this.form.dirty));
-    this.form.controls.supplierId.valueChanges
+    this.form.controls.counterpartyId.valueChanges
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe(() => this.form.controls.contractId.reset());
     effect(() => this.matchCurrency(this.invoice(), this.currencies()));
@@ -249,13 +260,13 @@ export class PurchaseInvoiceEditor {
       const existing = this.invoice();
       const request = this.toRequest();
       if (existing) {
-        this.show(await firstValueFrom(this.api.update(existing.id, request)));
+        this.show(await firstValueFrom(this.api.update(this.kind, existing.id, request)));
         this.notifier.success('Invoice saved');
         return;
       }
-      const created = await firstValueFrom(this.api.create(request));
+      const created = await firstValueFrom(this.api.create(this.kind, request));
       this.notifier.success('Invoice created');
-      await this.router.navigate([PURCHASE_INVOICES_ROUTE, created.id], { replaceUrl: true });
+      await this.router.navigate([this.kind.route, created.id], { replaceUrl: true });
     } catch (error) {
       const message = errorMessage(error);
       if (message) {
@@ -268,7 +279,7 @@ export class PurchaseInvoiceEditor {
 
   private load(id: number) {
     this.loading.set(true);
-    return this.api.get(id).pipe(
+    return this.api.get(this.kind, id).pipe(
       catchError((error: unknown) => {
         this.loading.set(false);
         this.actions.report(error);
@@ -277,7 +288,7 @@ export class PurchaseInvoiceEditor {
     );
   }
 
-  private show(invoice: PurchaseInvoice): void {
+  private show(invoice: Invoice): void {
     this.loading.set(false);
     this.invoice.set(invoice);
     this.lines.clear({ emitEvent: false });
@@ -286,9 +297,9 @@ export class PurchaseInvoiceEditor {
     );
     this.form.patchValue({
       organizationId: invoice.organizationId ?? null,
-      supplierId: invoice.supplierId ?? null,
+      counterpartyId: invoice.counterpartyId ?? null,
       contractId: invoice.contractId ?? null,
-      supplierInvoiceNumber: invoice.supplierInvoiceNumber ?? '',
+      number: invoice.number ?? '',
       issueDate: invoice.issueDate ?? '',
       dueDate: invoice.dueDate ?? '',
       postingDateTime: invoice.postingDateTime?.slice(0, DATE_TIME_INPUT_LENGTH) ?? '',
@@ -305,20 +316,22 @@ export class PurchaseInvoiceEditor {
   }
 
   /** The response names the currency by code; the form needs its id. */
-  private matchCurrency(invoice: PurchaseInvoice | null, currencies: readonly Currency[]): void {
+  private matchCurrency(invoice: Invoice | null, currencies: readonly Currency[]): void {
     const currencyId = currencies.find((currency) => currency.code === invoice?.currencyCode)?.id;
     if (currencyId !== undefined && this.form.controls.currencyId.value === null) {
       this.form.controls.currencyId.setValue(currencyId);
     }
   }
 
-  private toRequest(): PurchaseInvoiceRequest {
+  private toRequest(): InvoiceRequest {
     const value = this.form.getRawValue();
     return {
       organizationId: this.isAdmin() ? (value.organizationId ?? undefined) : undefined,
-      supplierId: requiredValue(value.supplierId),
+      counterpartyId: requiredValue(value.counterpartyId),
       contractId: requiredValue(value.contractId),
-      supplierInvoiceNumber: requiredValue(optionalText(value.supplierInvoiceNumber) ?? null),
+      number: this.kind.numberedOnPosting
+        ? undefined
+        : requiredValue(optionalText(value.number) ?? null),
       issueDate: requiredValue(value.issueDate),
       dueDate: optionalText(value.dueDate),
       postingDateTime: value.postingDateTime
@@ -332,7 +345,7 @@ export class PurchaseInvoiceEditor {
   }
 }
 
-function serverTotals(invoice: PurchaseInvoice): InvoiceTotals {
+function serverTotals(invoice: Invoice): InvoiceTotals {
   return {
     totalNet: invoice.totalNet ?? 0,
     totalVat: invoice.totalVat ?? 0,

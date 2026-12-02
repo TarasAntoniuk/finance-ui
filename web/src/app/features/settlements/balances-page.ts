@@ -3,22 +3,23 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { catchError, finalize, of, switchMap } from 'rxjs';
-import { AuthService } from '../../../core/auth/auth.service';
-import { ActionRunner } from '../../../core/errors/action-runner';
-import { formatMoney } from '../../../shared/format/money';
-import { DataList } from '../../../shared/ui/data-list/data-list';
-import { PageHeader } from '../../../shared/ui/page-header/page-header';
-import { StatTile } from '../../../shared/ui/stat-tile/stat-tile';
-import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
-import { CONTRACT_TYPE_LABELS } from '../../reference-data/entities/contracts';
-import { OrganizationFilter } from '../../reports/organization-filter';
+import { AuthService } from '../../core/auth/auth.service';
+import { ActionRunner } from '../../core/errors/action-runner';
+import { formatMoney } from '../../shared/format/money';
+import { DataList } from '../../shared/ui/data-list/data-list';
+import { PageHeader } from '../../shared/ui/page-header/page-header';
+import { StatTile } from '../../shared/ui/stat-tile/stat-tile';
+import { StatusBadge } from '../../shared/ui/status-badge/status-badge';
+import { CONTRACT_TYPE_LABELS } from '../reference-data/entities/contracts';
+import { OrganizationFilter } from '../reports/organization-filter';
 import { OPEN_ITEM_COLUMNS } from './open-items-page';
 import {
   Balance,
   ContractBalance,
   CounterpartyBalance,
   OpenItem,
-  payableState,
+  balanceDirection,
+  balanceState,
   totalsByCurrency,
 } from './settlement';
 import { SettlementDocuments } from './settlement-documents';
@@ -27,7 +28,10 @@ import { SettlementsApi } from './settlements.api';
 /** Inside one contract every document is under that contract, so its column is left out. */
 const DOCUMENT_COLUMNS = OPEN_ITEM_COLUMNS.filter((column) => column.key !== 'contract');
 
-/** Balance with each counterparty per currency, broken down by contract and open document. */
+/**
+ * Balance with each counterparty per currency, broken down by contract and open document. Supplier
+ * and customer contracts of one counterparty net out, so amounts say which way they go.
+ */
 @Component({
   selector: 'app-balances-page',
   imports: [
@@ -134,7 +138,7 @@ export class BalancesPage {
   protected readonly columns = DOCUMENT_COLUMNS;
   protected readonly organizationId = signal<number | null>(null);
   protected readonly loading = signal(false);
-  protected readonly state = payableState;
+  protected readonly state = balanceState;
 
   protected readonly balances = toSignal(
     toObservable(this.organizationId).pipe(
@@ -155,8 +159,8 @@ export class BalancesPage {
   protected readonly tiles = computed(() =>
     totalsByCurrency(this.balances()).map((total) => ({
       label: total.currency,
-      value: formatMoney(total.balance),
-      caption: total.overdue > 0 ? `${formatMoney(total.overdue)} overdue` : 'Nothing overdue',
+      value: formatMoney(Math.abs(total.balance)),
+      caption: `Net: ${balanceDirection(total.balance)}`,
     })),
   );
 
@@ -171,12 +175,15 @@ export class BalancesPage {
       .join(' · ');
   }
 
-  /** The net amount, and what of it is overdue when anything is. */
+  /** The net amount and which way it goes, and what of it is overdue when anything is. */
   protected amount(balance: Balance, currencyCode: string): string {
-    const net = formatMoney(balance.balance, currencyCode);
-    return balance.overdue > 0
-      ? `${net} · ${formatMoney(balance.overdue, currencyCode)} overdue`
-      : net;
+    if (balance.balance === 0) {
+      return balanceDirection(0);
+    }
+    const net = `${formatMoney(Math.abs(balance.balance), currencyCode)} ${balanceDirection(balance.balance)}`;
+    return balance.overdue === 0
+      ? net
+      : `${net} · ${formatMoney(Math.abs(balance.overdue), currencyCode)} overdue`;
   }
 
   protected openDocument(item: OpenItem): Promise<void> {

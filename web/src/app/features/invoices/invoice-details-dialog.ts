@@ -5,39 +5,41 @@ import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { catchError, of } from 'rxjs';
-import { ActionRunner } from '../../../core/errors/action-runner';
-import { formatDate, formatDateTime } from '../../../shared/format/date-time';
-import { formatUnit, formatVat } from '../../../shared/format/item-codes';
-import { formatMoney } from '../../../shared/format/money';
-import { Column } from '../../../shared/ui/data-list/column';
-import { DataList } from '../../../shared/ui/data-list/data-list';
-import { DetailRow, DetailsList, optionalRow } from '../../../shared/ui/details-list/details-list';
-import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
+import { ActionRunner } from '../../core/errors/action-runner';
+import { formatDate, formatDateTime } from '../../shared/format/date-time';
+import { formatUnit, formatVat } from '../../shared/format/item-codes';
+import { formatMoney } from '../../shared/format/money';
+import { Column } from '../../shared/ui/data-list/column';
+import { DataList } from '../../shared/ui/data-list/data-list';
+import { DetailRow, DetailsList, optionalRow } from '../../shared/ui/details-list/details-list';
+import { StatusBadge } from '../../shared/ui/status-badge/status-badge';
 import {
   INVOICE_ACTION_LABELS,
+  Invoice,
   InvoiceAction,
+  InvoiceKind,
+  InvoiceLine,
   InvoicePermissions,
-  PurchaseInvoice,
-  PurchaseInvoiceLine,
-  PurchaseInvoiceSummary,
+  InvoiceSummary,
   VatGroup,
   invoiceActions,
   invoiceTitle,
-} from './purchase-invoice';
-import { PurchaseInvoicesApi } from './purchase-invoices.api';
+} from './invoice';
+import { InvoicesApi } from './invoices.api';
 
-export interface PurchaseInvoiceDetailsData {
-  readonly summary: PurchaseInvoiceSummary;
+export interface InvoiceDetailsData {
+  readonly kind: InvoiceKind;
+  readonly summary: InvoiceSummary;
   readonly permissions: InvoicePermissions;
 }
 
 /** Closes with the action the user picked, or nothing. */
-export type PurchaseInvoiceDetailsResult = InvoiceAction | undefined;
+export type InvoiceDetailsResult = InvoiceAction | undefined;
 
 const QUANTITY_DECIMALS = 4;
 
 @Component({
-  selector: 'app-purchase-invoice-details-dialog',
+  selector: 'app-invoice-details-dialog',
   imports: [
     MatDialogModule,
     MatButtonModule,
@@ -90,15 +92,16 @@ const QUANTITY_DECIMALS = 4;
     }
   `,
 })
-export class PurchaseInvoiceDetailsDialog {
-  private readonly data = inject<PurchaseInvoiceDetailsData>(MAT_DIALOG_DATA);
+export class InvoiceDetailsDialog {
+  private readonly data = inject<InvoiceDetailsData>(MAT_DIALOG_DATA);
+  private readonly kind = this.data.kind;
   private readonly actionRunner = inject(ActionRunner);
 
   protected readonly heading = invoiceTitle(this.data.summary);
   protected readonly actionLabels = INVOICE_ACTION_LABELS;
   protected readonly invoice = toSignal(
-    inject(PurchaseInvoicesApi)
-      .get(this.data.summary.id)
+    inject(InvoicesApi)
+      .get(this.kind, this.data.summary.id)
       .pipe(
         catchError((error: unknown) => {
           this.actionRunner.report(error);
@@ -108,17 +111,19 @@ export class PurchaseInvoiceDetailsDialog {
     { initialValue: null },
   );
   protected readonly status = computed(() => this.invoice()?.status ?? this.data.summary.status);
-  protected readonly actions = computed(() => invoiceActions(this.status(), this.data.permissions));
+  protected readonly actions = computed(() =>
+    invoiceActions(this.kind, this.invoice() ?? this.data.summary, this.data.permissions),
+  );
   protected readonly view = computed(() => {
     const invoice = this.invoice();
-    return invoice ? invoiceView(invoice) : null;
+    return invoice ? invoiceView(this.kind, invoice) : null;
   });
 }
 
-function invoiceView(invoice: PurchaseInvoice) {
+function invoiceView(kind: InvoiceKind, invoice: Invoice) {
   const currency = invoice.currencyCode;
   return {
-    header: headerRows(invoice),
+    header: headerRows(kind, invoice),
     lines: invoice.lines ?? [],
     lineColumns: lineColumns(currency),
     vatGroups: (invoice.vatBreakdown ?? []) as readonly VatGroup[],
@@ -127,11 +132,11 @@ function invoiceView(invoice: PurchaseInvoice) {
   };
 }
 
-function headerRows(invoice: PurchaseInvoice): readonly DetailRow[] {
+function headerRows(kind: InvoiceKind, invoice: Invoice): readonly DetailRow[] {
   const rows: (DetailRow | null)[] = [
-    optionalRow('Supplier', invoice.supplierName),
+    optionalRow(kind.counterpartyLabel, invoice.counterpartyName),
     optionalRow('Contract', invoice.contractNumber),
-    optionalRow('Supplier invoice number', invoice.supplierInvoiceNumber),
+    optionalRow(numberLabel(kind), invoice.number),
     optionalRow('Issue date', invoice.issueDate, formatDate),
     optionalRow('Due date', invoice.dueDate, formatDate),
     optionalRow('Posting date', invoice.postingDateTime, formatDateTime),
@@ -143,7 +148,11 @@ function headerRows(invoice: PurchaseInvoice): readonly DetailRow[] {
   return rows.filter((row): row is DetailRow => row !== null);
 }
 
-function lineColumns(currency: string | undefined): readonly Column<PurchaseInvoiceLine>[] {
+function numberLabel(kind: InvoiceKind): string {
+  return kind.numberedOnPosting ? 'Invoice number' : 'Supplier invoice number';
+}
+
+function lineColumns(currency: string | undefined): readonly Column<InvoiceLine>[] {
   return [
     {
       key: 'item',
@@ -200,7 +209,7 @@ function vatColumns(currency: string | undefined): readonly Column<VatGroup>[] {
   ];
 }
 
-function totalRows(invoice: PurchaseInvoice): readonly DetailRow[] {
+function totalRows(invoice: Invoice): readonly DetailRow[] {
   const currency = invoice.currencyCode;
   return [
     { label: 'Net', value: formatMoney(invoice.totalNet, currency) },

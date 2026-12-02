@@ -3,17 +3,18 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { ActionRunner } from '../../../core/errors/action-runner';
-import { Viewport } from '../../../core/layout/viewport';
-import { PAYMENTS } from '../../banking/bank-documents/bank-document-kinds';
-import { BankDocumentsApi } from '../../banking/bank-documents/bank-documents.api';
+import { ActionRunner } from '../../core/errors/action-runner';
+import { Viewport } from '../../core/layout/viewport';
+import { PAYMENTS, RECEIPTS } from '../banking/bank-documents/bank-document-kinds';
+import { BankDocumentsApi } from '../banking/bank-documents/bank-documents.api';
 import { OpenItemsPage } from './open-items-page';
-import { OpenItem } from './settlement';
+import { OpenItem, PAYABLES, RECEIVABLES, SETTLEMENT_SIDE, SettlementSide } from './settlement';
 import { SettlementsApi } from './settlements.api';
 
 const INVOICE: OpenItem = {
   documentType: 'PurchaseInvoice',
   documentId: 12,
+  contractType: 'SUPPLIER',
   currencyCode: 'EUR',
   documentDate: '2026-11-01',
   dueDate: '2026-11-30',
@@ -23,9 +24,30 @@ const INVOICE: OpenItem = {
 const PREPAYMENT: OpenItem = {
   documentType: 'BankPayment',
   documentId: 4,
+  contractType: 'SUPPLIER',
   currencyCode: 'EUR',
   documentDate: '2026-11-15',
   openAmount: -150,
+  overdue: false,
+};
+
+const SALES_INVOICE: OpenItem = {
+  documentType: 'SalesInvoice',
+  documentId: 21,
+  contractType: 'CUSTOMER',
+  currencyCode: 'EUR',
+  documentDate: '2026-11-20',
+  dueDate: '2026-12-20',
+  openAmount: -900,
+  overdue: false,
+};
+const ADVANCE: OpenItem = {
+  documentType: 'BankReceipt',
+  documentId: 8,
+  contractType: 'CUSTOMER',
+  currencyCode: 'EUR',
+  documentDate: '2026-11-25',
+  openAmount: 200,
   overdue: false,
 };
 
@@ -38,13 +60,17 @@ describe('OpenItemsPage', () => {
   const payments = { get: vi.fn() };
   const dialog = { open: vi.fn() };
 
-  async function render(organization?: string): Promise<ComponentFixture<OpenItemsPage>> {
+  async function render(
+    organization?: string,
+    side: SettlementSide = PAYABLES,
+  ): Promise<ComponentFixture<OpenItemsPage>> {
     vi.clearAllMocks();
-    api.openItems.mockReturnValue(of([INVOICE, PREPAYMENT]));
+    api.openItems.mockReturnValue(of([INVOICE, PREPAYMENT, SALES_INVOICE, ADVANCE]));
     TestBed.configureTestingModule({
       imports: [OpenItemsPage],
       providers: [
         provideRouter([]),
+        { provide: SETTLEMENT_SIDE, useValue: side },
         { provide: SettlementsApi, useValue: api },
         { provide: BankDocumentsApi, useValue: payments },
         { provide: MatDialog, useValue: dialog },
@@ -77,7 +103,8 @@ describe('OpenItemsPage', () => {
 
     expect(api.openItems).toHaveBeenCalledWith(7, null);
     expect(text(fixture)).toContain('Acme');
-    expect(text(fixture)).toContain('Invoice #12');
+    expect(text(fixture)).toContain('Purchase invoice #12');
+    expect(text(fixture)).not.toContain('Sales invoice');
     expect(text(fixture)).toContain('Overdue');
     expect(text(fixture)).toContain('Prepayment');
     expect(text(fixture)).toContain('150.00 EUR');
@@ -105,5 +132,29 @@ describe('OpenItemsPage', () => {
       expect.anything(),
       expect.objectContaining({ data: { kind: PAYMENTS, document: payment } }),
     );
+  });
+
+  it("shows a customer's unpaid sales invoices and advances on the receivables side", async () => {
+    const fixture = await render(undefined, RECEIVABLES);
+
+    expect(text(fixture)).toContain('Sales invoice #21');
+    expect(text(fixture)).toContain('Unpaid');
+    expect(text(fixture)).toContain('900.00 EUR');
+    expect(text(fixture)).toContain('Receipt #8');
+    expect(text(fixture)).toContain('Prepayment');
+    expect(text(fixture)).not.toContain('Purchase invoice');
+  });
+
+  it('opens a sales invoice in its editor and an advance as its receipt', async () => {
+    const fixture = await render(undefined, RECEIVABLES);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const receipt = { id: 8, status: 'POSTED', type: 'CUSTOMER_PAYMENT' };
+    payments.get.mockReturnValue(of(receipt));
+
+    await (fixture.componentInstance as unknown as Page).openDocument(SALES_INVOICE);
+    await (fixture.componentInstance as unknown as Page).openDocument(ADVANCE);
+
+    expect(navigate).toHaveBeenCalledWith(['/sales-invoices', 21]);
+    expect(payments.get).toHaveBeenCalledWith(RECEIPTS, 8);
   });
 });

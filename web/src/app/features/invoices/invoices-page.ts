@@ -10,81 +10,89 @@ import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
 import { Router } from '@angular/router';
 import { Observable, catchError, finalize, firstValueFrom, of, switchMap } from 'rxjs';
-import { DEFAULT_PAGE_SIZE, Page } from '../../../core/api/models';
-import { AuthService } from '../../../core/auth/auth.service';
-import { ActionRunner } from '../../../core/errors/action-runner';
-import { Viewport } from '../../../core/layout/viewport';
-import { formatDate } from '../../../shared/format/date-time';
-import { formatMoney } from '../../../shared/format/money';
-import { Confirmation } from '../../../shared/ui/confirm-dialog/confirmation';
-import { Column } from '../../../shared/ui/data-list/column';
-import { DataList } from '../../../shared/ui/data-list/data-list';
-import { RowActions } from '../../../shared/ui/data-list/row-actions';
-import { formDialogSize } from '../../../shared/ui/dialog-size';
-import { PageHeader } from '../../../shared/ui/page-header/page-header';
+import { DEFAULT_PAGE_SIZE, Page } from '../../core/api/models';
+import { AuthService } from '../../core/auth/auth.service';
+import { ActionRunner } from '../../core/errors/action-runner';
+import { Viewport } from '../../core/layout/viewport';
+import { formatDate } from '../../shared/format/date-time';
+import { formatMoney } from '../../shared/format/money';
+import { Confirmation } from '../../shared/ui/confirm-dialog/confirmation';
+import { Column } from '../../shared/ui/data-list/column';
+import { DataList } from '../../shared/ui/data-list/data-list';
+import { RowActions } from '../../shared/ui/data-list/row-actions';
+import { formDialogSize } from '../../shared/ui/dialog-size';
+import { PageHeader } from '../../shared/ui/page-header/page-header';
 import {
   ALL_STATUSES,
   STATUS_FILTERS,
   StatusFilter,
   statusOrUndefined,
-} from '../../../shared/ui/status-badge/status-filters';
-import { ReferenceDataApi } from '../../reference-data/reference-data.api';
+} from '../../shared/ui/status-badge/status-filters';
+import { ReferenceDataApi } from '../reference-data/reference-data.api';
 import {
   INVOICE_ACTION_LABELS,
+  INVOICE_KIND,
   InvoiceAction,
-  PURCHASE_INVOICES_ROUTE,
-  PurchaseInvoiceSummary,
+  InvoiceKind,
+  InvoiceSummary,
   invoiceActions,
-} from './purchase-invoice';
+} from './invoice';
 import {
-  PurchaseInvoiceDetailsData,
-  PurchaseInvoiceDetailsDialog,
-  PurchaseInvoiceDetailsResult,
-} from './purchase-invoice-details-dialog';
-import { PurchaseInvoicesApi } from './purchase-invoices.api';
+  InvoiceDetailsData,
+  InvoiceDetailsDialog,
+  InvoiceDetailsResult,
+} from './invoice-details-dialog';
+import { InvoicesApi } from './invoices.api';
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50];
-const EMPTY_PAGE: Page<PurchaseInvoiceSummary> = {
+const EMPTY_PAGE: Page<InvoiceSummary> = {
   content: [],
   metadata: { currentPage: 0, totalPages: 0, pageSize: DEFAULT_PAGE_SIZE, totalElements: 0 },
 };
 
-export const INVOICE_COLUMNS: readonly Column<PurchaseInvoiceSummary>[] = [
-  {
-    key: 'number',
-    header: 'Number',
-    value: (invoice) => invoice.supplierInvoiceNumber ?? '—',
-    role: 'title',
-  },
-  {
-    key: 'supplier',
-    header: 'Supplier',
-    value: (invoice) => invoice.supplierName ?? '—',
-    role: 'subtitle',
-  },
-  { key: 'issued', header: 'Issue date', value: (invoice) => formatDate(invoice.issueDate) },
-  { key: 'due', header: 'Due date', value: (invoice) => formatDate(invoice.dueDate) },
-  {
-    key: 'gross',
-    header: 'Gross total',
-    value: (invoice) => formatMoney(invoice.totalGross, invoice.currencyCode),
-    align: 'end',
-    nowrap: true,
-    role: 'trailing',
-  },
-  { key: 'status', header: 'Status', value: (invoice) => invoice.status, role: 'status' },
-];
+export function invoiceColumns(kind: InvoiceKind): readonly Column<InvoiceSummary>[] {
+  return [
+    {
+      key: 'number',
+      header: 'Number',
+      value: (invoice) => invoice.number ?? (kind.numberedOnPosting ? 'Not numbered yet' : '—'),
+      role: 'title',
+    },
+    {
+      key: 'counterparty',
+      header: kind.counterpartyLabel,
+      value: (invoice) => invoice.counterpartyName ?? '—',
+      role: 'subtitle',
+    },
+    {
+      key: 'contract',
+      header: 'Contract',
+      value: (invoice) => invoice.contractNumber ?? '—',
+    },
+    { key: 'issued', header: 'Issue date', value: (invoice) => formatDate(invoice.issueDate) },
+    { key: 'due', header: 'Due date', value: (invoice) => formatDate(invoice.dueDate) },
+    {
+      key: 'gross',
+      header: 'Gross total',
+      value: (invoice) => formatMoney(invoice.totalGross, invoice.currencyCode),
+      align: 'end',
+      nowrap: true,
+      role: 'trailing',
+    },
+    { key: 'status', header: 'Status', value: (invoice) => invoice.status, role: 'status' },
+  ];
+}
 
 interface ListQuery {
   readonly page: number;
   readonly size: number;
   readonly status: StatusFilter;
-  readonly supplierId: number | null;
+  readonly counterpartyId: number | null;
   readonly version: number;
 }
 
 @Component({
-  selector: 'app-purchase-invoices-page',
+  selector: 'app-invoices-page',
   imports: [
     DataList,
     RowActions,
@@ -97,9 +105,9 @@ interface ListQuery {
     MatPaginatorModule,
     MatSelectModule,
   ],
-  templateUrl: './purchase-invoices-page.html',
+  templateUrl: './invoices-page.html',
   styles: `
-    .supplier-filter {
+    .counterparty-filter {
       width: 100%;
       max-width: 280px;
     }
@@ -108,26 +116,33 @@ interface ListQuery {
     }
   `,
 })
-export class PurchaseInvoicesPage {
-  private readonly api = inject(PurchaseInvoicesApi);
+/** List of one invoice kind, chosen by the route through INVOICE_KIND. */
+export class InvoicesPage {
+  private readonly api = inject(InvoicesApi);
   private readonly dialog = inject(MatDialog);
   private readonly confirmation = inject(Confirmation);
   private readonly actions = inject(ActionRunner);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
 
+  protected readonly kind = inject(INVOICE_KIND);
   protected readonly isHandset = inject(Viewport).isHandset;
-  protected readonly columns = INVOICE_COLUMNS;
+  protected readonly columns = invoiceColumns(this.kind);
   protected readonly statusFilters = STATUS_FILTERS;
   protected readonly pageSizeOptions = PAGE_SIZE_OPTIONS;
   protected readonly actionLabels = INVOICE_ACTION_LABELS;
   protected readonly createLabel = computed(() => (this.auth.canWrite() ? 'New invoice' : ''));
-  protected readonly suppliers = toSignal(inject(ReferenceDataApi).counterparties(), {
+  private readonly allCounterparties = toSignal(inject(ReferenceDataApi).counterparties(), {
     initialValue: [],
   });
+  protected readonly counterparties = computed(() =>
+    this.allCounterparties().filter(
+      (counterparty) => counterparty.type !== this.kind.excludedCounterpartyType,
+    ),
+  );
 
   protected readonly status = signal<StatusFilter>(ALL_STATUSES);
-  protected readonly supplierId = signal<number | null>(null);
+  protected readonly counterpartyId = signal<number | null>(null);
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = signal(DEFAULT_PAGE_SIZE);
   protected readonly loading = signal(false);
@@ -137,7 +152,7 @@ export class PurchaseInvoicesPage {
     page: this.pageIndex(),
     size: this.pageSize(),
     status: this.status(),
-    supplierId: this.supplierId(),
+    counterpartyId: this.counterpartyId(),
     version: this.version(),
   }));
   protected readonly page = toSignal(
@@ -145,8 +160,8 @@ export class PurchaseInvoicesPage {
     { initialValue: EMPTY_PAGE },
   );
 
-  protected actionsFor(invoice: PurchaseInvoiceSummary): readonly InvoiceAction[] {
-    return invoiceActions(invoice.status, this.permissions());
+  protected actionsFor(invoice: InvoiceSummary): readonly InvoiceAction[] {
+    return invoiceActions(this.kind, invoice, this.permissions());
   }
 
   protected filterByStatus(status: StatusFilter | undefined): void {
@@ -154,8 +169,8 @@ export class PurchaseInvoicesPage {
     this.pageIndex.set(0);
   }
 
-  protected filterBySupplier(supplierId: number | null): void {
-    this.supplierId.set(supplierId);
+  protected filterByCounterparty(counterpartyId: number | null): void {
+    this.counterpartyId.set(counterpartyId);
     this.pageIndex.set(0);
   }
 
@@ -165,16 +180,16 @@ export class PurchaseInvoicesPage {
   }
 
   protected create(): void {
-    void this.router.navigate([PURCHASE_INVOICES_ROUTE, 'new']);
+    void this.router.navigate([this.kind.route, 'new']);
   }
 
-  protected async view(invoice: PurchaseInvoiceSummary): Promise<void> {
+  protected async view(invoice: InvoiceSummary): Promise<void> {
     const reference = this.dialog.open<
-      PurchaseInvoiceDetailsDialog,
-      PurchaseInvoiceDetailsData,
-      PurchaseInvoiceDetailsResult
-    >(PurchaseInvoiceDetailsDialog, {
-      data: { summary: invoice, permissions: this.permissions() },
+      InvoiceDetailsDialog,
+      InvoiceDetailsData,
+      InvoiceDetailsResult
+    >(InvoiceDetailsDialog, {
+      data: { kind: this.kind, summary: invoice, permissions: this.permissions() },
       ...formDialogSize(this.isHandset()),
     });
     const action = await firstValueFrom(reference.afterClosed());
@@ -183,13 +198,13 @@ export class PurchaseInvoicesPage {
     }
   }
 
-  protected async perform(action: InvoiceAction, invoice: PurchaseInvoiceSummary): Promise<void> {
+  protected async perform(action: InvoiceAction, invoice: InvoiceSummary): Promise<void> {
     switch (action) {
       case 'edit':
-        await this.router.navigate([PURCHASE_INVOICES_ROUTE, invoice.id]);
+        await this.router.navigate([this.kind.route, invoice.id]);
         return;
       case 'post':
-        await this.run(this.api.post(invoice.id), 'Invoice posted');
+        await this.run(this.api.post(this.kind, invoice.id), 'Invoice posted');
         return;
       case 'unpost':
         await this.unpost(invoice);
@@ -200,19 +215,18 @@ export class PurchaseInvoicesPage {
     }
   }
 
-  private async unpost(invoice: PurchaseInvoiceSummary): Promise<void> {
+  private async unpost(invoice: InvoiceSummary): Promise<void> {
     const confirmed = await this.confirmation.ask({
       title: 'Unpost invoice?',
-      message:
-        'The debt to the supplier is reversed and the invoice returns to draft. Payments allocated to it must be unposted first.',
+      message: this.kind.unpostMessage,
       confirmLabel: 'Unpost',
     });
     if (confirmed) {
-      await this.run(this.api.unpost(invoice.id), 'Invoice returned to draft');
+      await this.run(this.api.unpost(this.kind, invoice.id), 'Invoice returned to draft');
     }
   }
 
-  private async remove(invoice: PurchaseInvoiceSummary): Promise<void> {
+  private async remove(invoice: InvoiceSummary): Promise<void> {
     const confirmed = await this.confirmation.ask({
       title: 'Delete invoice?',
       message: 'The draft is removed permanently.',
@@ -220,7 +234,7 @@ export class PurchaseInvoicesPage {
       destructive: true,
     });
     if (confirmed) {
-      await this.run(this.api.delete(invoice.id), 'Invoice deleted');
+      await this.run(this.api.delete(this.kind, invoice.id), 'Invoice deleted');
     }
   }
 
@@ -234,12 +248,16 @@ export class PurchaseInvoicesPage {
     }
   }
 
-  private load(query: ListQuery): Observable<Page<PurchaseInvoiceSummary>> {
+  private load(query: ListQuery): Observable<Page<InvoiceSummary>> {
     this.loading.set(true);
     return this.api
       .list(
+        this.kind,
         { page: query.page, size: query.size },
-        { status: statusOrUndefined(query.status), supplierId: query.supplierId ?? undefined },
+        {
+          status: statusOrUndefined(query.status),
+          counterpartyId: query.counterpartyId ?? undefined,
+        },
       )
       .pipe(
         catchError((error: unknown) => {

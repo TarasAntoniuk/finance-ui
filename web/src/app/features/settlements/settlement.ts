@@ -1,12 +1,18 @@
-import { Schemas } from '../../../core/api/models';
+import { InjectionToken } from '@angular/core';
+import { ContractType, Schemas } from '../../core/api/models';
 
-export type Payable = Schemas['CounterpartyPayable'] & {
+/** What one counterparty owes or is owed in one currency; positive means the debt is open. */
+export type CounterpartyDebt = Schemas['CounterpartyPayable'] & {
   readonly counterpartyId: number;
   readonly currencyCode: string;
   readonly balance: number;
   readonly overdue: number;
 };
 
+/**
+ * Amounts are from the organization's side: positive, we owe the counterparty; negative, the
+ * counterparty owes us. `contractType` says which side the document belongs to.
+ */
 export type OpenItem = Schemas['OpenItemResponse'] & {
   readonly documentType: string;
   readonly documentId: number;
@@ -28,65 +34,111 @@ export type CounterpartyBalance = Schemas['CounterpartyBalance'] & {
   readonly contracts: readonly ContractBalance[];
 };
 
-/** Net balance with what of it is overdue; positive: we owe, negative: we prepaid. */
 export interface Balance {
   readonly balance: number;
   readonly overdue: number;
 }
 
-export const INVOICE_DOCUMENT = 'PurchaseInvoice';
+/** One side of settlements: what we owe suppliers, or what customers owe us. */
+export interface SettlementSide {
+  readonly title: string;
+  /** App route of the summary; a counterparty's open items live under it. */
+  readonly route: string;
+  /** `/api/settlements/<resource>`. */
+  readonly resource: 'payables' | 'receivables';
+  readonly contractType: ContractType;
+  readonly emptyMessage: string;
+}
+
+export const PAYABLES: SettlementSide = {
+  title: 'Payables',
+  route: '/settlements/payables',
+  resource: 'payables',
+  contractType: 'SUPPLIER',
+  emptyMessage: 'Nothing owed and no prepayments.',
+};
+
+export const RECEIVABLES: SettlementSide = {
+  title: 'Receivables',
+  route: '/settlements/receivables',
+  resource: 'receivables',
+  contractType: 'CUSTOMER',
+  emptyMessage: 'No customer owes anything and no advances.',
+};
+
+export const SETTLEMENT_SIDE = new InjectionToken<SettlementSide>('SETTLEMENT_SIDE');
+
+export const PURCHASE_INVOICE_DOCUMENT = 'PurchaseInvoice';
+export const SALES_INVOICE_DOCUMENT = 'SalesInvoice';
 export const PAYMENT_DOCUMENT = 'BankPayment';
-export const PAYABLES_ROUTE = '/settlements/payables';
-export const BALANCES_ROUTE = '/settlements/balances';
+export const RECEIPT_DOCUMENT = 'BankReceipt';
 
-export type PayableState = 'OVERDUE' | 'OPEN' | 'PREPAID' | 'SETTLED';
+const DOCUMENT_NAMES: Readonly<Record<string, string>> = {
+  [PURCHASE_INVOICE_DOCUMENT]: 'Purchase invoice',
+  [SALES_INVOICE_DOCUMENT]: 'Sales invoice',
+  [PAYMENT_DOCUMENT]: 'Payment',
+  [RECEIPT_DOCUMENT]: 'Receipt',
+};
+
+export type DebtState = 'OVERDUE' | 'OPEN' | 'PREPAID' | 'SETTLED';
 export type OpenItemState = 'OVERDUE' | 'UNPAID' | 'PREPAYMENT';
+export type BalanceState = 'OVERDUE' | 'OPEN' | 'SETTLED';
+export type BalanceDirection = 'we owe' | 'owed to us' | 'settled';
 
-export interface CurrencyPayables {
+export interface CurrencyTotal {
   readonly currency: string;
   readonly balance: number;
   readonly overdue: number;
 }
 
-/** Positive balance: we owe; negative: we prepaid. Overdue wins because it needs action. */
-export function payableState(payable: Balance): PayableState {
-  if (payable.overdue > 0) {
+/** Payables and receivables: positive, the debt is open; negative, it was paid in advance. */
+export function debtState(debt: Balance): DebtState {
+  if (debt.overdue > 0) {
     return 'OVERDUE';
   }
-  if (payable.balance > 0) {
+  if (debt.balance > 0) {
     return 'OPEN';
   }
-  return payable.balance < 0 ? 'PREPAID' : 'SETTLED';
+  return debt.balance < 0 ? 'PREPAID' : 'SETTLED';
 }
 
-/** Positive open amount: an unpaid invoice; negative: a prepayment not used yet. */
+/** An unpaid invoice of either side, or an advance not used yet, whatever the sign. */
 export function openItemState(item: OpenItem): OpenItemState {
-  if (item.openAmount < 0) {
+  if (debtOf(item) < 0) {
     return 'PREPAYMENT';
   }
   return item.overdue ? 'OVERDUE' : 'UNPAID';
 }
 
+/** Mixed sides net out on a balance, so its state says only whether anything is open or late. */
+export function balanceState(balance: Balance): BalanceState {
+  if (balance.overdue !== 0) {
+    return 'OVERDUE';
+  }
+  return balance.balance === 0 ? 'SETTLED' : 'OPEN';
+}
+
+export function balanceDirection(amount: number): BalanceDirection {
+  if (amount > 0) {
+    return 'we owe';
+  }
+  return amount < 0 ? 'owed to us' : 'settled';
+}
+
 export function documentLabel(item: OpenItem): string {
-  if (item.documentType === INVOICE_DOCUMENT) {
-    return `Invoice #${item.documentId}`;
-  }
-  if (item.documentType === PAYMENT_DOCUMENT) {
-    return `Payment #${item.documentId}`;
-  }
-  return `${item.documentType} #${item.documentId}`;
+  return `${DOCUMENT_NAMES[item.documentType] ?? item.documentType} #${item.documentId}`;
 }
 
 /** Net balance and overdue amount per currency, ordered by currency code. */
 export function totalsByCurrency(
-  payables: readonly (Balance & { readonly currencyCode: string })[],
-): CurrencyPayables[] {
+  rows: readonly (Balance & { readonly currencyCode: string })[],
+): CurrencyTotal[] {
   const totals = new Map<string, { balance: number; overdue: number }>();
-  for (const payable of payables) {
-    const total = totals.get(payable.currencyCode) ?? { balance: 0, overdue: 0 };
-    total.balance += payable.balance;
-    total.overdue += payable.overdue;
-    totals.set(payable.currencyCode, total);
+  for (const row of rows) {
+    const total = totals.get(row.currencyCode) ?? { balance: 0, overdue: 0 };
+    total.balance += row.balance;
+    total.overdue += row.overdue;
+    totals.set(row.currencyCode, total);
   }
   return [...totals.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
@@ -95,6 +147,11 @@ export function totalsByCurrency(
       balance: roundCents(total.balance),
       overdue: roundCents(total.overdue),
     }));
+}
+
+/** The open amount as debt of whoever must pay: positive, unpaid; negative, paid in advance. */
+function debtOf(item: OpenItem): number {
+  return item.contractType === 'CUSTOMER' ? -item.openAmount : item.openAmount;
 }
 
 const CENTS = 100;

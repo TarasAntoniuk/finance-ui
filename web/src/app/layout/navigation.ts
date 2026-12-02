@@ -30,6 +30,7 @@ export const NAVIGATION: readonly NavNode[] = [
       { path: 'organizations', label: 'Organizations', icon: 'domain' },
       { path: 'counterparties', label: 'Counterparties', icon: 'groups' },
       { path: 'contracts', label: 'Contracts', icon: 'handshake' },
+      { path: 'items', label: 'Items', icon: 'inventory_2' },
       { path: 'countries', label: 'Countries', icon: 'public' },
       {
         id: 'currencies',
@@ -73,11 +74,22 @@ export const NAVIGATION: readonly NavNode[] = [
     id: 'purchases',
     label: 'Purchases',
     icon: 'shopping_cart',
+    children: [{ path: 'purchase-invoices', label: 'Purchase invoices', icon: 'receipt_long' }],
+  },
+  {
+    id: 'sales',
+    label: 'Sales',
+    icon: 'storefront',
+    children: [{ path: 'sales-invoices', label: 'Sales invoices', icon: 'request_page' }],
+  },
+  {
+    id: 'settlements',
+    label: 'Settlements',
+    icon: 'account_tree',
     children: [
-      { path: 'purchase-invoices', label: 'Purchase invoices', icon: 'receipt_long' },
-      { path: 'settlements/payables', label: 'Payables', icon: 'request_quote' },
-      { path: 'settlements/balances', label: 'Settlement balances', icon: 'account_tree' },
-      { path: 'items', label: 'Items', icon: 'inventory_2' },
+      { path: 'settlements/payables', label: 'Payables', icon: 'call_made' },
+      { path: 'settlements/receivables', label: 'Receivables', icon: 'call_received' },
+      { path: 'settlements/balances', label: 'Balances by contract', icon: 'balance' },
     ],
   },
   {

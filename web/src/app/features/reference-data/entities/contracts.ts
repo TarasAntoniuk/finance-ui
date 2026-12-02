@@ -71,7 +71,7 @@ export const CONTRACTS = defineEntity<Contract>({
       fixedOnEdit: true,
       defaultValue: 'SUPPLIER',
       options: enumOptions(CONTRACT_TYPE_LABELS),
-      hint: 'Supplier: purchases, supplier payments and refunds',
+      hint: 'Supplier: purchases and payments; customer: sales invoices',
     },
     { key: 'number', label: 'Number', type: 'text', required: true, maxLength: MAX_NUMBER },
     { key: 'contractDate', label: 'Date signed', type: 'date', required: true },

@@ -1,7 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { API_BASE_URL } from '../../../core/api/api-base-url';
+import { API_BASE_URL } from '../../core/api/api-base-url';
+import { PAYABLES, RECEIVABLES } from './settlement';
 import { SettlementsApi } from './settlements.api';
 
 const API = 'http://api.test';
@@ -25,15 +26,15 @@ describe('SettlementsApi', () => {
   afterEach(() => http.verify());
 
   it('reads payables of the caller organization by default', () => {
-    api.payables().subscribe();
+    api.debts(PAYABLES).subscribe();
 
     http.expectOne(`${API}/api/settlements/payables`).flush([]);
   });
 
-  it('limits payables to one organization when asked', () => {
-    api.payables(3).subscribe();
+  it('reads receivables, limited to one organization when asked', () => {
+    api.debts(RECEIVABLES, 3).subscribe();
 
-    http.expectOne(`${API}/api/settlements/payables?organizationId=3`).flush([]);
+    http.expectOne(`${API}/api/settlements/receivables?organizationId=3`).flush([]);
   });
 
   it('reads the open items of one counterparty', () => {

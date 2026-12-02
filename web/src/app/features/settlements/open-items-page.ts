@@ -3,13 +3,13 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
-import { catchError, combineLatest, finalize, of, switchMap } from 'rxjs';
-import { ActionRunner } from '../../../core/errors/action-runner';
-import { formatDate } from '../../../shared/format/date-time';
-import { formatMoney } from '../../../shared/format/money';
-import { Column } from '../../../shared/ui/data-list/column';
-import { DataList } from '../../../shared/ui/data-list/data-list';
-import { OpenItem, PAYABLES_ROUTE, documentLabel, openItemState } from './settlement';
+import { catchError, combineLatest, finalize, map, of, switchMap } from 'rxjs';
+import { ActionRunner } from '../../core/errors/action-runner';
+import { formatDate } from '../../shared/format/date-time';
+import { formatMoney } from '../../shared/format/money';
+import { Column } from '../../shared/ui/data-list/column';
+import { DataList } from '../../shared/ui/data-list/data-list';
+import { OpenItem, SETTLEMENT_SIDE, documentLabel, openItemState } from './settlement';
 import { SettlementDocuments } from './settlement-documents';
 import { SettlementsApi } from './settlements.api';
 
@@ -34,7 +34,7 @@ export const OPEN_ITEM_COLUMNS: readonly Column<OpenItem>[] = [
   { key: 'state', header: 'State', value: openItemState, role: 'status' },
 ];
 
-/** Unpaid invoices and unused prepayments of one counterparty, oldest due date first. */
+/** Unpaid invoices and unused advances of one counterparty on the route's side, oldest first. */
 @Component({
   selector: 'app-open-items-page',
   imports: [DataList, MatButtonModule, MatIconModule, RouterLink],
@@ -44,7 +44,7 @@ export const OPEN_ITEM_COLUMNS: readonly Column<OpenItem>[] = [
         mat-icon-button
         [routerLink]="backRoute"
         [queryParams]="backQuery()"
-        aria-label="Back to payables"
+        [attr.aria-label]="'Back to ' + side.title"
       >
         <mat-icon>arrow_back</mat-icon>
       </a>
@@ -93,7 +93,8 @@ export class OpenItemsPage {
       value === undefined || value === null ? null : numberAttribute(value),
   });
 
-  protected readonly backRoute = PAYABLES_ROUTE;
+  protected readonly side = inject(SETTLEMENT_SIDE);
+  protected readonly backRoute = this.side.route;
   protected readonly columns = OPEN_ITEM_COLUMNS;
   protected readonly loading = signal(false);
 
@@ -102,6 +103,7 @@ export class OpenItemsPage {
       switchMap(([counterpartyId, organizationId]) => {
         this.loading.set(true);
         return this.api.openItems(counterpartyId, organizationId).pipe(
+          map((items) => items.filter((item) => item.contractType === this.side.contractType)),
           catchError((error: unknown) => {
             this.actions.report(error);
             return of([] as readonly OpenItem[]);

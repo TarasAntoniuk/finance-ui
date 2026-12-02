@@ -1,5 +1,5 @@
 <header class="details-header">
-  <a mat-icon-button [routerLink]="backRoute" aria-label="Back to purchase invoices">
+  <a mat-icon-button [routerLink]="backRoute" [attr.aria-label]="'Back to ' + kind.title">
     <mat-icon>arrow_back</mat-icon>
   </a>
   <h1>{{ title() }}</h1>
@@ -23,7 +23,7 @@
   <section class="form-grid" aria-label="Invoice header">
     @if (isAdmin()) {
       <mat-form-field appearance="outline">
-        <mat-label>Buyer organization</mat-label>
+        <mat-label>{{ kind.organizationLabel }}</mat-label>
         <mat-select formControlName="organizationId">
           @for (organization of organizations(); track organization.id) {
             <mat-option [value]="organization.id">{{ organization.name }}</mat-option>
@@ -34,10 +34,10 @@
     }
 
     <mat-form-field appearance="outline">
-      <mat-label>Supplier</mat-label>
-      <mat-select formControlName="supplierId">
-        @for (supplier of suppliers(); track supplier.id) {
-          <mat-option [value]="supplier.id">{{ supplier.name }}</mat-option>
+      <mat-label>{{ kind.counterpartyLabel }}</mat-label>
+      <mat-select formControlName="counterpartyId">
+        @for (counterparty of counterparties(); track counterparty.id) {
+          <mat-option [value]="counterparty.id">{{ counterparty.name }}</mat-option>
         }
       </mat-select>
       <mat-error>Required</mat-error>
@@ -51,16 +51,24 @@
         }
       </mat-select>
       @if (lacksContract()) {
-        <mat-hint>No active supplier contract with this supplier; add one under Contracts</mat-hint>
+        <mat-hint>No active contract of this type; add one under Contracts</mat-hint>
       }
       <mat-error>Required</mat-error>
     </mat-form-field>
 
-    <mat-form-field appearance="outline">
-      <mat-label>Supplier invoice number</mat-label>
-      <input matInput autocomplete="off" formControlName="supplierInvoiceNumber" />
-      <mat-error>Required, at most 50 characters</mat-error>
-    </mat-form-field>
+    @if (kind.numberedOnPosting) {
+      <mat-form-field appearance="outline">
+        <mat-label>Invoice number</mat-label>
+        <input matInput disabled [value]="invoice()?.number ?? ''" />
+        <mat-hint>Assigned on the first posting</mat-hint>
+      </mat-form-field>
+    } @else {
+      <mat-form-field appearance="outline">
+        <mat-label>Supplier invoice number</mat-label>
+        <input matInput autocomplete="off" formControlName="number" />
+        <mat-error>Required, at most 50 characters</mat-error>
+      </mat-form-field>
+    }
 
     <mat-form-field appearance="outline">
       <mat-label>Currency</mat-label>

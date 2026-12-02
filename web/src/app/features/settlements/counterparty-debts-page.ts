@@ -2,28 +2,28 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { catchError, finalize, of, switchMap } from 'rxjs';
-import { AuthService } from '../../../core/auth/auth.service';
-import { ActionRunner } from '../../../core/errors/action-runner';
-import { formatMoney } from '../../../shared/format/money';
-import { Column } from '../../../shared/ui/data-list/column';
-import { DataList } from '../../../shared/ui/data-list/data-list';
-import { PageHeader } from '../../../shared/ui/page-header/page-header';
-import { StatTile } from '../../../shared/ui/stat-tile/stat-tile';
-import { OrganizationFilter } from '../../reports/organization-filter';
-import { PAYABLES_ROUTE, Payable, payableState, totalsByCurrency } from './settlement';
+import { AuthService } from '../../core/auth/auth.service';
+import { ActionRunner } from '../../core/errors/action-runner';
+import { formatMoney } from '../../shared/format/money';
+import { Column } from '../../shared/ui/data-list/column';
+import { DataList } from '../../shared/ui/data-list/data-list';
+import { PageHeader } from '../../shared/ui/page-header/page-header';
+import { StatTile } from '../../shared/ui/stat-tile/stat-tile';
+import { OrganizationFilter } from '../reports/organization-filter';
+import { CounterpartyDebt, SETTLEMENT_SIDE, debtState, totalsByCurrency } from './settlement';
 import { SettlementsApi } from './settlements.api';
 
-export const PAYABLE_COLUMNS: readonly Column<Payable>[] = [
+export const DEBT_COLUMNS: readonly Column<CounterpartyDebt>[] = [
   {
     key: 'counterparty',
     header: 'Counterparty',
-    value: (payable) => payable.counterpartyName ?? '—',
+    value: (debt) => debt.counterpartyName ?? '—',
     role: 'title',
   },
   {
     key: 'balance',
     header: 'Balance',
-    value: (payable) => formatMoney(payable.balance, payable.currencyCode),
+    value: (debt) => formatMoney(debt.balance, debt.currencyCode),
     align: 'end',
     nowrap: true,
     role: 'trailing',
@@ -31,27 +31,29 @@ export const PAYABLE_COLUMNS: readonly Column<Payable>[] = [
   {
     key: 'overdue',
     header: 'Overdue',
-    value: (payable) =>
-      payable.overdue > 0 ? formatMoney(payable.overdue, payable.currencyCode) : '—',
+    value: (debt) => (debt.overdue > 0 ? formatMoney(debt.overdue, debt.currencyCode) : '—'),
     align: 'end',
     nowrap: true,
   },
   {
     key: 'items',
     header: 'Open items',
-    value: (payable) => `${payable.openItems ?? 0} open`,
+    value: (debt) => `${debt.openItems ?? 0} open`,
     align: 'end',
     role: 'subtitle',
   },
-  { key: 'state', header: 'State', value: payableState, role: 'status' },
+  { key: 'state', header: 'State', value: debtState, role: 'status' },
 ];
 
-/** What we owe each supplier, per currency; a row opens that supplier's open items. */
+/**
+ * Payables or receivables, chosen by the route through SETTLEMENT_SIDE: one row per counterparty
+ * and currency, opening that counterparty's open items.
+ */
 @Component({
-  selector: 'app-payables-page',
+  selector: 'app-counterparty-debts-page',
   imports: [DataList, PageHeader, StatTile, OrganizationFilter],
   template: `
-    <app-page-header title="Payables" />
+    <app-page-header [title]="side.title" />
 
     @if (isAdmin()) {
       <div class="toolbar-row">
@@ -68,53 +70,54 @@ export const PAYABLE_COLUMNS: readonly Column<Payable>[] = [
     }
 
     <app-data-list
-      [items]="payables()"
+      [items]="debts()"
       [columns]="columns"
       [loading]="loading()"
-      emptyMessage="Nothing owed and no prepayments."
+      [emptyMessage]="side.emptyMessage"
       (rowSelected)="open($event)"
     />
   `,
 })
-export class PayablesPage {
+export class CounterpartyDebtsPage {
   private readonly api = inject(SettlementsApi);
   private readonly actions = inject(ActionRunner);
   private readonly router = inject(Router);
 
+  protected readonly side = inject(SETTLEMENT_SIDE);
   protected readonly isAdmin = inject(AuthService).isAdmin;
-  protected readonly columns = PAYABLE_COLUMNS;
+  protected readonly columns = DEBT_COLUMNS;
   protected readonly organizationId = signal<number | null>(null);
   protected readonly loading = signal(false);
 
-  protected readonly payables = toSignal(
+  protected readonly debts = toSignal(
     toObservable(this.organizationId).pipe(
       switchMap((organizationId) => {
         this.loading.set(true);
-        return this.api.payables(organizationId).pipe(
+        return this.api.debts(this.side, organizationId).pipe(
           catchError((error: unknown) => {
             this.actions.report(error);
-            return of([] as readonly Payable[]);
+            return of([] as readonly CounterpartyDebt[]);
           }),
           finalize(() => this.loading.set(false)),
         );
       }),
     ),
-    { initialValue: [] as readonly Payable[] },
+    { initialValue: [] as readonly CounterpartyDebt[] },
   );
 
   protected readonly tiles = computed(() =>
-    totalsByCurrency(this.payables()).map((total) => ({
+    totalsByCurrency(this.debts()).map((total) => ({
       label: total.currency,
       value: formatMoney(total.balance),
       caption: total.overdue > 0 ? `${formatMoney(total.overdue)} overdue` : 'Nothing overdue',
     })),
   );
 
-  protected open(payable: Payable): void {
+  protected open(debt: CounterpartyDebt): void {
     const organizationId = this.organizationId();
-    void this.router.navigate([PAYABLES_ROUTE, payable.counterpartyId], {
+    void this.router.navigate([this.side.route, debt.counterpartyId], {
       queryParams: {
-        name: payable.counterpartyName,
+        name: debt.counterpartyName,
         ...(organizationId === null ? {} : { organization: organizationId }),
       },
     });

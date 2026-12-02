@@ -1,4 +1,4 @@
-import { VatCategory } from '../../../core/api/models';
+import { VatCategory } from '../../core/api/models';
 
 export interface LineAmounts {
   readonly quantity: number | null;
