@@ -1,3 +1,4 @@
+import { translate } from '../i18n/translate';
 import { DOCUMENT, Injectable, inject } from '@angular/core';
 
 export const GOOGLE_CLIENT_ID =
@@ -43,7 +44,7 @@ export class GoogleSignIn {
       script.onload = () => resolve();
       script.onerror = () => {
         this.scriptLoading = null;
-        reject(new Error('Google sign-in is unavailable'));
+        reject(new Error(translate('auth.googleUnavailable')));
       };
       this.document.head.appendChild(script);
     });

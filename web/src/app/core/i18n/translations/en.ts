@@ -1,0 +1,98 @@
+export const en = {
+  common: {
+    cancel: 'Cancel',
+    close: 'Close',
+    or: 'or',
+  },
+  language: {
+    choose: 'Language',
+    en: 'English',
+    uk: 'Українська',
+  },
+  shell: {
+    brand: 'Finance',
+    mainNavigation: 'Main navigation',
+    openNavigation: 'Open navigation',
+    account: 'Account',
+    signOut: 'Sign out',
+  },
+  nav: {
+    dashboard: 'Dashboard',
+    classifiers: 'General classifiers',
+    organizations: 'Organizations',
+    counterparties: 'Counterparties',
+    contracts: 'Contracts',
+    items: 'Items',
+    countries: 'Countries',
+    currencySection: 'Currencies',
+    currencies: 'Currencies',
+    exchangeRates: 'Exchange rates',
+    banking: 'Banking',
+    banks: 'Banks',
+    bankAccounts: 'Bank accounts',
+    bankingDocuments: 'Banking documents',
+    bankPayments: 'Payments',
+    bankReceipts: 'Receipts',
+    bankingReports: 'Banking reports',
+    accountBalances: 'Account balances',
+    accountTurnovers: 'Account turnovers',
+    purchases: 'Purchases',
+    purchaseInvoices: 'Purchase invoices',
+    sales: 'Sales',
+    salesInvoices: 'Sales invoices',
+    settlements: 'Settlements',
+    payables: 'Payables',
+    receivables: 'Receivables',
+    settlementBalances: 'Balances by contract',
+    administration: 'Administration',
+    users: 'Users',
+    rateSync: 'Rate sync',
+    configuration: 'Configuration',
+    accountingPolicies: 'Accounting policies',
+  },
+  paginator: {
+    itemsPerPage: 'Items per page:',
+    nextPage: 'Next page',
+    previousPage: 'Previous page',
+    firstPage: 'First page',
+    lastPage: 'Last page',
+    range: '{{start}} – {{end}} of {{length}}',
+    emptyRange: '0 of {{length}}',
+  },
+  errors: {
+    fallback: 'Something went wrong. Please try again.',
+    badRequest: 'The server rejected these values. Check them and try again.',
+    conflict:
+      'This conflicts with existing records, such as a duplicate or documents settled against this one.',
+    negativeBalance: 'This would make an account balance negative.',
+    forbidden: 'You do not have permission to perform this action',
+    network: 'Network error. Please check your connection.',
+  },
+  auth: {
+    subtitle: 'Accounting prototype',
+    signIn: 'Sign in',
+    register: 'Register',
+    createAccount: 'Create account',
+    email: 'Email',
+    emailInvalid: 'Enter a valid email',
+    password: 'Password',
+    passwordRequired: 'Enter your password',
+    passwordHint:
+      'At least 8 characters with an uppercase letter, a lowercase letter, a digit and a special character',
+    sessionExpired: 'Your session has expired. Please sign in again.',
+    invalidCredentials: 'Invalid email or password',
+    accountDisabled: 'Your account has been disabled',
+    emailTaken: 'Email already registered',
+    loginFailed: 'Login failed',
+    registrationFailed: 'Registration failed',
+    googleFailed: 'Google sign-in failed',
+    googleUnavailable: 'Google sign-in is unavailable',
+  },
+};
+
+type TranslationTree<T> = {
+  readonly [Key in keyof T]: T[Key] extends string ? string : TranslationTree<T[Key]>;
+};
+
+/** Every language must provide exactly the keys English has. */
+export type Translations = TranslationTree<typeof en>;

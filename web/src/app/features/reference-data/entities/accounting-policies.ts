@@ -1,3 +1,4 @@
+import { activeLocale } from '../../../core/i18n/language';
 import { of } from 'rxjs';
 import { Schemas } from '../../../core/api/models';
 import { activeStatus, defineEntity } from '../entity/entity-config';
@@ -14,7 +15,7 @@ const monthOptions = () =>
   of(
     Array.from({ length: MONTHS_IN_YEAR }, (_, index) => ({
       value: index + 1,
-      label: new Date(2000, index, 1).toLocaleString('en-US', { month: 'long' }),
+      label: new Date(2000, index, 1).toLocaleString(activeLocale(), { month: 'long' }),
     })),
   );
 

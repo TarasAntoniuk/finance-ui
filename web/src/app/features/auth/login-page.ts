@@ -19,6 +19,8 @@ import { Router } from '@angular/router';
 import { SESSION_EXPIRED_MESSAGE, SESSION_EXPIRED_REASON } from '../../core/auth/auth-paths';
 import { AuthResult, AuthService } from '../../core/auth/auth.service';
 import { GoogleSignIn } from '../../core/auth/google-sign-in';
+import { LanguageSwitcher } from '../../core/i18n/language-switcher';
+import { TranslatePipe } from '../../core/i18n/translate';
 import { DEFAULT_ROUTE } from '../../layout/navigation';
 import {
   PASSWORD_HINT,
@@ -39,6 +41,8 @@ const SIGN_IN_TAB = 0;
     MatInputModule,
     MatButtonModule,
     MatProgressSpinnerModule,
+    LanguageSwitcher,
+    TranslatePipe,
   ],
   templateUrl: './login-page.html',
   styleUrl: './login-page.scss',

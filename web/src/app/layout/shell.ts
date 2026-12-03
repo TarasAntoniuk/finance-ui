@@ -6,6 +6,8 @@ import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
+import { LanguageSwitcher } from '../core/i18n/language-switcher';
+import { TranslatePipe } from '../core/i18n/translate';
 import { Viewport } from '../core/layout/viewport';
 import { NavTree } from './nav-tree';
 import { NAVIGATION, visibleNavigation } from './navigation';
@@ -20,6 +22,8 @@ import { NAVIGATION, visibleNavigation } from './navigation';
     MatIconModule,
     MatButtonModule,
     MatMenuModule,
+    LanguageSwitcher,
+    TranslatePipe,
   ],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',

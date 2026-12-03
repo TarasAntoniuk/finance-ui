@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, map } from 'rxjs';
+import { TranslatePipe } from '../core/i18n/translate';
 import { NavNode, NavSection, isSection, sectionsLeadingTo } from './navigation';
 
 export const EXPANDED_SECTIONS_KEY = 'nav.expandedSections';
@@ -15,7 +16,14 @@ export const EXPANDED_SECTIONS_KEY = 'nav.expandedSections';
  */
 @Component({
   selector: 'app-nav-tree',
-  imports: [NgTemplateOutlet, RouterLink, RouterLinkActive, MatListModule, MatIconModule],
+  imports: [
+    NgTemplateOutlet,
+    RouterLink,
+    RouterLinkActive,
+    MatListModule,
+    MatIconModule,
+    TranslatePipe,
+  ],
   templateUrl: './nav-tree.html',
   styleUrl: './nav-tree.scss',
 })

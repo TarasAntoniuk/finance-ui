@@ -1,9 +1,10 @@
 import { Injectable, Injector, inject } from '@angular/core';
 import type { MatSnackBar, MatSnackBarConfig } from '@angular/material/snack-bar';
+import { translate } from '../i18n/translate';
 
 const ERROR_DURATION_MS = 6000;
 const SUCCESS_DURATION_MS = 3000;
-const DISMISS_LABEL = 'Close';
+const DISMISS_LABEL = translate('common.close');
 
 /**
  * Shows toasts. The snack bar is imported on first use so Material stays out of the

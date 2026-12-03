@@ -1,3 +1,4 @@
+import { activeLocale } from '../../core/i18n/language';
 import { BankDocument } from '../banking/bank-documents/bank-document';
 
 export interface MonthFlow {
@@ -25,7 +26,7 @@ export function lastMonths(today: Date, count: number): { key: string; label: st
   return Array.from({ length: count }, (_, index) => {
     const date = new Date(today.getFullYear(), today.getMonth() - (count - 1 - index), 1);
     const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-    return { key, label: date.toLocaleString('en-US', { month: 'short' }) };
+    return { key, label: date.toLocaleString(activeLocale(), { month: 'short' }) };
   });
 }
 

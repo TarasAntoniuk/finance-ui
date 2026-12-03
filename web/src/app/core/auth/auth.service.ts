@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, finalize, firstValueFrom, map, shareReplay, tap } from 'rxjs';
 import { API_BASE_URL } from '../api/api-base-url';
+import { translate } from '../i18n/translate';
 import { readApiError } from '../api/api-error';
 import { decodeAccessToken } from './access-token';
 import { AuthPath, LOGIN_ROUTE, SESSION_EXPIRED_REASON } from './auth-paths';
@@ -10,7 +11,7 @@ import { TokenStorage } from './token-storage';
 
 const EXPIRY_THRESHOLD_MS = 60_000;
 const NETWORK_ERROR_STATUS = 0;
-const NETWORK_ERROR_MESSAGE = 'Network error. Please check your connection.';
+const NETWORK_ERROR_MESSAGE = translate('errors.network');
 const INCLUDE_COOKIES = { credentials: 'include' } as const;
 
 interface AccessTokenResponse {
@@ -24,11 +25,11 @@ export type AuthResult =
 type StatusMessages = Readonly<Record<number, string>>;
 
 const LOGIN_MESSAGES: StatusMessages = {
-  401: 'Invalid email or password',
-  403: 'Your account has been disabled',
+  401: translate('auth.invalidCredentials'),
+  403: translate('auth.accountDisabled'),
 };
-const REGISTER_MESSAGES: StatusMessages = { 409: 'Email already registered' };
-const GOOGLE_MESSAGES: StatusMessages = { 403: 'Your account has been disabled' };
+const REGISTER_MESSAGES: StatusMessages = { 409: translate('auth.emailTaken') };
+const GOOGLE_MESSAGES: StatusMessages = { 403: translate('auth.accountDisabled') };
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -65,7 +66,12 @@ export class AuthService {
   }
 
   login(email: string, password: string): Promise<AuthResult> {
-    return this.authenticate(AuthPath.login, { email, password }, LOGIN_MESSAGES, 'Login failed');
+    return this.authenticate(
+      AuthPath.login,
+      { email, password },
+      LOGIN_MESSAGES,
+      translate('auth.loginFailed'),
+    );
   }
 
   register(email: string, password: string): Promise<AuthResult> {
@@ -73,7 +79,7 @@ export class AuthService {
       AuthPath.register,
       { email, password },
       REGISTER_MESSAGES,
-      'Registration failed',
+      translate('auth.registrationFailed'),
     );
   }
 
@@ -82,7 +88,7 @@ export class AuthService {
       AuthPath.google,
       { idToken },
       GOOGLE_MESSAGES,
-      'Google sign-in failed',
+      translate('auth.googleFailed'),
     );
   }
 

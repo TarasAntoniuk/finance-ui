@@ -1,3 +1,5 @@
+import { translate } from '../i18n/translate';
+
 export const AUTH_PATH_PREFIX = '/api/auth/';
 
 export const AuthPath = {
@@ -10,4 +12,4 @@ export const AuthPath = {
 
 export const LOGIN_ROUTE = '/login';
 export const SESSION_EXPIRED_REASON = 'session-expired';
-export const SESSION_EXPIRED_MESSAGE = 'Your session has expired. Please sign in again.';
+export const SESSION_EXPIRED_MESSAGE = translate('auth.sessionExpired');

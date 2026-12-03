@@ -1,4 +1,4 @@
-<mat-nav-list aria-label="Main navigation">
+<mat-nav-list [attr.aria-label]="'shell.mainNavigation' | translate">
   <ng-container *ngTemplateOutlet="level; context: { $implicit: nodes() }" />
 </mat-nav-list>
 

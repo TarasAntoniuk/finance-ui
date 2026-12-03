@@ -1,3 +1,4 @@
+import { activeLocale } from '../../core/i18n/language';
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -35,7 +36,7 @@ export class DashboardPage {
   private readonly thisMonth = this.months[TREND_MONTHS - 1];
   private readonly lastMonth = this.months[TREND_MONTHS - 2];
 
-  protected readonly monthName = this.today.toLocaleString('en-US', {
+  protected readonly monthName = this.today.toLocaleString(activeLocale(), {
     month: 'long',
     year: 'numeric',
   });
