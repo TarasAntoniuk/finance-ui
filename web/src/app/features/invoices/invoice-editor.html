@@ -23,6 +23,13 @@
   </p>
 }
 
+@if (reservedDraft()) {
+  <p class="notice">
+    <mat-icon>inventory</mat-icon>
+    {{ 'invoices.reservedNotice' | translate }}
+  </p>
+}
+
 <form id="invoice-form" [formGroup]="form" (ngSubmit)="save()">
   <section class="form-grid" [attr.aria-label]="'invoices.header' | translate">
     @if (isAdmin()) {

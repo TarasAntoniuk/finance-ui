@@ -94,6 +94,10 @@ const PAGES: Readonly<Record<string, PageRoute>> = {
         (m) => m.AccountBalancesPage,
       ),
   },
+  'inventory/stock': {
+    loadComponent: () =>
+      import('./features/inventory/stock-on-hand-page').then((m) => m.StockOnHandPage),
+  },
   'inventory/stock-balances': {
     loadComponent: () =>
       import('./features/inventory/stock-balances-page').then((m) => m.StockBalancesPage),

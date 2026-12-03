@@ -108,6 +108,14 @@ describe('InvoiceDetailsDialog', () => {
     expect(text).toContain('61.50');
   });
 
+  it('offers to release the goods a sales draft holds', () => {
+    const draft: Invoice = { ...POSTED, status: 'DRAFT', warehouseId: 1, reserved: true };
+    const text = render(true, SALES_INVOICES, draft).textContent ?? '';
+
+    expect(text).toContain('Goods held in the warehouse');
+    expect(text).toContain('Release reservation');
+  });
+
   it('leaves the cost of goods out when there is none', () => {
     expect(render(true).textContent).not.toContain('Cost of goods');
   });

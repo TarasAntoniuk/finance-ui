@@ -32,7 +32,14 @@ interface Page {
 }
 
 describe('InvoicesPage', () => {
-  const api = { list: vi.fn(), post: vi.fn(), unpost: vi.fn(), delete: vi.fn() };
+  const api = {
+    list: vi.fn(),
+    post: vi.fn(),
+    unpost: vi.fn(),
+    delete: vi.fn(),
+    reserve: vi.fn(),
+    release: vi.fn(),
+  };
   const actions = { run: vi.fn().mockResolvedValue(true), report: vi.fn() };
   const confirmation = { ask: vi.fn() };
   const dialog = { open: vi.fn() };
@@ -166,6 +173,19 @@ describe('InvoicesPage', () => {
 
     expect(actions.run).toHaveBeenCalledWith(expect.anything(), 'Invoice posted');
     expect(api.post).toHaveBeenCalledWith(PURCHASE_INVOICES, 5);
+  });
+
+  it('reserves and releases the goods of a sales draft', async () => {
+    const fixture = render('USER', SALES_INVOICES);
+    api.reserve.mockReturnValue(of(null));
+    api.release.mockReturnValue(of(null));
+
+    await page(fixture).perform('reserve', INVOICE);
+    await page(fixture).perform('release', INVOICE);
+
+    expect(api.reserve).toHaveBeenCalledWith(SALES_INVOICES, 5);
+    expect(actions.run).toHaveBeenCalledWith(expect.anything(), 'Goods reserved');
+    expect(actions.run).toHaveBeenCalledWith(expect.anything(), 'Reservation released');
   });
 
   it('unposts and deletes only after confirmation', async () => {

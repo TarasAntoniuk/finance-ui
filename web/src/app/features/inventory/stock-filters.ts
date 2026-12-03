@@ -1,4 +1,4 @@
-import { Component, computed, inject, model } from '@angular/core';
+import { Component, computed, inject, input, model } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -57,19 +57,23 @@ const ALL = -1;
         </mat-select>
       </mat-form-field>
     </div>
-    <div class="group-by">
-      <span class="group-by__label" aria-hidden="true">{{ 'inventory.groupBy' | translate }}</span>
-      <mat-chip-listbox
-        multiple
-        [attr.aria-label]="'inventory.groupBy' | translate"
-        [value]="query().groupBy"
-        (change)="chooseGroupBy($event.value)"
-      >
-        @for (dimension of dimensions; track dimension.value) {
-          <mat-chip-option [value]="dimension.value">{{ dimension.label }}</mat-chip-option>
-        }
-      </mat-chip-listbox>
-    </div>
+    @if (groupable()) {
+      <div class="group-by">
+        <span class="group-by__label" aria-hidden="true">{{
+          'inventory.groupBy' | translate
+        }}</span>
+        <mat-chip-listbox
+          multiple
+          [attr.aria-label]="'inventory.groupBy' | translate"
+          [value]="query().groupBy"
+          (change)="chooseGroupBy($event.value)"
+        >
+          @for (dimension of dimensions; track dimension.value) {
+            <mat-chip-option [value]="dimension.value">{{ dimension.label }}</mat-chip-option>
+          }
+        </mat-chip-listbox>
+      </div>
+    }
   `,
   styles: `
     :host {
@@ -90,6 +94,8 @@ const ALL = -1;
 })
 export class StockFilters {
   readonly query = model.required<StockQuery>();
+  /** False for views that are always by warehouse and item. */
+  readonly groupable = input(true);
 
   private readonly referenceData = inject(ReferenceDataApi);
 

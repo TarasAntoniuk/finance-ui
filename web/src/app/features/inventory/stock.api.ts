@@ -12,6 +12,7 @@ export type StockBalanceReport = Schemas['StockBalanceReport'];
 export type StockBalanceLine = Schemas['StockBalanceLine'];
 export type StockTurnoverReport = Schemas['StockTurnoverReport'];
 export type StockTurnoverLine = Schemas['StockTurnoverLine'];
+export type StockAvailabilityLine = Schemas['StockAvailabilityLine'];
 
 /** What both stock reports are narrowed and grouped by. */
 export interface StockQuery {
@@ -34,6 +35,13 @@ export class StockApi {
     });
   }
 
+  /** Current on hand, reserved by drafts and free, per warehouse and item; ignores the grouping. */
+  availability(query: StockQuery): Observable<readonly StockAvailabilityLine[]> {
+    return this.http.get<readonly StockAvailabilityLine[]>(this.url('/api/inventory/stock'), {
+      params: withFilters(new HttpParams(), query),
+    });
+  }
+
   /** Opening, received, issued and closing for a period, both dates inclusive. */
   turnovers(period: Period, query: StockQuery): Observable<StockTurnoverReport> {
     const params = new HttpParams().set('from', period.start).set('to', period.end);
@@ -44,14 +52,17 @@ export class StockApi {
 }
 
 function withQuery(params: HttpParams, query: StockQuery): HttpParams {
+  return withFilters(params, query).appendAll({ groupBy: [...query.groupBy] });
+}
+
+function withFilters(params: HttpParams, query: StockQuery): HttpParams {
   const optional: Readonly<Record<string, number | null>> = {
     organizationId: query.organizationId,
     warehouseId: query.warehouseId,
     itemId: query.itemId,
   };
-  const filtered = Object.entries(optional).reduce(
+  return Object.entries(optional).reduce(
     (result, [name, value]) => (value === null ? result : result.set(name, value)),
     params,
   );
-  return filtered.appendAll({ groupBy: [...query.groupBy] });
 }

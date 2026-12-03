@@ -37,6 +37,17 @@ describe('StockApi', () => {
     http.verify();
   });
 
+  it('asks for the current stock without a grouping', () => {
+    const { api, http } = setUp();
+
+    api
+      .availability({ organizationId: 1, warehouseId: 2, itemId: null, groupBy: ['LOT'] })
+      .subscribe();
+
+    http.expectOne(`${API}/api/inventory/stock?organizationId=1&warehouseId=2`).flush([]);
+    http.verify();
+  });
+
   it('asks for turnovers of a period and leaves out filters that are not set', () => {
     const { api, http } = setUp();
 

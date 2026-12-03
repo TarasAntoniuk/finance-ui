@@ -227,6 +227,18 @@ export class InvoicesPage {
       case 'unpost':
         await this.unpost(invoice);
         return;
+      case 'reserve':
+        await this.run(
+          this.api.reserve(this.kind, invoice.id),
+          translate('invoices.goodsReserved'),
+        );
+        return;
+      case 'release':
+        await this.run(
+          this.api.release(this.kind, invoice.id),
+          translate('invoices.reservationReleased'),
+        );
+        return;
       case 'delete':
         await this.remove(invoice);
         return;

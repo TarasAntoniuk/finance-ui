@@ -103,4 +103,12 @@ describe('InvoicesApi', () => {
     expect(http.expectOne(`${API}/api/sales-invoices/5/post`).request.method).toBe('POST');
     expect(http.expectOne(`${API}/api/sales-invoices/5/unpost`).request.method).toBe('POST');
   });
+
+  it('reserves and releases the goods of a sales draft', () => {
+    api.reserve(SALES_INVOICES, 5).subscribe();
+    api.release(SALES_INVOICES, 5).subscribe();
+
+    expect(http.expectOne(`${API}/api/sales-invoices/5/reserve`).request.method).toBe('POST');
+    expect(http.expectOne(`${API}/api/sales-invoices/5/release`).request.method).toBe('POST');
+  });
 });
