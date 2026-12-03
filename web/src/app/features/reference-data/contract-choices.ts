@@ -1,4 +1,4 @@
-import { Signal, computed, effect, inject, untracked } from '@angular/core';
+import { Signal, computed, effect, inject, isSignal, signal, untracked } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
 import { catchError, of, switchMap } from 'rxjs';
@@ -53,22 +53,30 @@ export function usableContracts(
 /**
  * Contract options for a document form: the counterparty's active contracts of `type` within
  * `scope`, plus the document's own contract. A sole option is chosen for the user.
- * Call in an injection context; a null counterparty means no contract is needed.
+ * Call in an injection context; a null counterparty or type means no contract is needed.
  */
 export function contractChoices(
-  type: ContractType,
+  type: ContractType | Signal<ContractType | null>,
   control: FormControl<number | null>,
   counterpartyId: Signal<number | null>,
   scope: Signal<ContractScope>,
   current: Signal<ContractRef | null>,
 ): Signal<readonly SelectOption[]> {
   const lookups = inject(ReferenceDataApi);
+  const contractType = isSignal(type) ? type : signal(type);
+  const wanted = computed(() => {
+    const id = counterpartyId();
+    const kind = contractType();
+    return id === null || kind === null ? null : { id, kind };
+  });
   const contracts = toSignal(
-    toObservable(counterpartyId).pipe(
-      switchMap((id) =>
-        id === null
+    toObservable(wanted).pipe(
+      switchMap((query) =>
+        query === null
           ? of([] as readonly Contract[])
-          : lookups.contracts(id, type).pipe(catchError(() => of([] as readonly Contract[]))),
+          : lookups
+              .contracts(query.id, query.kind)
+              .pipe(catchError(() => of([] as readonly Contract[]))),
       ),
     ),
     { initialValue: [] as readonly Contract[] },

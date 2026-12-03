@@ -7,14 +7,12 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
-import { Schemas } from '../../../core/api/models';
 import { maxDecimals } from '../../../shared/forms/decimal-validators';
 import { requiredValue } from '../../../shared/forms/form-values';
-
-export type InvoiceAllocation = Schemas['InvoiceAllocationDto'];
+import { DocumentAllocation } from './bank-document';
 
 export type AllocationForm = FormGroup<{
-  purchaseInvoiceId: FormControl<number>;
+  invoiceId: FormControl<number>;
   amount: FormControl<number | null>;
 }>;
 
@@ -26,7 +24,7 @@ const CENTS = 100;
 
 /** `openAmount` caps the allocation at what is still owed on the invoice, when known. */
 export function allocationForm(
-  purchaseInvoiceId: number,
+  invoiceId: number,
   amount: number | null,
   openAmount?: number,
 ): AllocationForm {
@@ -36,7 +34,7 @@ export function allocationForm(
     maxDecimals(AMOUNT_DECIMALS),
   ];
   return new FormGroup({
-    purchaseInvoiceId: new FormControl(purchaseInvoiceId, { nonNullable: true }),
+    invoiceId: new FormControl(invoiceId, { nonNullable: true }),
     amount: new FormControl(
       amount,
       openAmount === undefined ? validators : [...validators, Validators.max(openAmount)],
@@ -77,8 +75,8 @@ export function allocationsWithinAmount(): ValidatorFn {
   };
 }
 
-export function toAllocationRequest(value: AllocationValue): InvoiceAllocation {
-  return { purchaseInvoiceId: value.purchaseInvoiceId, amount: requiredValue(value.amount) };
+export function toAllocationRequest(value: AllocationValue): DocumentAllocation {
+  return { invoiceId: value.invoiceId, amount: requiredValue(value.amount) };
 }
 
 function toCents(amount: number): number {

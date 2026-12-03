@@ -46,8 +46,8 @@ describe('payment allocations', () => {
   });
 
   it('maps a row to the request shape', () => {
-    expect(toAllocationRequest({ purchaseInvoiceId: 12, amount: 300 })).toEqual({
-      purchaseInvoiceId: 12,
+    expect(toAllocationRequest({ invoiceId: 12, amount: 300 })).toEqual({
+      invoiceId: 12,
       amount: 300,
     });
   });

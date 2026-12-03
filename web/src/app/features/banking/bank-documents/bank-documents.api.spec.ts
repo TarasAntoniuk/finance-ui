@@ -85,4 +85,20 @@ describe('document mapping', () => {
     expect(dto).toEqual({ receiptType: 'INVESTMENT', incomingDocumentNumber: 'X' });
     expect(fromDto(RECEIPTS, dto)).toMatchObject({ type: 'INVESTMENT', documentNumber: 'X' });
   });
+
+  it('names the allocated invoice by the field of each kind', () => {
+    const allocations = [{ invoiceId: 21, amount: 400 }];
+    const request = { type: 'CUSTOMER_PAYMENT', allocations } as unknown as BankDocumentRequest;
+
+    expect(toDto(RECEIPTS, request)['allocations']).toEqual([{ salesInvoiceId: 21, amount: 400 }]);
+    expect(toDto(PAYMENTS, { ...request, type: 'SUPPLIER_PAYMENT' })['allocations']).toEqual([
+      { purchaseInvoiceId: 21, amount: 400 },
+    ]);
+    expect(
+      fromDto(RECEIPTS, {
+        receiptType: 'CUSTOMER_PAYMENT',
+        allocations: [{ salesInvoiceId: 21, amount: 400 }],
+      }).allocations,
+    ).toEqual(allocations);
+  });
 });

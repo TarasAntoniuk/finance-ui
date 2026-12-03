@@ -74,7 +74,7 @@ function detailRows(kind: BankDocumentKind, document: BankDocument): readonly De
       document.externalTransactionId,
     ),
     ...(document.allocations ?? []).map((allocation) => ({
-      label: translate('banking.documents.settlesInvoice', { id: allocation.purchaseInvoiceId }),
+      label: translate('banking.documents.settlesInvoice', { id: allocation.invoiceId }),
       value: formatMoney(allocation.amount, currency),
     })),
   ];

@@ -261,6 +261,7 @@ export const en = {
         UTILITY_PAYMENT: 'Utility payment',
         RENT: 'Rent',
         REFUND: 'Refund',
+        CUSTOMER_REFUND: 'Customer refund',
         INTERNAL_TRANSFER: 'Internal transfer',
         OTHER: 'Other',
       },
@@ -292,8 +293,10 @@ export const en = {
     },
     documents: {
       chooseOrganizationFirst: 'Choose an organization first',
-      noSupplierContract:
-        'No active supplier contract with this counterparty; add one under Contracts',
+      noContract: {
+        SUPPLIER: 'No active supplier contract with this counterparty; add one under Contracts',
+        CUSTOMER: 'No active customer contract with this counterparty; add one under Contracts',
+      },
       counterpartyAccount: 'Counterparty account',
       paymentPurpose: 'Payment purpose',
       purpose: 'Purpose',
@@ -307,7 +310,7 @@ export const en = {
     },
     allocations: {
       title: 'Invoices settled',
-      hint: 'Leave empty to settle unpaid invoices oldest due date first. Whatever is left of the payment becomes a prepayment.',
+      hint: 'Leave empty to settle unpaid invoices oldest due date first. Whatever is left becomes an advance under the contract.',
       amountError: 'Above 0, at most the open amount',
       remove: 'Remove invoice',
       add: 'Add an unpaid invoice',

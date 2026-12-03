@@ -1,3 +1,4 @@
+import { contractTypeFor } from './bank-document';
 import { PAYMENTS, RECEIPTS } from './bank-document-kinds';
 
 // The generated schema's enums for these fields are stale, so the backend enums
@@ -13,6 +14,7 @@ describe('bank document kinds', () => {
       'UTILITY_PAYMENT',
       'RENT',
       'REFUND',
+      'CUSTOMER_REFUND',
       'INTERNAL_TRANSFER',
       'OTHER',
     ]);
@@ -31,13 +33,21 @@ describe('bank document kinds', () => {
     ]);
   });
 
-  it('asks for a supplier contract on documents that change supplier settlements', () => {
-    expect(PAYMENTS.needsContract).toEqual(['SUPPLIER_PAYMENT', 'CONTRACTOR_PAYMENT']);
-    expect(RECEIPTS.needsContract).toEqual(['SUPPLIER_REFUND']);
+  it('asks for a contract of the side each settling document belongs to', () => {
+    expect(contractTypeFor(PAYMENTS, 'SUPPLIER_PAYMENT')).toBe('SUPPLIER');
+    expect(contractTypeFor(PAYMENTS, 'CONTRACTOR_PAYMENT')).toBe('SUPPLIER');
+    expect(contractTypeFor(PAYMENTS, 'CUSTOMER_REFUND')).toBe('CUSTOMER');
+    expect(contractTypeFor(RECEIPTS, 'CUSTOMER_PAYMENT')).toBe('CUSTOMER');
+    expect(contractTypeFor(RECEIPTS, 'SUPPLIER_REFUND')).toBe('SUPPLIER');
+    expect(contractTypeFor(PAYMENTS, 'REFUND')).toBeNull();
+    expect(contractTypeFor(RECEIPTS, null)).toBeNull();
   });
 
-  it('lets only payments that settle supplier debt carry invoice allocations', () => {
+  it('lets payments settle purchase invoices and customer payments settle sales invoices', () => {
     expect(PAYMENTS.settlesInvoices).toEqual(['SUPPLIER_PAYMENT', 'CONTRACTOR_PAYMENT']);
-    expect(RECEIPTS.settlesInvoices).toBeUndefined();
+    expect(PAYMENTS.allocationField).toBe('purchaseInvoiceId');
+    expect(RECEIPTS.settlesInvoices).toEqual(['CUSTOMER_PAYMENT']);
+    expect(RECEIPTS.allocationField).toBe('salesInvoiceId');
+    expect(RECEIPTS.settledInvoiceDocument).toBe('SalesInvoice');
   });
 });

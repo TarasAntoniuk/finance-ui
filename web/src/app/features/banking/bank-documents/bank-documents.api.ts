@@ -4,7 +4,12 @@ import { EMPTY, Observable, expand, map, reduce } from 'rxjs';
 import { injectApiUrl } from '../../../core/api/api-url';
 import { DocumentStatus, Page, PageRequest } from '../../../core/api/models';
 import { pageParams, toPage } from '../../../core/api/page';
-import { BankDocument, BankDocumentKind, BankDocumentRequest } from './bank-document';
+import {
+  BankDocument,
+  BankDocumentKind,
+  BankDocumentRequest,
+  DocumentAllocation,
+} from './bank-document';
 
 type Dto = Record<string, unknown>;
 
@@ -88,11 +93,34 @@ export class BankDocumentsApi {
 }
 
 export function fromDto(kind: BankDocumentKind, dto: Dto): BankDocument {
-  const { [kind.typeField]: type, [kind.numberField]: documentNumber, ...common } = dto;
-  return { ...common, type, documentNumber } as BankDocument;
+  const {
+    [kind.typeField]: type,
+    [kind.numberField]: documentNumber,
+    allocations,
+    ...common
+  } = dto;
+  return {
+    ...common,
+    type,
+    documentNumber,
+    allocations: (allocations as readonly Dto[] | undefined)?.map(
+      (allocation): DocumentAllocation => ({
+        invoiceId: allocation[kind.allocationField] as number,
+        amount: allocation['amount'] as number,
+      }),
+    ),
+  } as BankDocument;
 }
 
 export function toDto(kind: BankDocumentKind, document: BankDocumentRequest): Dto {
-  const { type, documentNumber, ...common } = document;
-  return { ...common, [kind.typeField]: type, [kind.numberField]: documentNumber };
+  const { type, documentNumber, allocations, ...common } = document;
+  return {
+    ...common,
+    [kind.typeField]: type,
+    [kind.numberField]: documentNumber,
+    allocations: allocations?.map((allocation) => ({
+      [kind.allocationField]: allocation.invoiceId,
+      amount: allocation.amount,
+    })),
+  };
 }
