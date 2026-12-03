@@ -68,6 +68,15 @@ export class InvoicesApi {
   unpost(kind: InvoiceKind, id: number): Observable<unknown> {
     return this.http.post(this.url(`${kind.resource}/${id}/unpost`), null);
   }
+
+  /** Holds the draft's goods in its warehouse until posting; sales invoices only. */
+  reserve(kind: InvoiceKind, id: number): Observable<unknown> {
+    return this.http.post(this.url(`${kind.resource}/${id}/reserve`), null);
+  }
+
+  release(kind: InvoiceKind, id: number): Observable<unknown> {
+    return this.http.post(this.url(`${kind.resource}/${id}/release`), null);
+  }
 }
 
 function fromServer<T>(raw: RawInvoice): T {

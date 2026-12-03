@@ -138,6 +138,10 @@ function headerRows(kind: InvoiceKind, invoice: Invoice): readonly DetailRow[] {
     optionalRow(translate('field.contract'), invoice.contractNumber),
     optionalRow(numberLabel(kind), invoice.number),
     optionalRow(translate('invoices.warehouse'), invoice.warehouseName),
+    optionalRow(
+      translate('invoices.reservation'),
+      invoice.reserved ? translate('invoices.reservedInWarehouse') : undefined,
+    ),
     optionalRow(translate('invoices.issueDate'), invoice.issueDate, formatDate),
     optionalRow(translate('invoices.dueDate'), invoice.dueDate, formatDate),
     optionalRow(translate('invoices.postingDate'), invoice.postingDateTime, formatDateTime),

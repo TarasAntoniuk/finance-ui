@@ -606,9 +606,46 @@ export interface paths {
         put?: never;
         /**
          * Unpost: reverse the customer's debt
-         * @description POSTED → DRAFT; the number is kept. Refused while customer receipts are allocated to the invoice.
+         * @description POSTED → DRAFT; the number is kept and the goods return to their lots. Refused while customer receipts are allocated to the invoice.
          */
         post: operations["unpost_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-invoices/{id}/reserve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reserve the goods lines of a draft
+         * @description Holds each goods item in the invoice's warehouse until posting, not tied to a lot. Reserving again replaces the previous reservation; editing or deleting the draft releases it.
+         */
+        post: operations["reserve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-invoices/{id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Release the reservation of a draft */
+        post: operations["release"];
         delete?: never;
         options?: never;
         head?: never;
@@ -628,7 +665,9 @@ export interface paths {
          * Post: assign the number and open the customer's debt
          * @description DRAFT → POSTED. The first posting assigns the next number of the organization and issue year
          *     (SI-2026-00001, no gaps). Opens the debt with the invoice's due date and consumes the customer's
-         *     unused advances under the same contract, oldest first.
+         *     unused advances under the same contract, oldest first. Goods lines are issued FIFO from the
+         *     warehouse: lots received on or before the invoice date, oldest first; the draft's reservation is
+         *     used up.
          */
         post: operations["post_2"];
         delete?: never;
@@ -1947,6 +1986,26 @@ export interface paths {
          * @description Retrieve all organizations in a specific country
          */
         get: operations["getOrganizationsByCountry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inventory/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Current stock per warehouse and item
+         * @description On hand, reserved by draft documents, and free = on hand - reserved. Sorted by warehouse and item code.
+         */
+        get: operations["getAvailability"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3375,6 +3434,8 @@ export interface components {
             totalGross?: number;
             /** @description Cost of the goods issued, in the accounting currency; null unless posted with goods lines */
             costOfGoods?: number;
+            /** @description The draft holds its goods lines in the warehouse */
+            reserved?: boolean;
             vatBreakdown?: components["schemas"]["VatBreakdown"][];
             lines?: components["schemas"]["SalesInvoiceLineResponse"][];
         };
@@ -4524,12 +4585,26 @@ export interface components {
             /** @description Pagination metadata */
             metadata?: components["schemas"]["PageMetadata"];
         };
+        /** @description Current stock of an item in a warehouse. Free = on hand - reserved: what new documents can reserve or issue */
+        StockAvailabilityLine: {
+            warehouse?: components["schemas"]["StockWarehouse"];
+            item?: components["schemas"]["StockItem"];
+            onHand?: number;
+            reserved?: number;
+            free?: number;
+        };
         StockItem: {
             /** Format: int64 */
             id?: number;
             code?: string;
             name?: string;
             unitCode?: string;
+        };
+        StockWarehouse: {
+            /** Format: int64 */
+            id?: number;
+            code?: string;
+            name?: string;
         };
         StockLot: {
             /** Format: int64 */
@@ -4565,12 +4640,6 @@ export interface components {
             receiptCost?: number;
             issueCost?: number;
             closingCost?: number;
-        };
-        StockWarehouse: {
-            /** Format: int64 */
-            id?: number;
-            code?: string;
-            name?: string;
         };
         /** @description Stock of one group; warehouse, item or lot is null when the report does not group by it */
         StockBalanceLine: {
@@ -7881,6 +7950,122 @@ export interface operations {
             };
         };
     };
+    reserve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The invoice has no goods lines */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SalesInvoiceResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a DRAFT */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SalesInvoiceResponse"];
+                };
+            };
+            /** @description Not enough free stock (on hand minus other reservations) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SalesInvoiceResponse"];
+                };
+            };
+        };
+    };
+    release: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a DRAFT */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SalesInvoiceResponse"];
+                };
+            };
+        };
+    };
     post_2: {
         parameters: {
             query?: never;
@@ -7930,6 +8115,15 @@ export interface operations {
             };
             /** @description Not a DRAFT */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SalesInvoiceResponse"];
+                };
+            };
+            /** @description Not enough free stock, or the accounting policy does not allow the goods to be valued */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11507,6 +11701,49 @@ export interface operations {
             };
             /** @description Resource not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getAvailability: {
+        parameters: {
+            query?: {
+                warehouseId?: number;
+                itemId?: number;
+                /** @description Required for ADMIN; other users always get their own organization */
+                organizationId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockAvailabilityLine"][];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

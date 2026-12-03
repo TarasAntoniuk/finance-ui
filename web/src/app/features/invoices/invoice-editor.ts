@@ -220,6 +220,7 @@ export class InvoiceEditor {
     () => this.formValue().counterpartyId !== null && this.contracts().length === 0,
   );
   protected readonly isNew = computed(() => !this.id());
+  protected readonly reservedDraft = computed(() => this.invoice()?.reserved === true);
   protected readonly readOnly = computed(() => {
     const status = this.invoice()?.status;
     return status !== undefined && status !== 'DRAFT';

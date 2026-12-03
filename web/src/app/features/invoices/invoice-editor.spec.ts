@@ -322,6 +322,17 @@ describe('InvoiceEditor', () => {
     expect(editor(fixture).warehouses()).toContainEqual({ id: 9, name: 'Old depot' });
   });
 
+  it('warns that saving a reserved draft releases its goods', async () => {
+    const fixture = await render({
+      id: '5',
+      kind: SALES_INVOICES,
+      invoice: { ...DRAFT, warehouseId: 1, reserved: true },
+    });
+    fixture.detectChanges();
+
+    expect(text(fixture)).toContain('Saving changes releases the reserved goods');
+  });
+
   it('shows the cost of goods of a posted sale', async () => {
     const fixture = await render({
       id: '5',

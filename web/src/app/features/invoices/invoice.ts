@@ -7,6 +7,8 @@ type PurchaseSummary = Schemas['PurchaseInvoiceSummary'];
 type PurchaseRequest = Schemas['PurchaseInvoiceRequest'];
 /** Sales only: the cost of the goods issued FIFO, set on posting. */
 type CostOfGoods = Pick<Schemas['SalesInvoiceResponse'], 'costOfGoods'>;
+/** Sales only: whether the draft holds its goods in the warehouse. */
+type Reservation = Pick<Schemas['SalesInvoiceResponse'], 'reserved'>;
 type CounterpartyFields = 'supplierId' | 'supplierName' | 'supplierInvoiceNumber';
 
 /** The counterparty and the number in one shape; the API layer maps the kind's own fields. */
@@ -25,7 +27,8 @@ interface InvoiceIdentity {
  */
 export type Invoice = Omit<PurchaseResponse, CounterpartyFields | 'id' | 'status' | 'lines'> &
   InvoiceIdentity &
-  CostOfGoods & { readonly lines?: InvoiceLine[] };
+  CostOfGoods &
+  Reservation & { readonly lines?: InvoiceLine[] };
 export type InvoiceSummary = Omit<PurchaseSummary, CounterpartyFields | 'id' | 'status'> &
   InvoiceIdentity;
 export type InvoiceLine = Schemas['PurchaseInvoiceLineResponse'] &
@@ -65,6 +68,8 @@ export interface InvoiceKind {
   readonly warehouseHint: string;
   /** True when the server numbers the invoice on its first posting; false when the user types it. */
   readonly numberedOnPosting: boolean;
+  /** True when a draft can hold its goods in the warehouse until posting. */
+  readonly reservesStock: boolean;
   readonly unpostMessage: string;
 }
 
@@ -78,20 +83,29 @@ export function invoiceTitle(invoice: { readonly number?: string }): string {
     : translate('invoices.untitled');
 }
 
-export type InvoiceAction = 'edit' | 'post' | 'unpost' | 'delete';
+export type InvoiceAction = 'edit' | 'post' | 'unpost' | 'delete' | 'reserve' | 'release';
 
 export interface InvoicePermissions {
   readonly canWrite: boolean;
   readonly isAdmin: boolean;
 }
 
+interface ActionSubject {
+  readonly status: DocumentStatus;
+  readonly number?: string;
+  /** Known only once the full invoice is loaded; list rows leave it out. */
+  readonly reserved?: boolean;
+  readonly warehouseId?: number;
+}
+
 /**
  * DRAFT: edit, post, delete (admins); POSTED: unpost. A sales invoice that once got a number
- * cannot be deleted, so the series stays without gaps.
+ * cannot be deleted, so the series stays without gaps. A loaded sales draft with a warehouse can
+ * also reserve its goods, or release them.
  */
 export function invoiceActions(
   kind: InvoiceKind,
-  invoice: { readonly status: DocumentStatus; readonly number?: string },
+  invoice: ActionSubject,
   { canWrite, isAdmin }: InvoicePermissions,
 ): readonly InvoiceAction[] {
   if (!canWrite) {
@@ -104,7 +118,19 @@ export function invoiceActions(
     return [];
   }
   const deletable = isAdmin && !(kind.numberedOnPosting && invoice.number);
-  return deletable ? ['edit', 'post', 'delete'] : ['edit', 'post'];
+  return [
+    'edit',
+    'post',
+    ...reservationActions(kind, invoice),
+    ...(deletable ? (['delete'] as const) : []),
+  ];
+}
+
+function reservationActions(kind: InvoiceKind, invoice: ActionSubject): InvoiceAction[] {
+  if (!kind.reservesStock || invoice.reserved === undefined || !invoice.warehouseId) {
+    return [];
+  }
+  return [invoice.reserved ? 'release' : 'reserve'];
 }
 
 export const INVOICE_ACTION_LABELS: Readonly<
@@ -114,4 +140,6 @@ export const INVOICE_ACTION_LABELS: Readonly<
   post: { label: translate('action.post'), icon: 'task_alt' },
   unpost: { label: translate('action.unpost'), icon: 'undo' },
   delete: { label: translate('action.delete'), icon: 'delete' },
+  reserve: { label: translate('action.reserve'), icon: 'inventory' },
+  release: { label: translate('action.release'), icon: 'lock_open' },
 };

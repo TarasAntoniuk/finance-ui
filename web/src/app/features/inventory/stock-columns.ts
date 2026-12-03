@@ -3,7 +3,8 @@ import { formatDate } from '../../shared/format/date-time';
 import { formatQuantity } from '../../shared/format/item-codes';
 import { formatMoney } from '../../shared/format/money';
 import { Column, ColumnRole } from '../../shared/ui/data-list/column';
-import { StockBalanceLine, StockDimension, StockTurnoverLine } from './stock.api';
+import { Schemas } from '../../core/api/models';
+import { StockDimension } from './stock.api';
 
 export const STOCK_DIMENSIONS: readonly { value: StockDimension; label: string }[] = [
   { value: 'WAREHOUSE', label: translate('inventory.dimensions.WAREHOUSE') },
@@ -37,7 +38,12 @@ export function nextGroupBy(
     : STOCK_DIMENSIONS.map(({ value }) => value).filter((value) => result.includes(value));
 }
 
-type StockLine = StockBalanceLine | StockTurnoverLine;
+/** Any stock report row: each names the warehouse, item and lot it was grouped by. */
+interface StockLine {
+  readonly warehouse?: Schemas['StockWarehouse'];
+  readonly item?: Schemas['StockItem'];
+  readonly lot?: Schemas['StockLot'];
+}
 
 /** Warehouse, item and lot columns for the dimensions the report keeps, in that order. */
 export function dimensionColumns<T extends StockLine>(

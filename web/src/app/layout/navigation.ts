@@ -106,6 +106,7 @@ export const NAVIGATION: readonly NavNode[] = [
     icon: 'warehouse',
     children: [
       { path: 'warehouses', label: translate('nav.warehouses'), icon: 'warehouse' },
+      { path: 'inventory/stock', label: translate('nav.stockOnHand'), icon: 'inventory_2' },
       {
         id: 'inventory-reports',
         label: translate('nav.inventoryReports'),
