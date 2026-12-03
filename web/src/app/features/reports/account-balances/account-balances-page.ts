@@ -14,30 +14,31 @@ import { currencyTotals } from '../currency-totals';
 import { OrganizationFilter } from '../organization-filter';
 import { todayIso } from '../period';
 import { BalanceItem, BalanceReport, ReportsApi } from '../reports.api';
+import { TranslatePipe, translate } from '../../../core/i18n/translate';
 
 export const BALANCE_COLUMNS: readonly Column<BalanceItem>[] = [
   {
     key: 'account',
-    header: 'Account',
+    header: translate('field.account'),
     value: (item) => item.accountNumber ?? '—',
     role: 'title',
     nowrap: true,
   },
-  { key: 'bank', header: 'Bank', value: (item) => item.bankName ?? '—' },
+  { key: 'bank', header: translate('field.bank'), value: (item) => item.bankName ?? '—' },
   {
     key: 'organization',
-    header: 'Organization',
+    header: translate('field.organization'),
     value: (item) => item.organizationName ?? '—',
     role: 'subtitle',
   },
   {
     key: 'last',
-    header: 'Last movement',
+    header: translate('reports.lastMovement'),
     value: (item) => formatDate(item.lastTransactionDate),
   },
   {
     key: 'balance',
-    header: 'Balance',
+    header: translate('reports.balance'),
     value: (item) => formatMoney(item.balance, item.currencyCode),
     align: 'end',
     role: 'trailing',
@@ -48,7 +49,15 @@ const EMPTY_REPORT: BalanceReport = { accounts: [] };
 
 @Component({
   selector: 'app-account-balances-page',
-  imports: [PageHeader, DataList, StatTile, OrganizationFilter, MatFormFieldModule, MatInputModule],
+  imports: [
+    PageHeader,
+    DataList,
+    StatTile,
+    OrganizationFilter,
+    MatFormFieldModule,
+    MatInputModule,
+    TranslatePipe,
+  ],
   templateUrl: './account-balances-page.html',
 })
 export class AccountBalancesPage {

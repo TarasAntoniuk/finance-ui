@@ -1,4 +1,3 @@
-import { TranslatePipe, translate } from '../../../core/i18n/translate';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -47,6 +46,7 @@ import {
   toAllocationRequest,
 } from './payment-allocation-form';
 import { PaymentAllocations } from './payment-allocations';
+import { TranslatePipe, translate } from '../../../core/i18n/translate';
 
 export interface BankDocumentFormData {
   readonly kind: BankDocumentKind;

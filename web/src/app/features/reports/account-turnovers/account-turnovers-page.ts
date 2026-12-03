@@ -18,6 +18,7 @@ import { OrganizationFilter } from '../organization-filter';
 import { PERIOD_TYPES, Period, PeriodType, periodContaining, shiftPeriod } from '../period';
 import { ReportsApi, TurnoverReport, TurnoverSummary } from '../reports.api';
 import { TurnoverFilters } from './turnover-filters';
+import { TranslatePipe, translate } from '../../../core/i18n/translate';
 
 export const DETAILS_ROUTE = '/reports/account-turnovers';
 
@@ -27,35 +28,45 @@ const money = (amount: number | undefined, row: TurnoverSummary) =>
 export const TURNOVER_COLUMNS: readonly Column<TurnoverSummary>[] = [
   {
     key: 'account',
-    header: 'Account',
+    header: translate('field.account'),
     value: (row) => row.accountNumber ?? '—',
     role: 'title',
     nowrap: true,
   },
   {
     key: 'organization',
-    header: 'Organization',
+    header: translate('field.organization'),
     value: (row) => row.organizationName ?? '—',
     role: 'subtitle',
   },
   {
     key: 'opening',
-    header: 'Opening',
+    header: translate('reports.opening'),
     value: (row) => money(row.openingBalance, row),
     align: 'end',
   },
-  { key: 'debit', header: 'Debit', value: (row) => money(row.debitTurnover, row), align: 'end' },
-  { key: 'credit', header: 'Credit', value: (row) => money(row.creditTurnover, row), align: 'end' },
+  {
+    key: 'debit',
+    header: translate('reports.debit'),
+    value: (row) => money(row.debitTurnover, row),
+    align: 'end',
+  },
+  {
+    key: 'credit',
+    header: translate('reports.credit'),
+    value: (row) => money(row.creditTurnover, row),
+    align: 'end',
+  },
   {
     key: 'closing',
-    header: 'Closing',
+    header: translate('reports.closing'),
     value: (row) => money(row.closingBalance, row),
     align: 'end',
     role: 'trailing',
   },
   {
     key: 'count',
-    header: 'Movements',
+    header: translate('reports.movements'),
     value: (row) => String(row.transactionCount ?? 0),
     align: 'end',
   },
@@ -82,6 +93,7 @@ interface TotalTile {
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    TranslatePipe,
   ],
   templateUrl: './account-turnovers-page.html',
   styles: `
@@ -138,7 +150,10 @@ export class AccountTurnoversPage {
       .map(([currency, total]) => ({
         currency,
         closing: formatMoney(total.totalClosingBalance),
-        caption: `In ${formatMoney(total.totalDebitTurnover)} · Out ${formatMoney(total.totalCreditTurnover)}`,
+        caption: translate('reports.inOut', {
+          in: formatMoney(total.totalDebitTurnover),
+          out: formatMoney(total.totalCreditTurnover),
+        }),
       })),
   );
 

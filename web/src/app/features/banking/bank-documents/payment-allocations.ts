@@ -1,4 +1,3 @@
-import { TranslatePipe, translate } from '../../../core/i18n/translate';
 import { Component, input } from '@angular/core';
 import { FormArray, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -15,6 +14,7 @@ import {
   allocationForm,
   suggestedAmount,
 } from './payment-allocation-form';
+import { TranslatePipe, translate } from '../../../core/i18n/translate';
 
 /**
  * Invoices a supplier payment settles. The parent owns the form array; this block offers the

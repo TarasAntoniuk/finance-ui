@@ -1,4 +1,3 @@
-import { translate } from '../../../core/i18n/translate';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, contentChild, inject, input, output } from '@angular/core';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -7,6 +6,7 @@ import { Viewport } from '../../../core/layout/viewport';
 import { StatusBadge } from '../status-badge/status-badge';
 import { Column } from './column';
 import { RowActions } from './row-actions';
+import { translate } from '../../../core/i18n/translate';
 
 const ACTIONS_COLUMN = 'actions';
 

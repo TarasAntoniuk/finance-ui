@@ -1,4 +1,3 @@
-import { TranslatePipe, translate } from '../../core/i18n/translate';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -44,6 +43,7 @@ import {
   InvoiceDetailsResult,
 } from './invoice-details-dialog';
 import { InvoicesApi } from './invoices.api';
+import { TranslatePipe, translate } from '../../core/i18n/translate';
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50];
 const EMPTY_PAGE: Page<InvoiceSummary> = {

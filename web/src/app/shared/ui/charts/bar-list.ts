@@ -1,7 +1,7 @@
-import { translate } from '../../../core/i18n/translate';
 import { Component, computed, input } from '@angular/core';
 import { formatCurrencyWhole } from '../../format/money';
 import { percentOf } from './nice-scale';
+import { translate } from '../../../core/i18n/translate';
 
 export interface BarListItem {
   readonly label: string;

@@ -1,5 +1,5 @@
-import { translate } from '../../core/i18n/translate';
 import { InvoiceKind } from './invoice';
+import { translate } from '../../core/i18n/translate';
 
 export const PURCHASE_INVOICES: InvoiceKind = {
   resource: '/api/purchase-invoices',

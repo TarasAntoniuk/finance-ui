@@ -1,4 +1,5 @@
 import { activeLocale } from '../../core/i18n/language';
+
 const FRACTION_DIGITS = 2;
 const EMPTY_VALUE = '—';
 

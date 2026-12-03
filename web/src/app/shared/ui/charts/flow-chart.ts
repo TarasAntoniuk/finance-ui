@@ -1,7 +1,7 @@
-import { TranslatePipe } from '../../../core/i18n/translate';
 import { Component, computed, input, signal } from '@angular/core';
 import { formatCompact, formatCurrencyWhole } from '../../format/money';
 import { niceMax, percentOf } from './nice-scale';
+import { TranslatePipe } from '../../../core/i18n/translate';
 
 export interface FlowPoint {
   readonly label: string;

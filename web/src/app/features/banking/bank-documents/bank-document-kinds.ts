@@ -1,5 +1,5 @@
-import { translate } from '../../../core/i18n/translate';
 import { BankDocumentKind } from './bank-document';
+import { translate } from '../../../core/i18n/translate';
 
 export const PAYMENTS: BankDocumentKind = {
   resource: '/api/v1/bank-payments',

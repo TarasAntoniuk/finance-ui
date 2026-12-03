@@ -11,6 +11,7 @@ import { TranslatePipe } from '../core/i18n/translate';
 import { Viewport } from '../core/layout/viewport';
 import { NavTree } from './nav-tree';
 import { NAVIGATION, visibleNavigation } from './navigation';
+import { ROLE_LABELS } from '../core/auth/current-user';
 
 @Component({
   selector: 'app-shell',
@@ -32,6 +33,7 @@ export class Shell {
   private readonly auth = inject(AuthService);
 
   protected readonly user = this.auth.currentUser;
+  protected readonly roleLabels = ROLE_LABELS;
   protected readonly navigation = computed(() =>
     visibleNavigation(NAVIGATION, this.auth.isAdmin()),
   );

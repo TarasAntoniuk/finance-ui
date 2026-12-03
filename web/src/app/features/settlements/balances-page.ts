@@ -24,6 +24,7 @@ import {
 } from './settlement';
 import { SettlementDocuments } from './settlement-documents';
 import { SettlementsApi } from './settlements.api';
+import { TranslatePipe, translate } from '../../core/i18n/translate';
 
 /** Inside one contract every document is under that contract, so its column is left out. */
 const DOCUMENT_COLUMNS = OPEN_ITEM_COLUMNS.filter((column) => column.key !== 'contract');
@@ -42,9 +43,10 @@ const DOCUMENT_COLUMNS = OPEN_ITEM_COLUMNS.filter((column) => column.key !== 'co
     PageHeader,
     StatTile,
     StatusBadge,
+    TranslatePipe,
   ],
   template: `
-    <app-page-header title="Settlement balances" />
+    <app-page-header [title]="'settlements.balancesTitle' | translate" />
 
     @if (isAdmin()) {
       <div class="toolbar-row">
@@ -53,7 +55,7 @@ const DOCUMENT_COLUMNS = OPEN_ITEM_COLUMNS.filter((column) => column.key !== 'co
     }
 
     @if (tiles().length > 0) {
-      <section class="tile-grid" aria-label="Totals by currency">
+      <section class="tile-grid" [attr.aria-label]="'reports.totalsByCurrency' | translate">
         @for (tile of tiles(); track tile.label) {
           <app-stat-tile [label]="tile.label" [value]="tile.value" [caption]="tile.caption" />
         }
@@ -63,7 +65,7 @@ const DOCUMENT_COLUMNS = OPEN_ITEM_COLUMNS.filter((column) => column.key !== 'co
     @if (loading()) {
       <mat-progress-bar mode="indeterminate" />
     } @else if (balances().length === 0) {
-      <p class="balances__empty">Nothing owed either way.</p>
+      <p class="balances__empty">{{ 'settlements.nothingOwed' | translate }}</p>
     }
 
     <mat-accordion multi>
@@ -90,7 +92,7 @@ const DOCUMENT_COLUMNS = OPEN_ITEM_COLUMNS.filter((column) => column.key !== 'co
               <app-data-list
                 [items]="contract.documents"
                 [columns]="columns"
-                emptyMessage="No open documents under this contract."
+                [emptyMessage]="'settlements.noOpenDocuments' | translate"
                 (rowSelected)="openDocument($event)"
               />
             </section>
@@ -160,7 +162,7 @@ export class BalancesPage {
     totalsByCurrency(this.balances()).map((total) => ({
       label: total.currency,
       value: formatMoney(Math.abs(total.balance)),
-      caption: `Net: ${balanceDirection(total.balance)}`,
+      caption: translate('settlements.net', { direction: balanceDirection(total.balance) }),
     })),
   );
 
@@ -170,9 +172,8 @@ export class BalancesPage {
 
   protected contractTitle(contract: ContractBalance): string {
     const type = contract.contractType ? CONTRACT_TYPE_LABELS[contract.contractType] : '';
-    return [`Contract ${contract.contractNumber ?? `#${contract.contractId}`}`, type]
-      .filter(Boolean)
-      .join(' · ');
+    const number = contract.contractNumber ?? `#${contract.contractId}`;
+    return [translate('settlements.contract', { number }), type].filter(Boolean).join(' · ');
   }
 
   /** The net amount and which way it goes, and what of it is overdue when anything is. */
@@ -180,10 +181,15 @@ export class BalancesPage {
     if (balance.balance === 0) {
       return balanceDirection(0);
     }
-    const net = `${formatMoney(Math.abs(balance.balance), currencyCode)} ${balanceDirection(balance.balance)}`;
+    const net = translate('settlements.amountDirection', {
+      amount: formatMoney(Math.abs(balance.balance), currencyCode),
+      direction: balanceDirection(balance.balance),
+    });
     return balance.overdue === 0
       ? net
-      : `${net} · ${formatMoney(Math.abs(balance.overdue), currencyCode)} overdue`;
+      : `${net} · ${translate('settlements.overdueAmount', {
+          amount: formatMoney(Math.abs(balance.overdue), currencyCode),
+        })}`;
   }
 
   protected openDocument(item: OpenItem): Promise<void> {

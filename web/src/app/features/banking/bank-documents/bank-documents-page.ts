@@ -1,4 +1,3 @@
-import { TranslatePipe, translate } from '../../../core/i18n/translate';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -31,6 +30,7 @@ import { BANK_DOCUMENT_KIND, BankDocument, BankDocumentKind, typeLabel } from '.
 import { BankDocumentDetailsData, BankDocumentDetailsDialog } from './bank-document-details-dialog';
 import { BankDocumentFormData, BankDocumentFormDialog } from './bank-document-form-dialog';
 import { BankDocumentsApi } from './bank-documents.api';
+import { TranslatePipe, translate } from '../../../core/i18n/translate';
 
 const EMPTY_PAGE: Page<BankDocument> = {
   content: [],

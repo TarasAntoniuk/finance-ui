@@ -7,7 +7,7 @@ import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { Observable, catchError, finalize, of, switchMap } from 'rxjs';
 import { DEFAULT_PAGE_SIZE, Page } from '../../../core/api/models';
 import { AuthService } from '../../../core/auth/auth.service';
-import { USER_ROLES, UserRole } from '../../../core/auth/current-user';
+import { USER_ROLES, ROLE_LABELS, UserRole } from '../../../core/auth/current-user';
 import { ActionRunner } from '../../../core/errors/action-runner';
 import { Viewport } from '../../../core/layout/viewport';
 import { Confirmation } from '../../../shared/ui/confirm-dialog/confirmation';
@@ -16,11 +16,12 @@ import { DataList } from '../../../shared/ui/data-list/data-list';
 import { RowActions } from '../../../shared/ui/data-list/row-actions';
 import { PageHeader } from '../../../shared/ui/page-header/page-header';
 import { UserSummary, UsersApi } from './users.api';
+import { TranslatePipe, translate } from '../../../core/i18n/translate';
 
-export const ROLE_LABELS: Readonly<Record<UserRole, string>> = {
-  ADMIN: 'Administrator',
-  USER: 'User',
-  GUEST: 'Guest (read only)',
+const MAKE_ROLE_LABELS: Readonly<Record<UserRole, string>> = {
+  ADMIN: translate('admin.users.makeRole.ADMIN'),
+  USER: translate('admin.users.makeRole.USER'),
+  GUEST: translate('admin.users.makeRole.GUEST'),
 };
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50];
@@ -33,14 +34,22 @@ export function userColumns(selfId: string | undefined): readonly Column<UserSum
   return [
     {
       key: 'email',
-      header: 'Email',
-      value: (user) => (String(user.id) === selfId ? `${user.email} (you)` : user.email),
+      header: translate('fields.email'),
+      value: (user) =>
+        String(user.id) === selfId
+          ? translate('admin.users.you', { email: user.email })
+          : user.email,
       role: 'title',
     },
-    { key: 'role', header: 'Role', value: (user) => ROLE_LABELS[user.role], role: 'subtitle' },
+    {
+      key: 'role',
+      header: translate('admin.users.role'),
+      value: (user) => ROLE_LABELS[user.role],
+      role: 'subtitle',
+    },
     {
       key: 'status',
-      header: 'Status',
+      header: translate('field.status'),
       value: (user) => (user.isActive === false ? 'INACTIVE' : 'ACTIVE'),
       role: 'status',
     },
@@ -64,6 +73,7 @@ interface ListQuery {
     MatIconModule,
     MatMenuModule,
     MatPaginatorModule,
+    TranslatePipe,
   ],
   templateUrl: './users-page.html',
   styles: `
@@ -81,7 +91,7 @@ export class UsersPage {
   protected readonly isHandset = inject(Viewport).isHandset;
   protected readonly columns = userColumns(this.selfId);
   protected readonly roles = USER_ROLES;
-  protected readonly roleLabels = ROLE_LABELS;
+  protected readonly makeRoleLabels = MAKE_ROLE_LABELS;
   protected readonly pageSizeOptions = PAGE_SIZE_OPTIONS;
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = signal(DEFAULT_PAGE_SIZE);
@@ -109,15 +119,15 @@ export class UsersPage {
 
   protected async changeRole(user: UserSummary, role: UserRole): Promise<void> {
     const confirmed = await this.confirmation.ask({
-      title: `Make ${user.email} ${ROLE_LABELS[role].toLowerCase()}?`,
+      title: translate(`admin.users.confirmRole.${role}`, { email: user.email }),
       message:
         role === 'ADMIN'
-          ? 'Administrators can change master data, delete records and manage every user.'
-          : 'The new role applies the next time their session is renewed.',
-      confirmLabel: 'Change role',
+          ? translate('admin.users.adminWarning')
+          : translate('admin.users.roleAppliesLater'),
+      confirmLabel: translate('admin.users.changeRole'),
     });
     if (confirmed) {
-      await this.run(this.api.changeRole(user.id, role), 'Role changed');
+      await this.run(this.api.changeRole(user.id, role), translate('admin.users.roleChanged'));
     }
   }
 
@@ -125,9 +135,9 @@ export class UsersPage {
     const activate = user.isActive === false;
     if (!activate) {
       const confirmed = await this.confirmation.ask({
-        title: `Deactivate ${user.email}?`,
-        message: 'They are signed out and can no longer sign in until reactivated.',
-        confirmLabel: 'Deactivate',
+        title: translate('admin.users.deactivateTitle', { email: user.email }),
+        message: translate('admin.users.deactivateMessage'),
+        confirmLabel: translate('action.deactivate'),
         destructive: true,
       });
       if (!confirmed) {
@@ -136,7 +146,7 @@ export class UsersPage {
     }
     await this.run(
       this.api.changeStatus(user.id, activate),
-      activate ? 'User activated' : 'User deactivated',
+      translate(activate ? 'admin.users.activated' : 'admin.users.deactivated'),
     );
   }
 

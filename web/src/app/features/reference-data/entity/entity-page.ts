@@ -24,7 +24,6 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { ActionRunner } from '../../../core/errors/action-runner';
 import { Notifier } from '../../../core/errors/notifier';
 import { Viewport } from '../../../core/layout/viewport';
-import { capitalize } from '../../../shared/format/text';
 import { Confirmation } from '../../../shared/ui/confirm-dialog/confirmation';
 import { DataList } from '../../../shared/ui/data-list/data-list';
 import { slicePage } from '../../../shared/ui/data-list/local-page';
@@ -34,6 +33,7 @@ import { PageHeader } from '../../../shared/ui/page-header/page-header';
 import { Entity, ENTITY_CONFIG, Permission } from './entity-config';
 import { EntityFormData, EntityFormDialog } from './entity-form-dialog';
 import { EntityApi } from './entity.api';
+import { TranslatePipe, translate } from '../../../core/i18n/translate';
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50];
 const SEARCH_DEBOUNCE_MS = 300;
@@ -65,6 +65,7 @@ interface ListQuery {
     MatMenuModule,
     MatPaginatorModule,
     MatSlideToggleModule,
+    TranslatePipe,
   ],
   templateUrl: './entity-page.html',
   styles: `
@@ -93,10 +94,9 @@ export class EntityPage {
   protected readonly canDelete = this.auth.isAdmin;
   protected readonly hasActions = computed(() => this.canEdit() || this.canDelete());
   protected readonly createLabel = computed(() =>
-    this.canCreate() ? `New ${this.config.noun}` : '',
+    this.canCreate() ? translate(`${this.config.texts}.create`) : '',
   );
   protected readonly pageSizeOptions = PAGE_SIZE_OPTIONS;
-  private readonly nounTitle = capitalize(this.config.noun);
 
   protected readonly date = signal('');
   protected readonly searchText = signal('');
@@ -165,19 +165,22 @@ export class EntityPage {
     const activate = this.isActive(entity) === false;
     await this.run(
       this.api.setActive(this.config, entity.id, activate),
-      `${this.nounTitle} ${activate ? 'activated' : 'deactivated'}`,
+      translate(`${this.config.texts}.${activate ? 'activated' : 'deactivated'}`),
     );
   }
 
   protected async remove(entity: Entity): Promise<void> {
     const confirmed = await this.confirmation.ask({
-      title: `Delete ${this.config.noun}?`,
-      message: `The ${this.config.noun} is removed permanently. Records still in use cannot be deleted.`,
-      confirmLabel: 'Delete',
+      title: translate(`${this.config.texts}.deleteTitle`),
+      message: translate(`${this.config.texts}.deleteMessage`),
+      confirmLabel: translate('action.delete'),
       destructive: true,
     });
     if (confirmed) {
-      await this.run(this.api.delete(this.config, entity.id), `${this.nounTitle} deleted`);
+      await this.run(
+        this.api.delete(this.config, entity.id),
+        translate(`${this.config.texts}.deleted`),
+      );
     }
   }
 
@@ -191,7 +194,7 @@ export class EntityPage {
       ...formDialogSize(this.isHandset()),
     });
     if (await firstValueFrom(reference.afterClosed())) {
-      this.notifier.success(`${this.nounTitle} ${data.entity ? 'saved' : 'created'}`);
+      this.notifier.success(translate(`${this.config.texts}.${data.entity ? 'saved' : 'created'}`));
       this.reload();
     }
   }

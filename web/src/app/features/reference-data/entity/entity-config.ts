@@ -2,6 +2,7 @@ import { InjectionToken } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Column } from '../../../shared/ui/data-list/column';
 import { ReferenceDataApi } from '../reference-data.api';
+import { Translations } from '../../../core/i18n/translations/en';
 
 /** Any reference-data record: every one has a numeric id. */
 export interface Entity {
@@ -58,9 +59,13 @@ export interface ListFilterValues {
   readonly activeOnly: boolean;
 }
 
+/** Every key under `referenceData` that holds an entity's texts. */
+export type EntityTexts = `referenceData.${Exclude<keyof Translations['referenceData'], 'common'>}`;
+
 export interface EntityConfig<T extends { readonly id: number } = { readonly id: number }> {
   readonly title: string;
-  readonly noun: string;
+  /** Prefix of this entity's own texts: `${texts}.created`. */
+  readonly texts: EntityTexts;
   readonly resource: string;
   /** True when the list endpoint returns a page; false when it returns every row at once. */
   readonly paged: boolean;

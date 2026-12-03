@@ -35,7 +35,7 @@
         <mat-menu #accountMenu="matMenu" xPosition="before">
           <div class="shell__account">
             <div class="shell__account-email">{{ currentUser.email }}</div>
-            <div class="shell__account-role">{{ currentUser.role }}</div>
+            <div class="shell__account-role">{{ roleLabels[currentUser.role] }}</div>
           </div>
           <button mat-menu-item (click)="logout()">
             <mat-icon>logout</mat-icon>

@@ -1,5 +1,5 @@
-import { translate } from '../../../core/i18n/translate';
 import { DocumentStatus } from '../../../core/api/models';
+import { translate } from '../../../core/i18n/translate';
 
 export const ALL_STATUSES = 'ALL';
 

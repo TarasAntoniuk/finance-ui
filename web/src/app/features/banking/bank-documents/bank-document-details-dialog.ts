@@ -1,4 +1,3 @@
-import { TranslatePipe, translate } from '../../../core/i18n/translate';
 import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
@@ -7,6 +6,7 @@ import { formatMoney } from '../../../shared/format/money';
 import { DetailRow, DetailsList, optionalRow } from '../../../shared/ui/details-list/details-list';
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 import { BankDocument, BankDocumentKind, typeLabel } from './bank-document';
+import { TranslatePipe, translate } from '../../../core/i18n/translate';
 
 export interface BankDocumentDetailsData {
   readonly kind: BankDocumentKind;

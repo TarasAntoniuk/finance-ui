@@ -7,6 +7,7 @@ import {
 } from '../../../shared/format/item-codes';
 import { activeStatus, defineEntity } from '../entity/entity-config';
 import { enumOptions } from '../entity/lookup-options';
+import { translate } from '../../../core/i18n/translate';
 
 const MAX_VAT_RATE = 100;
 const UNIT_CODE_PATTERN = /^[A-Z0-9]{2,3}$/;
@@ -16,53 +17,75 @@ const vatCategoryOptions = Object.fromEntries(
 );
 
 export const ITEMS = defineEntity<Item>({
-  title: 'Items',
-  noun: 'item',
+  title: translate('referenceData.items.title'),
+  texts: 'referenceData.items',
   resource: '/api/items',
   paged: true,
   createBy: 'WRITER',
   editBy: 'WRITER',
   isActive: (item) => item.isActive !== false,
-  listFilters: { searchLabel: 'Search code or name', activeOnly: true },
+  listFilters: { searchLabel: translate('referenceData.items.search'), activeOnly: true },
   columns: [
-    { key: 'name', header: 'Name', value: (item) => item.name ?? '—', role: 'title' },
-    { key: 'code', header: 'Code', value: (item) => item.code ?? '—', role: 'subtitle' },
+    {
+      key: 'name',
+      header: translate('field.name'),
+      value: (item) => item.name ?? '—',
+      role: 'title',
+    },
+    {
+      key: 'code',
+      header: translate('fields.code'),
+      value: (item) => item.code ?? '—',
+      role: 'subtitle',
+    },
     {
       key: 'type',
-      header: 'Type',
+      header: translate('field.type'),
       value: (item) => (item.type ? ITEM_TYPE_LABELS[item.type] : '—'),
     },
-    { key: 'unit', header: 'Unit', value: (item) => formatUnit(item.unitCode), role: 'trailing' },
+    {
+      key: 'unit',
+      header: translate('fields.unit'),
+      value: (item) => formatUnit(item.unitCode),
+      role: 'trailing',
+    },
     {
       key: 'vat',
-      header: 'VAT',
+      header: translate('fields.vat'),
       value: (item) => formatVat(item.vatCategory, item.vatRate),
       nowrap: true,
     },
-    { key: 'status', header: 'Status', value: activeStatus, role: 'status' },
+    { key: 'status', header: translate('field.status'), value: activeStatus, role: 'status' },
   ],
   fields: [
-    { key: 'code', label: 'Code', type: 'text', required: true, maxLength: 50 },
+    { key: 'code', label: translate('fields.code'), type: 'text', required: true, maxLength: 50 },
     {
       key: 'type',
-      label: 'Type',
+      label: translate('field.type'),
       type: 'select',
       required: true,
       defaultValue: 'SERVICE',
       options: enumOptions(ITEM_TYPE_LABELS),
     },
-    { key: 'name', label: 'Name', type: 'text', required: true, maxLength: 255, wide: true },
+    {
+      key: 'name',
+      label: translate('field.name'),
+      type: 'text',
+      required: true,
+      maxLength: 255,
+      wide: true,
+    },
     {
       key: 'unitCode',
-      label: 'Unit code',
+      label: translate('referenceData.items.unitCode'),
       type: 'text',
       required: true,
       pattern: UNIT_CODE_PATTERN,
-      hint: 'UN/ECE Rec 20 code in capitals, e.g. HUR, DAY, C62',
+      hint: translate('referenceData.items.unitHint'),
     },
     {
       key: 'vatCategory',
-      label: 'VAT category',
+      label: translate('referenceData.items.vatCategory'),
       type: 'select',
       required: true,
       defaultValue: 'S',
@@ -70,14 +93,19 @@ export const ITEMS = defineEntity<Item>({
     },
     {
       key: 'vatRate',
-      label: 'VAT rate, %',
+      label: translate('referenceData.items.vatRate'),
       type: 'number',
       required: true,
       min: 0,
       max: MAX_VAT_RATE,
-      hint: 'Positive for S, 0 for every other category',
+      hint: translate('referenceData.items.vatRateHint'),
     },
-    { key: 'description', label: 'Description', type: 'textarea', maxLength: 1000 },
+    {
+      key: 'description',
+      label: translate('field.description'),
+      type: 'textarea',
+      maxLength: 1000,
+    },
   ],
   toFormValue: (item) => ({
     code: item.code,

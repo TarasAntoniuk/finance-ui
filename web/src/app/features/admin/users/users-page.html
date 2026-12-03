@@ -1,16 +1,16 @@
-<app-page-header title="Users" />
+<app-page-header [title]="'nav.users' | translate" />
 
 <app-data-list
   [items]="page().content"
   [columns]="columns"
   [loading]="loading()"
-  emptyMessage="No users yet."
+  [emptyMessage]="'admin.users.empty' | translate"
 >
   <ng-template appRowActions let-user>
     @if (!isSelf(user)) {
       <button
         mat-icon-button
-        aria-label="Row actions"
+        [attr.aria-label]="'action.rowActions' | translate"
         [matMenuTriggerFor]="menu"
         (click)="$event.stopPropagation()"
       >
@@ -21,13 +21,15 @@
           @if (role !== user.role) {
             <button mat-menu-item (click)="changeRole(user, role)">
               <mat-icon>badge</mat-icon>
-              <span>Make {{ roleLabels[role].toLowerCase() }}</span>
+              <span>{{ makeRoleLabels[role] }}</span>
             </button>
           }
         }
         <button mat-menu-item (click)="toggleActive(user)">
           <mat-icon>{{ user.isActive === false ? 'check_circle' : 'block' }}</mat-icon>
-          <span>{{ user.isActive === false ? 'Activate' : 'Deactivate' }}</span>
+          <span>{{
+            (user.isActive === false ? 'action.activate' : 'action.deactivate') | translate
+          }}</span>
         </button>
       </mat-menu>
     }

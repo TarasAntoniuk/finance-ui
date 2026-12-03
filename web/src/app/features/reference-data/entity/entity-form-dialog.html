@@ -14,7 +14,9 @@
             <mat-label>{{ field.label }}</mat-label>
             <mat-select [formControlName]="field.key">
               @if (!field.required) {
-                <mat-option [value]="null">Not set</mat-option>
+                <mat-option [value]="null">{{
+                  'referenceData.common.notSet' | translate
+                }}</mat-option>
               }
               @for (option of options[field.key](); track option.value) {
                 <mat-option [value]="option.value">{{ option.label }}</mat-option>
@@ -56,12 +58,12 @@
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
-  <button mat-button mat-dialog-close type="button">Cancel</button>
+  <button mat-button mat-dialog-close type="button">{{ 'common.cancel' | translate }}</button>
   <button mat-flat-button type="submit" form="entity-form" [disabled]="saving()">
     @if (saving()) {
       <mat-spinner diameter="20" />
     } @else {
-      {{ isEdit ? 'Save' : 'Create' }}
+      {{ (isEdit ? 'action.save' : 'action.create') | translate }}
     }
   </button>
 </mat-dialog-actions>

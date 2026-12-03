@@ -1,4 +1,3 @@
-import { TranslatePipe, translate } from '../../core/i18n/translate';
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -27,6 +26,7 @@ import {
   invoiceTitle,
 } from './invoice';
 import { InvoicesApi } from './invoices.api';
+import { TranslatePipe, translate } from '../../core/i18n/translate';
 
 export interface InvoiceDetailsData {
   readonly kind: InvoiceKind;

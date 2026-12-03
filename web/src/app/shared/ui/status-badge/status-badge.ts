@@ -1,5 +1,5 @@
-import { translate } from '../../../core/i18n/translate';
 import { Component, computed, input } from '@angular/core';
+import { translate } from '../../../core/i18n/translate';
 
 const LABELS: Readonly<Record<string, string>> = {
   DRAFT: translate('status.DRAFT'),

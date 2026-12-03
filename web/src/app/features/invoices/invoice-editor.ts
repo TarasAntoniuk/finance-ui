@@ -1,4 +1,3 @@
-import { TranslatePipe, translate } from '../../core/i18n/translate';
 import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -39,6 +38,7 @@ import {
   invoiceTitle,
 } from './invoice';
 import { InvoicesApi } from './invoices.api';
+import { TranslatePipe, translate } from '../../core/i18n/translate';
 
 const SECONDS_SUFFIX = ':00';
 const DATE_TIME_INPUT_LENGTH = 16;

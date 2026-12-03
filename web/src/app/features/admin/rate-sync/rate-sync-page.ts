@@ -7,6 +7,7 @@ import { Notifier } from '../../../core/errors/notifier';
 import { Confirmation } from '../../../shared/ui/confirm-dialog/confirmation';
 import { PageHeader } from '../../../shared/ui/page-header/page-header';
 import { RateSyncApi, SyncScope } from './rate-sync.api';
+import { TranslatePipe, translate, translatePlural } from '../../../core/i18n/translate';
 
 interface SyncOption {
   readonly scope: SyncScope;
@@ -18,25 +19,23 @@ interface SyncOption {
 export const SYNC_OPTIONS: readonly SyncOption[] = [
   {
     scope: 'daily',
-    title: "Today's rates",
-    description:
-      'Fetches the latest reference rates from the European Central Bank. Runs automatically every day at 16:05 CET.',
-    action: 'Sync today',
+    title: translate('admin.rateSync.dailyTitle'),
+    description: translate('admin.rateSync.dailyDescription'),
+    action: translate('admin.rateSync.dailyAction'),
   },
   {
     scope: 'history',
-    title: 'Full history',
-    description:
-      'Re-reads every rate the ECB has published since 1999. Takes a while; existing rates are kept.',
-    action: 'Sync history',
+    title: translate('admin.rateSync.historyTitle'),
+    description: translate('admin.rateSync.historyDescription'),
+    action: translate('admin.rateSync.historyAction'),
   },
 ];
 
 @Component({
   selector: 'app-rate-sync-page',
-  imports: [PageHeader, MatButtonModule, MatProgressSpinnerModule],
+  imports: [PageHeader, MatButtonModule, MatProgressSpinnerModule, TranslatePipe],
   template: `
-    <app-page-header title="Exchange rate sync" />
+    <app-page-header [title]="'admin.rateSync.title' | translate" />
     <div class="options">
       @for (option of options; track option.scope) {
         <section class="option">
@@ -89,9 +88,9 @@ export class RateSyncPage {
   protected async sync(option: SyncOption): Promise<void> {
     if (option.scope === 'history') {
       const confirmed = await this.confirmation.ask({
-        title: 'Sync the full history?',
+        title: translate('admin.rateSync.confirmHistory'),
         message: option.description,
-        confirmLabel: 'Start',
+        confirmLabel: translate('admin.rateSync.start'),
       });
       if (!confirmed) {
         return;
@@ -100,7 +99,7 @@ export class RateSyncPage {
     this.running.set(option.scope);
     try {
       const result = await firstValueFrom(this.api.sync(option.scope));
-      this.notifier.success(`ECB sync finished: ${result.saved} new rates saved`);
+      this.notifier.success(translatePlural('admin.rateSync.finished', result.saved));
     } catch (error) {
       this.actions.report(error);
     } finally {

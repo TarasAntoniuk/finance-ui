@@ -1,5 +1,5 @@
-import { translate } from '../../core/i18n/translate';
 import { ItemType, VatCategory } from '../../core/api/models';
+import { translate } from '../../core/i18n/translate';
 
 /** Common UN/ECE Recommendation 20 unit codes; any other valid code is shown as is. */
 export const UNIT_LABELS: Readonly<Record<string, string>> = {

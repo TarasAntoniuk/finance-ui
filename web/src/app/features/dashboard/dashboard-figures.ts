@@ -1,6 +1,6 @@
+import { BankDocument } from '../banking/bank-documents/bank-document';
 import { translate } from '../../core/i18n/translate';
 import { activeLocale } from '../../core/i18n/language';
-import { BankDocument } from '../banking/bank-documents/bank-document';
 
 export interface MonthFlow {
   readonly key: string;

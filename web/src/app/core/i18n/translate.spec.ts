@@ -1,4 +1,4 @@
-import { TranslationKey, translate, translateTo } from './translate';
+import { TranslationKey, translate, translatePluralTo, translateTo } from './translate';
 import { en } from './translations/en';
 import { uk } from './translations/uk';
 
@@ -33,6 +33,24 @@ describe('translate', () => {
     expect(keysOf(uk)).toEqual(keysOf(en));
     expect(keysOf(uk).filter((key) => !translateTo('uk', key as TranslationKey).trim())).toEqual(
       [],
+    );
+  });
+
+  it('picks the Ukrainian plural form for the count', () => {
+    const waiting = (count: number) => translatePluralTo('uk', 'dashboard.draftsWaiting', count);
+
+    expect(waiting(1)).toBe('1 документ чекає на проведення');
+    expect(waiting(3)).toBe('3 документи чекають на проведення');
+    expect(waiting(5)).toBe('5 документів чекають на проведення');
+    expect(waiting(21)).toBe('21 документ чекає на проведення');
+  });
+
+  it('uses one and other forms in English', () => {
+    expect(translatePluralTo('en', 'dashboard.draftsWaiting', 1)).toBe(
+      '1 document is waiting to be posted',
+    );
+    expect(translatePluralTo('en', 'dashboard.lastMonths', 6, { currency: 'EUR' })).toBe(
+      'Last 6 months, EUR',
     );
   });
 });

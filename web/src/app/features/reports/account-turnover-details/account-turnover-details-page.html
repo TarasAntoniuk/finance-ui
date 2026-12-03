@@ -1,9 +1,13 @@
 <header class="details-header">
-  <a mat-icon-button [routerLink]="backRoute" aria-label="Back to turnovers">
+  <a
+    mat-icon-button
+    [routerLink]="backRoute"
+    [attr.aria-label]="'reports.backToTurnovers' | translate"
+  >
     <mat-icon>arrow_back</mat-icon>
   </a>
   <div>
-    <h1>{{ details()?.accountNumber ?? 'Account' }}</h1>
+    <h1>{{ details()?.accountNumber ?? ('reports.account' | translate) }}</h1>
     <p>
       @if (details()?.accountName) {
         {{ details()?.accountName }} ·
@@ -14,7 +18,7 @@
 </header>
 
 @if (tiles().length > 0) {
-  <section class="tile-grid" aria-label="Period summary">
+  <section class="tile-grid" [attr.aria-label]="'reports.periodSummary' | translate">
     @for (tile of tiles(); track tile.label) {
       <app-stat-tile [label]="tile.label" [value]="tile.value" />
     }
@@ -25,5 +29,5 @@
   [items]="movements()"
   [columns]="columns"
   [loading]="loading()"
-  emptyMessage="No movements in this period."
+  [emptyMessage]="'reports.noMovements' | translate"
 />

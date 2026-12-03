@@ -12,45 +12,55 @@ import { DataList } from '../../shared/ui/data-list/data-list';
 import { OpenItem, SETTLEMENT_SIDE, documentLabel, openItemState } from './settlement';
 import { SettlementDocuments } from './settlement-documents';
 import { SettlementsApi } from './settlements.api';
+import { TranslatePipe, translate } from '../../core/i18n/translate';
 
 export const OPEN_ITEM_COLUMNS: readonly Column<OpenItem>[] = [
-  { key: 'document', header: 'Document', value: documentLabel, role: 'title' },
+  {
+    key: 'document',
+    header: translate('settlements.document'),
+    value: documentLabel,
+    role: 'title',
+  },
   {
     key: 'date',
-    header: 'Document date',
+    header: translate('settlements.documentDate'),
     value: (item) => formatDate(item.documentDate),
     role: 'subtitle',
   },
-  { key: 'due', header: 'Due date', value: (item) => formatDate(item.dueDate) },
-  { key: 'contract', header: 'Contract', value: (item) => item.contractNumber ?? '—' },
+  { key: 'due', header: translate('invoices.dueDate'), value: (item) => formatDate(item.dueDate) },
+  {
+    key: 'contract',
+    header: translate('field.contract'),
+    value: (item) => item.contractNumber ?? '—',
+  },
   {
     key: 'amount',
-    header: 'Open amount',
+    header: translate('settlements.openAmount'),
     value: (item) => formatMoney(Math.abs(item.openAmount), item.currencyCode),
     align: 'end',
     nowrap: true,
     role: 'trailing',
   },
-  { key: 'state', header: 'State', value: openItemState, role: 'status' },
+  { key: 'state', header: translate('settlements.state'), value: openItemState, role: 'status' },
 ];
 
 /** Unpaid invoices and unused advances of one counterparty on the route's side, oldest first. */
 @Component({
   selector: 'app-open-items-page',
-  imports: [DataList, MatButtonModule, MatIconModule, RouterLink],
+  imports: [DataList, MatButtonModule, MatIconModule, RouterLink, TranslatePipe],
   template: `
     <header class="details-header">
       <a
         mat-icon-button
         [routerLink]="backRoute"
         [queryParams]="backQuery()"
-        [attr.aria-label]="'Back to ' + side.title"
+        [attr.aria-label]="'action.back' | translate: { page: side.title }"
       >
         <mat-icon>arrow_back</mat-icon>
       </a>
       <div>
-        <h1>{{ name() || 'Counterparty' }}</h1>
-        <p>Open invoices and prepayments</p>
+        <h1>{{ name() || ('settlements.counterpartyFallback' | translate) }}</h1>
+        <p>{{ 'settlements.openItemsSubtitle' | translate }}</p>
       </div>
     </header>
 
@@ -58,7 +68,7 @@ export const OPEN_ITEM_COLUMNS: readonly Column<OpenItem>[] = [
       [items]="items()"
       [columns]="columns"
       [loading]="loading()"
-      emptyMessage="Nothing open with this counterparty."
+      [emptyMessage]="'settlements.nothingOpen' | translate"
       (rowSelected)="openDocument($event)"
     />
   `,

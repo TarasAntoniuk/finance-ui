@@ -1,4 +1,3 @@
-import { TranslatePipe, translate } from '../../../core/i18n/translate';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -16,6 +15,7 @@ import { ActionRunner } from '../../../core/errors/action-runner';
 import { optionalText, requiredValue } from '../../../shared/forms/form-values';
 import { ReferenceDataApi } from '../../reference-data/reference-data.api';
 import { BankAccountRequest, BankAccountsApi } from './bank-accounts.api';
+import { TranslatePipe, translate } from '../../../core/i18n/translate';
 
 export interface BankAccountFormData {
   readonly account?: BankAccount;

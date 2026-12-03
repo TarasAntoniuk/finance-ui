@@ -1,5 +1,3 @@
-import { TranslatePipe, translate, translatePlural } from '../../core/i18n/translate';
-import { activeLocale } from '../../core/i18n/language';
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -14,6 +12,8 @@ import { PAYMENTS } from '../banking/bank-documents/bank-document-kinds';
 import { typeLabel } from '../banking/bank-documents/bank-document';
 import { DashboardData, DashboardSource, TREND_MONTHS } from './dashboard-data';
 import { inMonth, lastMonths, monthlyFlows, percentChange, rankBy } from './dashboard-figures';
+import { TranslatePipe, translate, translatePlural } from '../../core/i18n/translate';
+import { activeLocale } from '../../core/i18n/language';
 
 interface Headline {
   readonly label: string;

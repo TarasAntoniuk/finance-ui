@@ -1,5 +1,6 @@
 import { FormControl, FormGroup, ValidatorFn, Validators } from '@angular/forms';
 import { FieldDef, FieldValue } from './entity-config';
+import { translate, translatePlural } from '../../../core/i18n/translate';
 
 type FormValue = Readonly<Record<string, FieldValue | undefined>>;
 
@@ -68,29 +69,29 @@ function validatorsFor(field: FieldDef): ValidatorFn[] {
 export function fieldError(field: FieldDef): string {
   const rules: string[] = [];
   if (field.required) {
-    rules.push('Required');
+    rules.push(translate('referenceData.common.rules.required'));
   }
   if (field.minLength !== undefined && field.minLength === field.maxLength) {
-    rules.push(`exactly ${field.minLength} characters`);
+    rules.push(translatePlural('referenceData.common.rules.exactly', field.minLength));
   } else {
     if (field.minLength !== undefined) {
-      rules.push(`at least ${field.minLength} characters`);
+      rules.push(translatePlural('referenceData.common.rules.atLeast', field.minLength));
     }
     if (field.maxLength !== undefined) {
-      rules.push(`at most ${field.maxLength} characters`);
+      rules.push(translatePlural('referenceData.common.rules.atMost', field.maxLength));
     }
   }
   if (field.min !== undefined) {
-    rules.push(`minimum ${field.min}`);
+    rules.push(translate('referenceData.common.rules.minimum', { value: field.min }));
   }
   if (field.max !== undefined) {
-    rules.push(`maximum ${field.max}`);
+    rules.push(translate('referenceData.common.rules.maximum', { value: field.max }));
   }
   if (field.type === 'email') {
-    rules.push('a valid email');
+    rules.push(translate('referenceData.common.rules.email'));
   }
   if (field.hint) {
     rules.push(field.hint);
   }
-  return rules.join(', ') || 'Invalid value';
+  return rules.join(', ') || translate('referenceData.common.rules.invalid');
 }

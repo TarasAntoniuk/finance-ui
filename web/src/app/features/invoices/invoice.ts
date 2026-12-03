@@ -1,6 +1,6 @@
-import { translate } from '../../core/i18n/translate';
 import { InjectionToken } from '@angular/core';
 import { ContractType, DocumentStatus, Schemas, VatCategory } from '../../core/api/models';
+import { translate } from '../../core/i18n/translate';
 
 type PurchaseResponse = Schemas['PurchaseInvoiceResponse'];
 type PurchaseSummary = Schemas['PurchaseInvoiceSummary'];
