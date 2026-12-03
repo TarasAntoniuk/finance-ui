@@ -1,21 +1,15 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { MatButtonModule } from '@angular/material/button';
-import { MatChipsModule } from '@angular/material/chips';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
 import { Router } from '@angular/router';
 import { catchError, combineLatest, finalize, of, switchMap } from 'rxjs';
 import { ActionRunner } from '../../../core/errors/action-runner';
-import { formatDate } from '../../../shared/format/date-time';
 import { formatMoney } from '../../../shared/format/money';
 import { Column } from '../../../shared/ui/data-list/column';
 import { DataList } from '../../../shared/ui/data-list/data-list';
 import { PageHeader } from '../../../shared/ui/page-header/page-header';
 import { StatTile } from '../../../shared/ui/stat-tile/stat-tile';
 import { OrganizationFilter } from '../organization-filter';
-import { PERIOD_TYPES, Period, PeriodType, periodContaining, shiftPeriod } from '../period';
+import { PeriodPicker } from '../period-picker';
 import { ReportsApi, TurnoverReport, TurnoverSummary } from '../reports.api';
 import { TurnoverFilters } from './turnover-filters';
 import { TranslatePipe, translate } from '../../../core/i18n/translate';
@@ -73,7 +67,6 @@ export const TURNOVER_COLUMNS: readonly Column<TurnoverSummary>[] = [
 ];
 
 const EMPTY_REPORT: TurnoverReport = { accounts: [] };
-const DEFAULT_TYPE: Exclude<PeriodType, 'CUSTOM'> = 'MONTH';
 
 interface TotalTile {
   readonly currency: string;
@@ -83,34 +76,8 @@ interface TotalTile {
 
 @Component({
   selector: 'app-account-turnovers-page',
-  imports: [
-    PageHeader,
-    DataList,
-    StatTile,
-    OrganizationFilter,
-    MatButtonModule,
-    MatChipsModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatInputModule,
-    TranslatePipe,
-  ],
+  imports: [PageHeader, DataList, StatTile, OrganizationFilter, PeriodPicker, TranslatePipe],
   templateUrl: './account-turnovers-page.html',
-  styles: `
-    .period-nav {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      font: var(--mat-sys-title-medium);
-    }
-    .period-types {
-      display: block;
-      margin-bottom: 8px;
-    }
-    .custom-range mat-form-field {
-      max-width: 180px;
-    }
-  `,
 })
 export class AccountTurnoversPage {
   private readonly api = inject(ReportsApi);
@@ -118,15 +85,11 @@ export class AccountTurnoversPage {
   private readonly router = inject(Router);
 
   protected readonly columns = TURNOVER_COLUMNS;
-  protected readonly periodTypes = PERIOD_TYPES;
   private readonly filters = inject(TurnoverFilters);
   protected readonly periodType = this.filters.periodType;
   protected readonly period = this.filters.period;
   protected readonly organizationId = this.filters.organizationId;
   protected readonly loading = signal(false);
-  protected readonly periodLabel = computed(
-    () => `${formatDate(this.period().start)} – ${formatDate(this.period().end)}`,
-  );
 
   protected readonly report = toSignal(
     combineLatest([toObservable(this.period), toObservable(this.organizationId)]).pipe(
@@ -156,27 +119,6 @@ export class AccountTurnoversPage {
         }),
       })),
   );
-
-  protected choosePeriodType(type: PeriodType | undefined): void {
-    const chosen = type ?? DEFAULT_TYPE;
-    this.periodType.set(chosen);
-    if (chosen !== 'CUSTOM') {
-      this.period.set(periodContaining(chosen, new Date()));
-    }
-  }
-
-  protected move(direction: -1 | 1): void {
-    const type = this.periodType();
-    if (type !== 'CUSTOM') {
-      this.period.set(shiftPeriod(type, this.period().start, direction));
-    }
-  }
-
-  protected setCustomBound(bound: keyof Period, value: string): void {
-    if (value) {
-      this.period.update((period) => ({ ...period, [bound]: value }));
-    }
-  }
 
   protected openDetails(row: TurnoverSummary): void {
     if (row.accountId === undefined || row.organizationId === undefined) {

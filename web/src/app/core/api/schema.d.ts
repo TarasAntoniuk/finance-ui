@@ -4,6 +4,31 @@
  */
 
 export interface paths {
+    "/api/warehouses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get warehouse by ID */
+        get: operations["getById"];
+        /**
+         * Update warehouse
+         * @description Code, name and address; the organization is fixed
+         */
+        put: operations["update"];
+        post?: never;
+        /**
+         * Delete warehouse
+         * @description ADMIN only. Refused while documents or stock movements reference it; deactivate it instead
+         */
+        delete: operations["delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bank-receipts/{id}": {
         parameters: {
             query?: never;
@@ -15,18 +40,18 @@ export interface paths {
          * Get bank receipt by ID
          * @description Retrieves a bank receipt by its ID with all related entities
          */
-        get: operations["getById"];
+        get: operations["getById_1"];
         /**
          * Update bank receipt
          * @description Updates an existing bank receipt. Only DRAFT receipts can be modified.
          */
-        put: operations["update"];
+        put: operations["update_1"];
         post?: never;
         /**
          * Delete bank receipt
          * @description Deletes a bank receipt. Only DRAFT receipts can be deleted.
          */
-        delete: operations["delete"];
+        delete: operations["delete_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -68,18 +93,18 @@ export interface paths {
             cookie?: never;
         };
         /** Get sales invoice with lines and VAT breakdown */
-        get: operations["getById_1"];
+        get: operations["getById_2"];
         /**
          * Update a draft sales invoice
          * @description Replaces header and lines; an issued number is kept
          */
-        put: operations["update_1"];
+        put: operations["update_2"];
         post?: never;
         /**
          * Delete a draft sales invoice
          * @description ADMIN only; only drafts that never received a number
          */
-        delete: operations["delete_1"];
+        delete: operations["delete_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -93,18 +118,18 @@ export interface paths {
             cookie?: never;
         };
         /** Get purchase invoice with lines and VAT breakdown */
-        get: operations["getById_2"];
+        get: operations["getById_3"];
         /**
          * Update a draft purchase invoice
          * @description Replaces header and lines
          */
-        put: operations["update_2"];
+        put: operations["update_3"];
         post?: never;
         /**
          * Delete a draft purchase invoice
          * @description ADMIN only
          */
-        delete: operations["delete_2"];
+        delete: operations["delete_3"];
         options?: never;
         head?: never;
         patch?: never;
@@ -146,15 +171,15 @@ export interface paths {
             cookie?: never;
         };
         /** Get item by ID */
-        get: operations["getById_3"];
+        get: operations["getById_4"];
         /** Update item */
-        put: operations["update_3"];
+        put: operations["update_4"];
         post?: never;
         /**
          * Delete item
          * @description ADMIN only
          */
-        delete: operations["delete_3"];
+        delete: operations["delete_4"];
         options?: never;
         head?: never;
         patch?: never;
@@ -252,12 +277,12 @@ export interface paths {
             cookie?: never;
         };
         /** Get counterparty by ID */
-        get: operations["getById_4"];
+        get: operations["getById_5"];
         /** Update counterparty */
-        put: operations["update_4"];
+        put: operations["update_5"];
         post?: never;
         /** Delete counterparty */
-        delete: operations["delete_4"];
+        delete: operations["delete_5"];
         options?: never;
         head?: never;
         patch?: never;
@@ -271,18 +296,18 @@ export interface paths {
             cookie?: never;
         };
         /** Get contract by ID */
-        get: operations["getById_5"];
+        get: operations["getById_6"];
         /**
          * Update contract
          * @description Number, date and description only; counterparty, type and currency are fixed
          */
-        put: operations["update_5"];
+        put: operations["update_6"];
         post?: never;
         /**
          * Delete contract
          * @description ADMIN only. Refused while documents reference it; deactivate it instead
          */
-        delete: operations["delete_5"];
+        delete: operations["delete_6"];
         options?: never;
         head?: never;
         patch?: never;
@@ -372,6 +397,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/warehouses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search warehouses
+         * @description Scoped to the caller's organization, sorted by code
+         */
+        get: operations["search"];
+        put?: never;
+        /** Create warehouse */
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bank-receipts": {
         parameters: {
             query?: never;
@@ -398,7 +444,7 @@ export interface paths {
          * Create new bank receipt
          * @description Creates a new bank receipt document in DRAFT status
          */
-        post: operations["create"];
+        post: operations["create_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -534,7 +580,7 @@ export interface paths {
          * Search sales invoices
          * @description Newest issue date first
          */
-        get: operations["search"];
+        get: operations["search_1"];
         put?: never;
         /**
          * Create a draft sales invoice
@@ -542,7 +588,7 @@ export interface paths {
          *     once per category and rate. Unit code and VAT default to the item's values when omitted.
          *     The number is assigned on posting.
          */
-        post: operations["create_1"];
+        post: operations["create_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -602,14 +648,14 @@ export interface paths {
          * Search purchase invoices
          * @description Newest issue date first
          */
-        get: operations["search_1"];
+        get: operations["search_2"];
         put?: never;
         /**
          * Create a draft purchase invoice
          * @description Totals (BT-109/110/112) and the VAT breakdown (BG-23) are computed from the lines; VAT is rounded
          *     once per category and rate. Unit code and VAT default to the item's values when omitted.
          */
-        post: operations["create_2"];
+        post: operations["create_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -691,13 +737,13 @@ export interface paths {
          * Search items
          * @description Case-insensitive search by code or name, sorted by name
          */
-        get: operations["search_2"];
+        get: operations["search_3"];
         put?: never;
         /**
          * Create item
          * @description VAT rate must be positive for category S and zero for every other category
          */
-        post: operations["create_3"];
+        post: operations["create_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -800,7 +846,7 @@ export interface paths {
         get: operations["getAll_1"];
         put?: never;
         /** Create counterparty */
-        post: operations["create_4"];
+        post: operations["create_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -818,10 +864,10 @@ export interface paths {
          * Search contracts
          * @description Scoped to the caller's organization, sorted by contract date
          */
-        get: operations["search_3"];
+        get: operations["search_4"];
         put?: never;
         /** Create contract */
-        post: operations["create_5"];
+        post: operations["create_6"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1060,6 +1106,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/warehouses/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Deactivate warehouse
+         * @description New documents can no longer use it; posted documents keep it
+         */
+        patch: operations["deactivate"];
+        trace?: never;
+    };
+    "/api/warehouses/{id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Activate warehouse */
+        patch: operations["activate"];
+        trace?: never;
+    };
     "/api/items/{id}/deactivate": {
         parameters: {
             query?: never;
@@ -1074,7 +1157,7 @@ export interface paths {
         options?: never;
         head?: never;
         /** Deactivate item */
-        patch: operations["deactivate"];
+        patch: operations["deactivate_1"];
         trace?: never;
     };
     "/api/items/{id}/activate": {
@@ -1091,7 +1174,7 @@ export interface paths {
         options?: never;
         head?: never;
         /** Activate item */
-        patch: operations["activate"];
+        patch: operations["activate_1"];
         trace?: never;
     };
     "/api/exchange-rates/{id}/deactivate": {
@@ -1188,7 +1271,7 @@ export interface paths {
         options?: never;
         head?: never;
         /** Deactivate counterparty */
-        patch: operations["deactivate_1"];
+        patch: operations["deactivate_2"];
         trace?: never;
     };
     "/api/counterparties/{id}/activate": {
@@ -1205,7 +1288,7 @@ export interface paths {
         options?: never;
         head?: never;
         /** Activate counterparty */
-        patch: operations["activate_1"];
+        patch: operations["activate_2"];
         trace?: never;
     };
     "/api/contracts/{id}/deactivate": {
@@ -1225,7 +1308,7 @@ export interface paths {
          * Deactivate contract
          * @description New documents can no longer use it; posted documents keep it
          */
-        patch: operations["deactivate_2"];
+        patch: operations["deactivate_3"];
         trace?: never;
     };
     "/api/contracts/{id}/activate": {
@@ -1242,7 +1325,7 @@ export interface paths {
         options?: never;
         head?: never;
         /** Activate contract */
-        patch: operations["activate_2"];
+        patch: operations["activate_3"];
         trace?: never;
     };
     "/api/banks/{id}/deactivate": {
@@ -1872,6 +1955,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/inventory/reports/turnovers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stock turnovers for a period
+         * @description Opening, received, issued and closing quantity and cost per group; both dates inclusive. Groups without balance or movement are omitted.
+         */
+        get: operations["getTurnovers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inventory/reports/balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stock balances at the end of a date
+         * @description Quantity and cost (accounting currency, without VAT) per group. Groups with nothing left are omitted.
+         */
+        get: operations["getBalances_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exchange-rates/latest/{date}": {
         parameters: {
             query?: never;
@@ -2477,6 +2600,37 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description Warehouse of an organization */
+        WarehouseRequest: {
+            /**
+             * Format: int64
+             * @description Organization; required for ADMIN, defaults to the caller's organization otherwise. Cannot change after creation
+             * @example 1
+             */
+            organizationId?: number;
+            /**
+             * @description Code, unique per organization
+             * @example MAIN
+             */
+            code: string;
+            /** @example Main warehouse */
+            name: string;
+            address?: string;
+        };
+        WarehouseResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            organizationId?: number;
+            code?: string;
+            name?: string;
+            address?: string;
+            isActive?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
         /** @description Request data for creating or updating a bank receipt */
         BankReceiptRequestDto: {
             /**
@@ -3154,6 +3308,12 @@ export interface components {
              * @description BT-5
              */
             currencyId: number;
+            /**
+             * Format: int64
+             * @description Active warehouse of the organization the goods lines are issued from; required when a line has a GOODS item
+             * @example 1
+             */
+            warehouseId?: number;
             /** @description BT-10, the customer's reference such as a purchase order number */
             buyerReference?: string;
             /** @description BT-22 */
@@ -3175,6 +3335,8 @@ export interface components {
             /** @enum {string} */
             vatCategory?: "S" | "Z" | "E" | "AE" | "K" | "G" | "O";
             vatRate?: number;
+            /** @description Cost of the goods the line issued FIFO, in the accounting currency; null for services and drafts */
+            costOfGoods?: number;
         };
         SalesInvoiceResponse: {
             /** Format: int64 */
@@ -3199,6 +3361,9 @@ export interface components {
             /** Format: date-time */
             postingDateTime?: string;
             currencyCode?: string;
+            /** Format: int64 */
+            warehouseId?: number;
+            warehouseName?: string;
             buyerReference?: string;
             note?: string;
             /** @enum {string} */
@@ -3208,6 +3373,8 @@ export interface components {
             totalNet?: number;
             totalVat?: number;
             totalGross?: number;
+            /** @description Cost of the goods issued, in the accounting currency; null unless posted with goods lines */
+            costOfGoods?: number;
             vatBreakdown?: components["schemas"]["VatBreakdown"][];
             lines?: components["schemas"]["SalesInvoiceLineResponse"][];
         };
@@ -3285,6 +3452,12 @@ export interface components {
              * @description BT-5
              */
             currencyId: number;
+            /**
+             * Format: int64
+             * @description Active warehouse of the organization that receives the goods lines; required when a line has a GOODS item
+             * @example 1
+             */
+            warehouseId?: number;
             /** @description BT-10 */
             buyerReference?: string;
             /** @description BT-22 */
@@ -3326,6 +3499,9 @@ export interface components {
             /** Format: date-time */
             postingDateTime?: string;
             currencyCode?: string;
+            /** Format: int64 */
+            warehouseId?: number;
+            warehouseName?: string;
             buyerReference?: string;
             note?: string;
             /** @enum {string} */
@@ -3694,6 +3870,50 @@ export interface components {
              * @example NewSecureP@ss1
              */
             newPassword: string;
+        };
+        /** @description Pagination metadata information */
+        PageMetadata: {
+            /**
+             * Format: int32
+             * @description Current page number (0-indexed)
+             * @example 0
+             */
+            currentPage?: number;
+            /**
+             * Format: int32
+             * @description Total number of pages
+             * @example 8
+             */
+            totalPages?: number;
+            /**
+             * Format: int32
+             * @description Number of items per page
+             * @example 20
+             */
+            pageSize?: number;
+            /**
+             * Format: int64
+             * @description Total number of items across all pages
+             * @example 150
+             */
+            totalElements?: number;
+            /**
+             * @description Whether there are more pages after this one
+             * @example true
+             */
+            hasNext?: boolean;
+            /**
+             * @description Whether there are pages before this one
+             * @example false
+             */
+            hasPrevious?: boolean;
+        };
+        /** @description Paginated response wrapper containing a list of items and pagination metadata */
+        PageResponseWarehouseResponse: {
+            /** @description List of items on the current page */
+            content?: components["schemas"]["WarehouseResponse"][];
+            /** @description Pagination metadata */
+            metadata?: components["schemas"]["PageMetadata"];
         };
         /** @description Account turnover report for a period */
         AccountTurnoverReportDto: {
@@ -4118,43 +4338,6 @@ export interface components {
             size?: number;
             sort?: string[];
         };
-        /** @description Pagination metadata information */
-        PageMetadata: {
-            /**
-             * Format: int32
-             * @description Current page number (0-indexed)
-             * @example 0
-             */
-            currentPage?: number;
-            /**
-             * Format: int32
-             * @description Total number of pages
-             * @example 8
-             */
-            totalPages?: number;
-            /**
-             * Format: int32
-             * @description Number of items per page
-             * @example 20
-             */
-            pageSize?: number;
-            /**
-             * Format: int64
-             * @description Total number of items across all pages
-             * @example 150
-             */
-            totalElements?: number;
-            /**
-             * @description Whether there are more pages after this one
-             * @example true
-             */
-            hasNext?: boolean;
-            /**
-             * @description Whether there are pages before this one
-             * @example false
-             */
-            hasPrevious?: boolean;
-        };
         /** @description Paginated response wrapper containing a list of items and pagination metadata */
         PageResponse: {
             /** @description List of items on the current page */
@@ -4341,6 +4524,71 @@ export interface components {
             /** @description Pagination metadata */
             metadata?: components["schemas"]["PageMetadata"];
         };
+        StockItem: {
+            /** Format: int64 */
+            id?: number;
+            code?: string;
+            name?: string;
+            unitCode?: string;
+        };
+        StockLot: {
+            /** Format: int64 */
+            id?: number;
+            label?: string;
+            /** Format: date-time */
+            receivedAt?: string;
+        };
+        /** @description Stock turnover of one group; warehouse, item or lot is null when the report does not group by it. Issued amounts are positive */
+        StockTurnoverLine: {
+            warehouse?: components["schemas"]["StockWarehouse"];
+            item?: components["schemas"]["StockItem"];
+            lot?: components["schemas"]["StockLot"];
+            openingQuantity?: number;
+            openingCost?: number;
+            receiptQuantity?: number;
+            receiptCost?: number;
+            issueQuantity?: number;
+            issueCost?: number;
+            closingQuantity?: number;
+            closingCost?: number;
+        };
+        StockTurnoverReport: {
+            /** Format: int64 */
+            organizationId?: number;
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            groupBy?: ("WAREHOUSE" | "ITEM" | "LOT")[];
+            lines?: components["schemas"]["StockTurnoverLine"][];
+            openingCost?: number;
+            receiptCost?: number;
+            issueCost?: number;
+            closingCost?: number;
+        };
+        StockWarehouse: {
+            /** Format: int64 */
+            id?: number;
+            code?: string;
+            name?: string;
+        };
+        /** @description Stock of one group; warehouse, item or lot is null when the report does not group by it */
+        StockBalanceLine: {
+            warehouse?: components["schemas"]["StockWarehouse"];
+            item?: components["schemas"]["StockItem"];
+            lot?: components["schemas"]["StockLot"];
+            quantity?: number;
+            cost?: number;
+        };
+        StockBalanceReport: {
+            /** Format: int64 */
+            organizationId?: number;
+            /** Format: date */
+            date?: string;
+            groupBy?: ("WAREHOUSE" | "ITEM" | "LOT")[];
+            lines?: components["schemas"]["StockBalanceLine"][];
+            totalCost?: number;
+        };
         /** @description Paginated response wrapper containing a list of items and pagination metadata */
         PageResponseExternalExchangeRateResponseDto: {
             /** @description List of items on the current page */
@@ -4480,6 +4728,171 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WarehouseResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WarehouseRequest"];
+            };
+        };
+        responses: {
+            /** @description Invalid request: malformed body or failed validation (see validationErrors) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The new code is already used in the organization */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WarehouseResponse"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Documents or stock movements reference the warehouse */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getById_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
                 /** @description Bank receipt ID */
                 id: number;
             };
@@ -4525,7 +4938,7 @@ export interface operations {
             };
         };
     };
-    update: {
+    update_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -4597,7 +5010,7 @@ export interface operations {
             };
         };
     };
-    delete: {
+    delete_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -4813,7 +5226,7 @@ export interface operations {
             };
         };
     };
-    getById_1: {
+    getById_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -4862,7 +5275,7 @@ export interface operations {
             };
         };
     };
-    update_1: {
+    update_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -4924,7 +5337,7 @@ export interface operations {
             };
         };
     };
-    delete_1: {
+    delete_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -4978,7 +5391,7 @@ export interface operations {
             };
         };
     };
-    getById_2: {
+    getById_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -5027,7 +5440,7 @@ export interface operations {
             };
         };
     };
-    update_2: {
+    update_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -5089,7 +5502,7 @@ export interface operations {
             };
         };
     };
-    delete_2: {
+    delete_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -5302,7 +5715,7 @@ export interface operations {
             };
         };
     };
-    getById_3: {
+    getById_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -5351,7 +5764,7 @@ export interface operations {
             };
         };
     };
-    update_3: {
+    update_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -5413,7 +5826,7 @@ export interface operations {
             };
         };
     };
-    delete_3: {
+    delete_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -5937,7 +6350,7 @@ export interface operations {
             };
         };
     };
-    getById_4: {
+    getById_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -5986,7 +6399,7 @@ export interface operations {
             };
         };
     };
-    update_4: {
+    update_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -6048,7 +6461,7 @@ export interface operations {
             };
         };
     };
-    delete_4: {
+    delete_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -6095,7 +6508,7 @@ export interface operations {
             };
         };
     };
-    getById_5: {
+    getById_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -6144,7 +6557,7 @@ export interface operations {
             };
         };
     };
-    update_5: {
+    update_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -6206,7 +6619,7 @@ export interface operations {
             };
         };
     };
-    delete_5: {
+    delete_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -6737,6 +7150,109 @@ export interface operations {
             };
         };
     };
+    search: {
+        parameters: {
+            query?: {
+                /** @description Only active warehouses */
+                activeOnly?: boolean;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseWarehouseResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WarehouseRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WarehouseResponse"];
+                };
+            };
+            /** @description Invalid request: malformed body or failed validation (see validationErrors) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The code is already used in the organization */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WarehouseResponse"];
+                };
+            };
+        };
+    };
     getAll: {
         parameters: {
             query: {
@@ -6778,7 +7294,7 @@ export interface operations {
             };
         };
     };
-    create: {
+    create_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -7222,7 +7738,7 @@ export interface operations {
             };
         };
     };
-    search: {
+    search_1: {
         parameters: {
             query?: {
                 customerId?: number;
@@ -7265,7 +7781,7 @@ export interface operations {
             };
         };
     };
-    create_1: {
+    create_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -7423,7 +7939,7 @@ export interface operations {
             };
         };
     };
-    search_1: {
+    search_2: {
         parameters: {
             query?: {
                 supplierId?: number;
@@ -7466,7 +7982,7 @@ export interface operations {
             };
         };
     };
-    create_2: {
+    create_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -7733,7 +8249,7 @@ export interface operations {
             };
         };
     };
-    search_2: {
+    search_3: {
         parameters: {
             query?: {
                 /** @description Part of the code or name */
@@ -7778,7 +8294,7 @@ export interface operations {
             };
         };
     };
-    create_3: {
+    create_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -8165,7 +8681,7 @@ export interface operations {
             };
         };
     };
-    create_4: {
+    create_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -8216,7 +8732,7 @@ export interface operations {
             };
         };
     };
-    search_3: {
+    search_4: {
         parameters: {
             query?: {
                 counterpartyId?: number;
@@ -8261,7 +8777,7 @@ export interface operations {
             };
         };
     };
-    create_5: {
+    create_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -9005,7 +9521,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ItemResponse"];
+                    "*/*": components["schemas"]["WarehouseResponse"];
                 };
             };
             /** @description No valid identity: missing, expired, blacklisted or revoked access token */
@@ -9038,6 +9554,104 @@ export interface operations {
         };
     };
     activate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WarehouseResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deactivate_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemResponse"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    activate_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -9286,105 +9900,105 @@ export interface operations {
             };
         };
     };
-    deactivate_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["CounterpartyResponseDto"];
-                };
-            };
-            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Authenticated but not allowed: role or organization does not permit this */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Resource not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    activate_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["CounterpartyResponseDto"];
-                };
-            };
-            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Authenticated but not allowed: role or organization does not permit this */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Resource not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     deactivate_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CounterpartyResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    activate_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CounterpartyResponseDto"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deactivate_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -9433,7 +10047,7 @@ export interface operations {
             };
         };
     };
-    activate_2: {
+    activate_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -10893,6 +11507,100 @@ export interface operations {
             };
             /** @description Resource not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getTurnovers: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                warehouseId?: number;
+                itemId?: number;
+                /** @description Dimensions to keep: WAREHOUSE, ITEM, LOT. Default all; LOT keeps ITEM too */
+                groupBy?: ("WAREHOUSE" | "ITEM" | "LOT")[];
+                /** @description Required for ADMIN; other users always get their own organization */
+                organizationId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockTurnoverReport"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getBalances_1: {
+        parameters: {
+            query?: {
+                /** @description Default: today */
+                date?: string;
+                warehouseId?: number;
+                itemId?: number;
+                /** @description Dimensions to keep: WAREHOUSE, ITEM, LOT. Default all; LOT keeps ITEM too */
+                groupBy?: ("WAREHOUSE" | "ITEM" | "LOT")[];
+                /** @description Required for ADMIN; other users always get their own organization */
+                organizationId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockBalanceReport"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

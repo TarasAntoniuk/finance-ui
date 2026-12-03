@@ -1,4 +1,5 @@
 import { ItemType, VatCategory } from '../../core/api/models';
+import { activeLocale } from '../../core/i18n/language';
 import { translate } from '../../core/i18n/translate';
 
 /** Common UN/ECE Recommendation 20 unit codes; any other valid code is shown as is. */
@@ -43,6 +44,23 @@ export const ITEM_TYPE_LABELS: Readonly<Record<ItemType, string>> = {
 };
 
 const EMPTY_VALUE = '—';
+const QUANTITY_DECIMALS = 4;
+
+const quantityFormat = new Intl.NumberFormat(activeLocale(), {
+  maximumFractionDigits: QUANTITY_DECIMALS,
+});
+
+/** `12.5 KGM`: up to four decimals, as the server keeps them, followed by the unit code. */
+export function formatQuantity(
+  quantity: number | null | undefined,
+  unitCode?: string | null,
+): string {
+  if (quantity === null || quantity === undefined) {
+    return EMPTY_VALUE;
+  }
+  const formatted = quantityFormat.format(quantity);
+  return unitCode ? `${formatted} ${unitCode}` : formatted;
+}
 
 /** `HUR · hours`; an unknown code stays as it is. */
 export function formatUnit(code: string | null | undefined): string {

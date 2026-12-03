@@ -15,6 +15,7 @@ import {
   LOOKUP_PAGE_SIZE,
   Organization,
   Schemas,
+  Warehouse,
 } from '../../core/api/models';
 import { pageParams, toPage } from '../../core/api/page';
 
@@ -60,6 +61,15 @@ export class ReferenceDataApi {
           .set('activeOnly', true),
       })
       .pipe(map((raw) => toPage(raw).content as readonly Contract[]));
+  }
+
+  /** Active warehouses of the caller's organization (of every organization for ADMIN), by code. */
+  warehouses(): Observable<readonly Warehouse[]> {
+    return this.http
+      .get<Schemas['PageResponseWarehouseResponse']>(this.url('/api/warehouses'), {
+        params: this.lookupPage.set('activeOnly', true),
+      })
+      .pipe(map((raw) => toPage(raw).content as readonly Warehouse[]));
   }
 
   banks(): Observable<readonly Bank[]> {

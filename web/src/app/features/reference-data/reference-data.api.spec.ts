@@ -29,6 +29,28 @@ describe('ReferenceDataApi', () => {
     http.verify();
   });
 
+  it('reads active warehouses for pickers', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_BASE_URL, useValue: API },
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    let codes: string[] = [];
+
+    TestBed.inject(ReferenceDataApi)
+      .warehouses()
+      .subscribe((warehouses) => (codes = warehouses.map((warehouse) => warehouse.code ?? '')));
+
+    http
+      .expectOne(`${API}/api/warehouses?page=0&size=500&activeOnly=true`)
+      .flush({ content: [{ id: 1, code: 'MAIN' }] });
+    expect(codes).toEqual(['MAIN']);
+    http.verify();
+  });
+
   it("reads a counterparty's active contracts of one type", () => {
     TestBed.configureTestingModule({
       providers: [

@@ -54,7 +54,6 @@ describe('AccountTurnoversPage', () => {
 
   const page = (fixture: ComponentFixture<AccountTurnoversPage>) =>
     fixture.componentInstance as unknown as {
-      move(direction: -1 | 1): void;
       openDetails(row: object): void;
     };
 
@@ -70,7 +69,10 @@ describe('AccountTurnoversPage', () => {
   it('steps to the previous month', () => {
     const fixture = render();
 
-    page(fixture).move(-1);
+    const previous = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      'button[aria-label="Previous period"]',
+    );
+    previous?.click();
     fixture.detectChanges();
 
     expect(turnovers).toHaveBeenLastCalledWith({ start: '2026-10-01', end: '2026-10-31' }, null);

@@ -16,6 +16,7 @@ import { CURRENCIES } from './features/reference-data/entities/currencies';
 import { EXCHANGE_RATES } from './features/reference-data/entities/exchange-rates';
 import { ITEMS } from './features/reference-data/entities/items';
 import { ORGANIZATIONS } from './features/reference-data/entities/organizations';
+import { WAREHOUSES } from './features/reference-data/entities/warehouses';
 import { ENTITY_CONFIG, EntityConfig } from './features/reference-data/entity/entity-config';
 import {
   PAYABLES,
@@ -69,6 +70,7 @@ const PAGES: Readonly<Record<string, PageRoute>> = {
   'accounting-policies': entityPage(ACCOUNTING_POLICIES),
   banks: entityPage(BANKS),
   items: entityPage(ITEMS),
+  warehouses: entityPage(WAREHOUSES),
   'purchase-invoices': invoicesPage(PURCHASE_INVOICES),
   'sales-invoices': invoicesPage(SALES_INVOICES),
   'settlements/payables': counterpartyDebts(PAYABLES),
@@ -91,6 +93,14 @@ const PAGES: Readonly<Record<string, PageRoute>> = {
       import('./features/reports/account-balances/account-balances-page').then(
         (m) => m.AccountBalancesPage,
       ),
+  },
+  'inventory/stock-balances': {
+    loadComponent: () =>
+      import('./features/inventory/stock-balances-page').then((m) => m.StockBalancesPage),
+  },
+  'inventory/stock-turnovers': {
+    loadComponent: () =>
+      import('./features/inventory/stock-turnovers-page').then((m) => m.StockTurnoversPage),
   },
   'reports/account-turnovers': {
     loadComponent: () =>

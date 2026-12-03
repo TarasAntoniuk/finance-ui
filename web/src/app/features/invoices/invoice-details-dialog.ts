@@ -7,7 +7,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { catchError, of } from 'rxjs';
 import { ActionRunner } from '../../core/errors/action-runner';
 import { formatDate, formatDateTime } from '../../shared/format/date-time';
-import { formatUnit, formatVat } from '../../shared/format/item-codes';
+import { formatQuantity, formatUnit, formatVat } from '../../shared/format/item-codes';
 import { formatMoney } from '../../shared/format/money';
 import { Column } from '../../shared/ui/data-list/column';
 import { DataList } from '../../shared/ui/data-list/data-list';
@@ -36,8 +36,6 @@ export interface InvoiceDetailsData {
 
 /** Closes with the action the user picked, or nothing. */
 export type InvoiceDetailsResult = InvoiceAction | undefined;
-
-const QUANTITY_DECIMALS = 4;
 
 @Component({
   selector: 'app-invoice-details-dialog',
@@ -127,7 +125,7 @@ function invoiceView(kind: InvoiceKind, invoice: Invoice) {
   return {
     header: headerRows(kind, invoice),
     lines: invoice.lines ?? [],
-    lineColumns: lineColumns(currency),
+    lineColumns: lineColumns(currency, hasCostOfGoods(invoice)),
     vatGroups: (invoice.vatBreakdown ?? []) as readonly VatGroup[],
     vatColumns: vatColumns(currency),
     totals: totalRows(invoice),
@@ -139,6 +137,7 @@ function headerRows(kind: InvoiceKind, invoice: Invoice): readonly DetailRow[] {
     optionalRow(kind.counterpartyLabel, invoice.counterpartyName),
     optionalRow(translate('field.contract'), invoice.contractNumber),
     optionalRow(numberLabel(kind), invoice.number),
+    optionalRow(translate('invoices.warehouse'), invoice.warehouseName),
     optionalRow(translate('invoices.issueDate'), invoice.issueDate, formatDate),
     optionalRow(translate('invoices.dueDate'), invoice.dueDate, formatDate),
     optionalRow(translate('invoices.postingDate'), invoice.postingDateTime, formatDateTime),
@@ -154,8 +153,23 @@ function numberLabel(kind: InvoiceKind): string {
   return translate(kind.numberedOnPosting ? 'invoices.invoiceNumber' : 'invoices.supplierNumber');
 }
 
-function lineColumns(currency: string | undefined): readonly Column<InvoiceLine>[] {
-  return [
+function hasCostOfGoods(invoice: Invoice): boolean {
+  return typeof invoice.costOfGoods === 'number';
+}
+
+/** Cost of goods is in the accounting currency, which may differ from the invoice's. */
+const COST_OF_GOODS_COLUMN: Column<InvoiceLine> = {
+  key: 'costOfGoods',
+  header: translate('invoices.costOfGoods'),
+  value: (line) => formatMoney(line.costOfGoods),
+  align: 'end',
+};
+
+function lineColumns(
+  currency: string | undefined,
+  withCostOfGoods: boolean,
+): readonly Column<InvoiceLine>[] {
+  const columns: Column<InvoiceLine>[] = [
     {
       key: 'item',
       header: translate('invoices.item'),
@@ -165,8 +179,7 @@ function lineColumns(currency: string | undefined): readonly Column<InvoiceLine>
     {
       key: 'quantity',
       header: translate('invoices.quantity'),
-      value: (line) =>
-        `${Number((line.quantity ?? 0).toFixed(QUANTITY_DECIMALS))} ${formatUnit(line.unitCode)}`,
+      value: (line) => `${formatQuantity(line.quantity ?? 0)} ${formatUnit(line.unitCode)}`,
       role: 'subtitle',
     },
     {
@@ -188,6 +201,7 @@ function lineColumns(currency: string | undefined): readonly Column<InvoiceLine>
       role: 'trailing',
     },
   ];
+  return withCostOfGoods ? [...columns, COST_OF_GOODS_COLUMN] : columns;
 }
 
 function vatColumns(currency: string | undefined): readonly Column<VatGroup>[] {
@@ -217,9 +231,15 @@ function vatColumns(currency: string | undefined): readonly Column<VatGroup>[] {
 
 function totalRows(invoice: Invoice): readonly DetailRow[] {
   const currency = invoice.currencyCode;
-  return [
+  const totals: DetailRow[] = [
     { label: translate('invoices.net'), value: formatMoney(invoice.totalNet, currency) },
     { label: translate('invoices.vat'), value: formatMoney(invoice.totalVat, currency) },
     { label: translate('invoices.gross'), value: formatMoney(invoice.totalGross, currency) },
   ];
+  return hasCostOfGoods(invoice)
+    ? [
+        ...totals,
+        { label: translate('invoices.costOfGoods'), value: formatMoney(invoice.costOfGoods) },
+      ]
+    : totals;
 }
