@@ -1,4 +1,5 @@
 import { BankDocumentKind } from './bank-document';
+import { PURCHASE_INVOICE_DOCUMENT, SALES_INVOICE_DOCUMENT } from '../../settlements/settlement';
 import { translate } from '../../../core/i18n/translate';
 
 export const PAYMENTS: BankDocumentKind = {
@@ -17,11 +18,18 @@ export const PAYMENTS: BankDocumentKind = {
     UTILITY_PAYMENT: translate('banking.payments.types.UTILITY_PAYMENT'),
     RENT: translate('banking.payments.types.RENT'),
     REFUND: translate('banking.payments.types.REFUND'),
+    CUSTOMER_REFUND: translate('banking.payments.types.CUSTOMER_REFUND'),
     INTERNAL_TRANSFER: translate('banking.payments.types.INTERNAL_TRANSFER'),
     OTHER: translate('banking.payments.types.OTHER'),
   },
-  needsContract: ['SUPPLIER_PAYMENT', 'CONTRACTOR_PAYMENT'],
+  settlementContracts: {
+    SUPPLIER_PAYMENT: 'SUPPLIER',
+    CONTRACTOR_PAYMENT: 'SUPPLIER',
+    CUSTOMER_REFUND: 'CUSTOMER',
+  },
   settlesInvoices: ['SUPPLIER_PAYMENT', 'CONTRACTOR_PAYMENT'],
+  settledInvoiceDocument: PURCHASE_INVOICE_DOCUMENT,
+  allocationField: 'purchaseInvoiceId',
 };
 
 export const RECEIPTS: BankDocumentKind = {
@@ -41,5 +49,11 @@ export const RECEIPTS: BankDocumentKind = {
     INTERNAL_TRANSFER: translate('banking.receipts.types.INTERNAL_TRANSFER'),
     OTHER_INCOME: translate('banking.receipts.types.OTHER_INCOME'),
   },
-  needsContract: ['SUPPLIER_REFUND'],
+  settlementContracts: {
+    CUSTOMER_PAYMENT: 'CUSTOMER',
+    SUPPLIER_REFUND: 'SUPPLIER',
+  },
+  settlesInvoices: ['CUSTOMER_PAYMENT'],
+  settledInvoiceDocument: SALES_INVOICE_DOCUMENT,
+  allocationField: 'salesInvoiceId',
 };

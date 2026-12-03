@@ -17,7 +17,7 @@ import {
 import { TranslatePipe, translate } from '../../../core/i18n/translate';
 
 /**
- * Invoices a supplier payment settles. The parent owns the form array; this block offers the
+ * Invoices a payment or receipt settles. The parent owns the form array; this block offers the
  * counterparty's unpaid invoices and fills each new row with what fits.
  */
 @Component({
@@ -39,9 +39,9 @@ import { TranslatePipe, translate } from '../../../core/i18n/translate';
       @for (allocation of allocations().controls; track allocation; let index = $index) {
         <div class="allocation" [formGroup]="allocation">
           <div class="allocation__invoice">
-            <span>{{ invoiceLabel(allocation.controls.purchaseInvoiceId.value) }}</span>
+            <span>{{ invoiceLabel(allocation.controls.invoiceId.value) }}</span>
             <span class="allocation__meta">{{
-              invoiceMeta(allocation.controls.purchaseInvoiceId.value)
+              invoiceMeta(allocation.controls.invoiceId.value)
             }}</span>
           </div>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -152,9 +152,7 @@ export class PaymentAllocations {
 
   /** A method, not a computed: the form array is not a signal. */
   protected available(): readonly OpenItem[] {
-    const chosen = new Set(
-      this.allocations().controls.map((row) => row.controls.purchaseInvoiceId.value),
-    );
+    const chosen = new Set(this.allocations().controls.map((row) => row.controls.invoiceId.value));
     return this.invoices().filter((invoice) => !chosen.has(invoice.documentId));
   }
 

@@ -12,8 +12,8 @@ const PAYMENT = {
   amount: 1000,
   currency: { id: 2, code: 'EUR', name: 'Euro', numericCode: '978', minorUnit: 2 },
   allocations: [
-    { purchaseInvoiceId: 12, amount: 400 },
-    { purchaseInvoiceId: 13, amount: 600 },
+    { invoiceId: 12, amount: 400 },
+    { invoiceId: 13, amount: 600 },
   ],
 } as BankDocument;
 

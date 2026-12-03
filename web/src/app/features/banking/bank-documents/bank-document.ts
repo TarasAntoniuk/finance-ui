@@ -1,9 +1,18 @@
 import { InjectionToken } from '@angular/core';
-import { DocumentStatus, Schemas } from '../../../core/api/models';
+import { ContractType, DocumentStatus, Schemas } from '../../../core/api/models';
 
 type PaymentResponse = Schemas['BankPaymentResponseDto'];
 type PaymentRequest = Schemas['BankPaymentRequestDto'];
-type KindSpecificField = 'paymentType' | 'outgoingDocumentNumber';
+type KindSpecificField = 'paymentType' | 'outgoingDocumentNumber' | 'allocations';
+
+/**
+ * Part of a document assigned to one invoice. Payments name a purchase invoice and receipts a sales
+ * invoice; the API layer maps the field.
+ */
+export interface DocumentAllocation {
+  readonly invoiceId: number;
+  readonly amount: number;
+}
 
 /**
  * A bank payment or receipt in one shape. The two DTOs differ only in the names of
@@ -14,11 +23,13 @@ export type BankDocument = Omit<PaymentResponse, KindSpecificField> & {
   readonly status: DocumentStatus;
   readonly type: string;
   readonly documentNumber?: string;
+  readonly allocations?: readonly DocumentAllocation[];
 };
 
 export type BankDocumentRequest = Omit<PaymentRequest, KindSpecificField> & {
   readonly type: string;
   readonly documentNumber?: string;
+  readonly allocations?: readonly DocumentAllocation[];
 };
 
 export type BankDocumentTexts = 'banking.payments' | 'banking.receipts';
@@ -33,18 +44,27 @@ export interface BankDocumentKind {
   readonly numberLabel: string;
   /** The backend enum with labels; overrides the generated schema, whose `allowableValues` are stale. */
   readonly types: Readonly<Record<string, string>>;
-  /** Types that change supplier settlements and so need a supplier contract. */
-  readonly needsContract?: readonly string[];
-  /** Types that settle supplier invoices and may carry invoice allocations. */
-  readonly settlesInvoices?: readonly string[];
+  /** Types that write counterparty settlements, with the type of contract they need. */
+  readonly settlementContracts: Readonly<Partial<Record<string, ContractType>>>;
+  /** Types that settle invoices and may carry invoice allocations. */
+  readonly settlesInvoices: readonly string[];
+  /** Settlement document type of the invoices this kind settles: `PurchaseInvoice`. */
+  readonly settledInvoiceDocument: string;
+  /** Request and response field naming the invoice of an allocation. */
+  readonly allocationField: 'purchaseInvoiceId' | 'salesInvoiceId';
+}
+
+/** The contract type `type` settles under, or null when it writes no settlements. */
+export function contractTypeFor(kind: BankDocumentKind, type: string | null): ContractType | null {
+  return type === null ? null : (kind.settlementContracts[type] ?? null);
 }
 
 export function needsContract(kind: BankDocumentKind, type: string | null): boolean {
-  return type !== null && (kind.needsContract ?? []).includes(type);
+  return contractTypeFor(kind, type) !== null;
 }
 
 export function settlesInvoices(kind: BankDocumentKind, type: string | null): boolean {
-  return type !== null && (kind.settlesInvoices ?? []).includes(type);
+  return type !== null && kind.settlesInvoices.includes(type);
 }
 
 export const BANK_DOCUMENT_KIND = new InjectionToken<BankDocumentKind>('BANK_DOCUMENT_KIND');

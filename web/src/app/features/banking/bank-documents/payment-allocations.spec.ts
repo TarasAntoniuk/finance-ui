@@ -53,8 +53,8 @@ describe('PaymentAllocations', () => {
     block.add(13);
 
     expect(rows()).toEqual([
-      { purchaseInvoiceId: 12, amount: 400 },
-      { purchaseInvoiceId: 13, amount: 600 },
+      { invoiceId: 12, amount: 400 },
+      { invoiceId: 13, amount: 600 },
     ]);
     expect(allocatedTotal(rows())).toBe(1000);
   });

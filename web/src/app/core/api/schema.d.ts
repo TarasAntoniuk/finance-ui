@@ -2750,6 +2750,8 @@ export interface components {
              * @example BANK-REF-123456
              */
             bankReference?: string;
+            /** @description Customer payments only: sales invoices this payment settles. Empty: unpaid invoices are settled oldest due date first; any remainder is the customer's advance. */
+            allocations?: components["schemas"]["SalesInvoiceAllocationDto"][];
             /**
              * Format: int64
              * @description ID of the bank account receiving the funds
@@ -2786,6 +2788,13 @@ export interface components {
              * @example 1
              */
             organizationId: number;
+        };
+        /** @description Part of a customer payment assigned to one sales invoice */
+        SalesInvoiceAllocationDto: {
+            /** Format: int64 */
+            salesInvoiceId: number;
+            /** @example 400 */
+            amount: number;
         };
         /** @description Bank account response with full details and related entities */
         BankAccountResponseDto: {
@@ -2905,6 +2914,8 @@ export interface components {
              * @example BANK-REF-123456
              */
             bankReference?: string;
+            /** @description Customer payments only: sales invoices this payment settles. Empty: unpaid invoices are settled oldest due date first; any remainder is the customer's advance. */
+            allocations?: components["schemas"]["SalesInvoiceAllocationDto"][];
             /**
              * Format: int64
              * @description Unique identifier of the bank receipt

@@ -12,6 +12,7 @@ import {
   Observable,
   catchError,
   combineLatest,
+  distinctUntilChanged,
   firstValueFrom,
   map,
   of,
@@ -24,7 +25,7 @@ import { errorMessage } from '../../../core/errors/error-message';
 import { Notifier } from '../../../core/errors/notifier';
 import { nowForDateTimeInput } from '../../../shared/format/date-time';
 import { optionalText, requiredValue } from '../../../shared/forms/form-values';
-import { PURCHASE_INVOICE_DOCUMENT, OpenItem } from '../../settlements/settlement';
+import { OpenItem } from '../../settlements/settlement';
 import { SettlementsApi } from '../../settlements/settlements.api';
 import { accountLabel } from '../../reference-data/account-label';
 import { contractChoices, contractRef } from '../../reference-data/contract-choices';
@@ -33,6 +34,7 @@ import {
   BankDocument,
   BankDocumentKind,
   BankDocumentRequest,
+  contractTypeFor,
   needsContract,
   settlesInvoices,
   typeOptions,
@@ -125,7 +127,7 @@ export class BankDocumentFormDialog {
       bankReference: [this.existing?.bankReference ?? ''],
       allocations: new FormArray<AllocationForm>(
         (this.existing?.allocations ?? []).map((allocation) =>
-          allocationForm(allocation.purchaseInvoiceId, allocation.amount),
+          allocationForm(allocation.invoiceId, allocation.amount),
         ),
       ),
     },
@@ -191,7 +193,7 @@ export class BankDocumentFormDialog {
       this.currencies().find((currency) => currency.id === this.formValue().currencyId)?.code ?? '',
   );
   protected readonly contracts = contractChoices(
-    'SUPPLIER',
+    computed(() => contractTypeFor(this.kind, this.formValue().type)),
     this.form.controls.contractId,
     computed(() => (this.needsContract() ? this.formValue().counterpartyId : null)),
     computed(() => ({
@@ -206,6 +208,10 @@ export class BankDocumentFormDialog {
       ),
     ),
   );
+  protected readonly noContractHint = computed(() => {
+    const type = contractTypeFor(this.kind, this.formValue().type);
+    return type ? translate(`banking.documents.noContract.${type}`) : '';
+  });
   protected readonly lacksContract = computed(
     () =>
       this.needsContract() &&
@@ -224,6 +230,13 @@ export class BankDocumentFormDialog {
     this.form.controls.type.valueChanges
       .pipe(startWith(this.form.controls.type.value), takeUntilDestroyed(destroyRef))
       .subscribe((type) => this.requireContractFor(type));
+    this.form.controls.type.valueChanges
+      .pipe(
+        map((type) => contractTypeFor(this.kind, type)),
+        distinctUntilChanged(),
+        takeUntilDestroyed(destroyRef),
+      )
+      .subscribe(() => this.form.controls.contractId.reset());
     this.form.controls.organizationId.valueChanges
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe(() => this.form.controls.accountId.reset());
@@ -276,7 +289,7 @@ export class BankDocumentFormDialog {
       map((items) =>
         items.filter(
           (item) =>
-            item.documentType === PURCHASE_INVOICE_DOCUMENT &&
+            item.documentType === this.kind.settledInvoiceDocument &&
             item.contractId === contractId &&
             item.openAmount > 0,
         ),

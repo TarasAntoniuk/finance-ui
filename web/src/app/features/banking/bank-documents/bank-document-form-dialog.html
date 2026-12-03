@@ -61,7 +61,7 @@
           }
         </mat-select>
         @if (lacksContract()) {
-          <mat-hint>{{ 'banking.documents.noSupplierContract' | translate }}</mat-hint>
+          <mat-hint>{{ noContractHint() }}</mat-hint>
         }
         <mat-error>{{ 'validation.required' | translate }}</mat-error>
       </mat-form-field>

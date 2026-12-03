@@ -56,6 +56,7 @@ describe('BankDocumentFormDialog', () => {
         { documentType: 'PurchaseInvoice', documentId: 13, contractId: 3, openAmount: 900 },
         { documentType: 'PurchaseInvoice', documentId: 14, contractId: 8, openAmount: 70 },
         { documentType: 'BankPayment', documentId: 4, contractId: 3, openAmount: -50 },
+        { documentType: 'SalesInvoice', documentId: 21, contractId: 3, openAmount: 1200 },
       ]),
     );
     TestBed.configureTestingModule({
@@ -220,7 +221,7 @@ describe('BankDocumentFormDialog', () => {
 
     expect(api.create).toHaveBeenCalledWith(
       PAYMENTS,
-      expect.objectContaining({ allocations: [{ purchaseInvoiceId: 12, amount: 400 }] }),
+      expect.objectContaining({ allocations: [{ invoiceId: 12, amount: 400 }] }),
     );
   });
 
@@ -283,6 +284,69 @@ describe('BankDocumentFormDialog', () => {
 
     expect(api.create).not.toHaveBeenCalled();
     expect(text(fixture)).toContain('No active supplier contract with this counterparty');
+  });
+
+  it('settles sales invoices from a customer payment under a customer contract', async () => {
+    api.create.mockReturnValue(of({ id: 99 }));
+    const fixture = render({ kind: RECEIPTS });
+    form(fixture).patchValue({
+      transactionDateTime: '2026-11-26T10:30',
+      type: 'CUSTOMER_PAYMENT',
+      accountId: 11,
+      counterpartyId: 5,
+      amount: 1500,
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const offered = (
+      fixture.componentInstance as unknown as { openInvoices(): { documentId: number }[] }
+    )
+      .openInvoices()
+      .map((invoice) => invoice.documentId);
+    allocations(fixture).push(allocationForm(21, 1200, 1200));
+    await save(fixture);
+
+    expect(contracts).toHaveBeenCalledWith(5, 'CUSTOMER');
+    expect(offered).toEqual([21]);
+    expect(text(fixture)).toContain('Invoices settled');
+    expect(api.create).toHaveBeenCalledWith(
+      RECEIPTS,
+      expect.objectContaining({ contractId: 3, allocations: [{ invoiceId: 21, amount: 1200 }] }),
+    );
+  });
+
+  it('refunds a customer advance under a customer contract, without allocations', async () => {
+    api.create.mockReturnValue(of({ id: 99 }));
+    const fixture = render();
+    form(fixture).patchValue({
+      transactionDateTime: '2026-11-26T10:30',
+      type: 'CUSTOMER_REFUND',
+      accountId: 11,
+      counterpartyId: 5,
+      amount: 200,
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    await save(fixture);
+
+    expect(contracts).toHaveBeenCalledWith(5, 'CUSTOMER');
+    expect(text(fixture)).not.toContain('Invoices settled');
+    expect(api.create).toHaveBeenCalledWith(
+      PAYMENTS,
+      expect.objectContaining({ contractId: 3, allocations: undefined }),
+    );
+  });
+
+  it('points to the contracts page with the customer side when a customer has none', async () => {
+    const fixture = render({ kind: RECEIPTS });
+    contracts.mockReturnValue(of([]));
+    form(fixture).patchValue({ type: 'CUSTOMER_PAYMENT', counterpartyId: 5 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(text(fixture)).toContain('No active customer contract with this counterparty');
   });
 
   it('asks for a contract on supplier refunds', async () => {
