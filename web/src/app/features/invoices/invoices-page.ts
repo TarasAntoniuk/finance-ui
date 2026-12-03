@@ -1,3 +1,4 @@
+import { TranslatePipe, translate } from '../../core/i18n/translate';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -54,8 +55,9 @@ export function invoiceColumns(kind: InvoiceKind): readonly Column<InvoiceSummar
   return [
     {
       key: 'number',
-      header: 'Number',
-      value: (invoice) => invoice.number ?? (kind.numberedOnPosting ? 'Not numbered yet' : '—'),
+      header: translate('invoices.number'),
+      value: (invoice) =>
+        invoice.number ?? (kind.numberedOnPosting ? translate('invoices.notNumbered') : '—'),
       role: 'title',
     },
     {
@@ -66,20 +68,33 @@ export function invoiceColumns(kind: InvoiceKind): readonly Column<InvoiceSummar
     },
     {
       key: 'contract',
-      header: 'Contract',
+      header: translate('field.contract'),
       value: (invoice) => invoice.contractNumber ?? '—',
     },
-    { key: 'issued', header: 'Issue date', value: (invoice) => formatDate(invoice.issueDate) },
-    { key: 'due', header: 'Due date', value: (invoice) => formatDate(invoice.dueDate) },
+    {
+      key: 'issued',
+      header: translate('invoices.issueDate'),
+      value: (invoice) => formatDate(invoice.issueDate),
+    },
+    {
+      key: 'due',
+      header: translate('invoices.dueDate'),
+      value: (invoice) => formatDate(invoice.dueDate),
+    },
     {
       key: 'gross',
-      header: 'Gross total',
+      header: translate('invoices.grossTotal'),
       value: (invoice) => formatMoney(invoice.totalGross, invoice.currencyCode),
       align: 'end',
       nowrap: true,
       role: 'trailing',
     },
-    { key: 'status', header: 'Status', value: (invoice) => invoice.status, role: 'status' },
+    {
+      key: 'status',
+      header: translate('field.status'),
+      value: (invoice) => invoice.status,
+      role: 'status',
+    },
   ];
 }
 
@@ -104,6 +119,7 @@ interface ListQuery {
     MatMenuModule,
     MatPaginatorModule,
     MatSelectModule,
+    TranslatePipe,
   ],
   templateUrl: './invoices-page.html',
   styles: `
@@ -131,7 +147,9 @@ export class InvoicesPage {
   protected readonly statusFilters = STATUS_FILTERS;
   protected readonly pageSizeOptions = PAGE_SIZE_OPTIONS;
   protected readonly actionLabels = INVOICE_ACTION_LABELS;
-  protected readonly createLabel = computed(() => (this.auth.canWrite() ? 'New invoice' : ''));
+  protected readonly createLabel = computed(() =>
+    this.auth.canWrite() ? translate('invoices.create') : '',
+  );
   private readonly allCounterparties = toSignal(inject(ReferenceDataApi).counterparties(), {
     initialValue: [],
   });
@@ -204,7 +222,7 @@ export class InvoicesPage {
         await this.router.navigate([this.kind.route, invoice.id]);
         return;
       case 'post':
-        await this.run(this.api.post(this.kind, invoice.id), 'Invoice posted');
+        await this.run(this.api.post(this.kind, invoice.id), translate('invoices.posted'));
         return;
       case 'unpost':
         await this.unpost(invoice);
@@ -217,24 +235,24 @@ export class InvoicesPage {
 
   private async unpost(invoice: InvoiceSummary): Promise<void> {
     const confirmed = await this.confirmation.ask({
-      title: 'Unpost invoice?',
+      title: translate('invoices.unpostTitle'),
       message: this.kind.unpostMessage,
-      confirmLabel: 'Unpost',
+      confirmLabel: translate('action.unpost'),
     });
     if (confirmed) {
-      await this.run(this.api.unpost(this.kind, invoice.id), 'Invoice returned to draft');
+      await this.run(this.api.unpost(this.kind, invoice.id), translate('invoices.returnedToDraft'));
     }
   }
 
   private async remove(invoice: InvoiceSummary): Promise<void> {
     const confirmed = await this.confirmation.ask({
-      title: 'Delete invoice?',
-      message: 'The draft is removed permanently.',
-      confirmLabel: 'Delete',
+      title: translate('invoices.deleteTitle'),
+      message: translate('document.deleteDraftMessage'),
+      confirmLabel: translate('action.delete'),
       destructive: true,
     });
     if (confirmed) {
-      await this.run(this.api.delete(this.kind, invoice.id), 'Invoice deleted');
+      await this.run(this.api.delete(this.kind, invoice.id), translate('invoices.deleted'));
     }
   }
 

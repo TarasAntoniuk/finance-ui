@@ -112,7 +112,7 @@ function invoiceEditorRoutes(kind: InvoiceKind): Route[] {
   return [
     {
       path: `${path}/new`,
-      title: `New ${kind.noun}`,
+      title: kind.createTitle,
       canMatch: [writerGuard],
       loadComponent: invoiceEditor,
       providers,

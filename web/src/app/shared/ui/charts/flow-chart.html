@@ -1,10 +1,14 @@
 <div class="chart-top">
   <div class="legend" aria-hidden="true">
-    <span class="legend__item"><i class="swatch swatch--received"></i>Received</span>
-    <span class="legend__item"><i class="swatch swatch--paid"></i>Paid</span>
+    <span class="legend__item"
+      ><i class="swatch swatch--received"></i>{{ 'charts.received' | translate }}</span
+    >
+    <span class="legend__item"
+      ><i class="swatch swatch--paid"></i>{{ 'charts.paid' | translate }}</span
+    >
   </div>
   <button type="button" class="view-toggle" (click)="showTable.set(!showTable())">
-    {{ showTable() ? 'Show as chart' : 'Show as table' }}
+    {{ (showTable() ? 'charts.showChart' : 'charts.showTable') | translate }}
   </button>
 </div>
 
@@ -44,8 +48,14 @@
     @if (tooltip(); as tip) {
       <div class="tooltip" [style.left.%]="tooltipLeft(tip.index)">
         <strong>{{ tip.point.label }}</strong>
-        <span><i class="swatch swatch--received"></i>Received {{ money(tip.point.received) }}</span>
-        <span><i class="swatch swatch--paid"></i>Paid {{ money(tip.point.paid) }}</span>
+        <span
+          ><i class="swatch swatch--received"></i>{{ 'charts.received' | translate }}
+          {{ money(tip.point.received) }}</span
+        >
+        <span
+          ><i class="swatch swatch--paid"></i>{{ 'charts.paid' | translate }}
+          {{ money(tip.point.paid) }}</span
+        >
       </div>
     }
   </div>
@@ -59,16 +69,15 @@
 
 <table class="flow-table" [class.visually-hidden]="!showTable()">
   <caption>
-    Money received and paid per month,
     {{
-      currency()
+      'charts.flowCaption' | translate: { currency: currency() }
     }}
   </caption>
   <thead>
     <tr>
-      <th scope="col">Month</th>
-      <th scope="col">Received</th>
-      <th scope="col">Paid</th>
+      <th scope="col">{{ 'charts.month' | translate }}</th>
+      <th scope="col">{{ 'charts.received' | translate }}</th>
+      <th scope="col">{{ 'charts.paid' | translate }}</th>
     </tr>
   </thead>
   <tbody>

@@ -1,5 +1,5 @@
 <header class="intro">
-  <h1>Overview</h1>
+  <h1>{{ 'dashboard.title' | translate }}</h1>
   <p>
     @if (organizationName()) {
       {{ organizationName() }} ·
@@ -15,7 +15,7 @@
     }
   </section>
 } @else if (source()) {
-  <section class="headlines" aria-label="This month at a glance">
+  <section class="headlines" [attr.aria-label]="'dashboard.atAGlance' | translate">
     @for (headline of headlines(); track headline.label; let first = $first) {
       <article class="headline" [class.headline--primary]="first">
         <span class="headline__label">{{ headline.label }}</span>
@@ -28,42 +28,40 @@
   @if (drafts() > 0) {
     <a class="notice" routerLink="/bank-payments">
       <mat-icon>pending_actions</mat-icon>
-      <span>
-        {{ drafts() }} {{ drafts() === 1 ? 'document is' : 'documents are' }} waiting to be posted
-      </span>
+      <span>{{ draftsNotice() }}</span>
       <mat-icon class="notice__arrow">chevron_right</mat-icon>
     </a>
   }
 
   <section class="card">
-    <h2>Money in and out</h2>
-    <p class="card__subtitle">Last {{ flows().length }} months, {{ currency() }}</p>
+    <h2>{{ 'dashboard.moneyInOut' | translate }}</h2>
+    <p class="card__subtitle">{{ trendCaption() }}</p>
     <app-flow-chart [points]="flows()" [currency]="currency()" />
   </section>
 
   <div class="pair">
     <section class="card">
-      <h2>Who paid us</h2>
-      <p class="card__subtitle">Largest payers this month</p>
+      <h2>{{ 'dashboard.whoPaid' | translate }}</h2>
+      <p class="card__subtitle">{{ 'dashboard.largestPayers' | translate }}</p>
       <app-bar-list
         [items]="topCustomers()"
         [currency]="currency()"
         tone="received"
-        emptyMessage="No money received this month yet."
+        [emptyMessage]="'dashboard.noneReceived' | translate"
       />
     </section>
 
     <section class="card">
-      <h2>Where the money went</h2>
-      <p class="card__subtitle">Spending by category this month</p>
+      <h2>{{ 'dashboard.whereMoneyWent' | translate }}</h2>
+      <p class="card__subtitle">{{ 'dashboard.spendingByCategory' | translate }}</p>
       <app-bar-list
         [items]="spending()"
         [currency]="currency()"
         tone="paid"
-        emptyMessage="Nothing paid this month yet."
+        [emptyMessage]="'dashboard.nonePaid' | translate"
       />
     </section>
   </div>
 } @else {
-  <p class="unavailable">The overview could not be loaded. Try again in a moment.</p>
+  <p class="unavailable">{{ 'dashboard.unavailable' | translate }}</p>
 }

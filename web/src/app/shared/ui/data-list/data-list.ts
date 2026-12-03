@@ -1,3 +1,4 @@
+import { translate } from '../../../core/i18n/translate';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, contentChild, inject, input, output } from '@angular/core';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -20,7 +21,7 @@ export class DataList<T> {
   readonly items = input.required<readonly T[]>();
   readonly columns = input.required<readonly Column<T>[]>();
   readonly loading = input(false);
-  readonly emptyMessage = input('Nothing to show yet.');
+  readonly emptyMessage = input(translate('dataList.empty'));
   readonly rowSelected = output<T>();
 
   protected readonly isHandset = inject(Viewport).isHandset;

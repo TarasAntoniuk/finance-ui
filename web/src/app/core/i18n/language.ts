@@ -36,5 +36,7 @@ export const ACTIVE_LANGUAGE: Language = resolveLanguage(
   typeof navigator === 'undefined' ? [] : navigator.languages,
 );
 
+export const localeOf = (language: Language): string => LOCALES[language];
+
 /** BCP 47 locale for `Intl` formatting in the active language. */
-export const activeLocale = (): string => LOCALES[ACTIVE_LANGUAGE];
+export const activeLocale = (): string => localeOf(ACTIVE_LANGUAGE);

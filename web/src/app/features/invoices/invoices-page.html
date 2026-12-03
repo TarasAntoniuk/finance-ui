@@ -4,7 +4,7 @@
   <mat-form-field appearance="outline" class="counterparty-filter" subscriptSizing="dynamic">
     <mat-label>{{ kind.counterpartyLabel }}</mat-label>
     <mat-select [value]="counterpartyId()" (selectionChange)="filterByCounterparty($event.value)">
-      <mat-option [value]="null">All</mat-option>
+      <mat-option [value]="null">{{ 'status.ALL' | translate }}</mat-option>
       @for (counterparty of counterparties(); track counterparty.id) {
         <mat-option [value]="counterparty.id">{{ counterparty.name }}</mat-option>
       }
@@ -12,7 +12,7 @@
   </mat-form-field>
 
   <mat-chip-listbox
-    aria-label="Filter by status"
+    [attr.aria-label]="'action.filterByStatus' | translate"
     [value]="status()"
     (change)="filterByStatus($event.value)"
   >
@@ -28,13 +28,13 @@
   [items]="page().content"
   [columns]="columns"
   [loading]="loading()"
-  emptyMessage="No invoices match this filter."
+  [emptyMessage]="'invoices.empty' | translate"
   (rowSelected)="view($event)"
 >
   <ng-template appRowActions let-invoice>
     <button
       mat-icon-button
-      aria-label="Row actions"
+      [attr.aria-label]="'action.rowActions' | translate"
       [matMenuTriggerFor]="menu"
       (click)="$event.stopPropagation()"
     >
@@ -43,7 +43,7 @@
     <mat-menu #menu="matMenu" xPosition="before">
       <button mat-menu-item (click)="view(invoice)">
         <mat-icon>visibility</mat-icon>
-        <span>View</span>
+        <span>{{ 'action.view' | translate }}</span>
       </button>
       @for (action of actionsFor(invoice); track action) {
         <button mat-menu-item (click)="perform(action, invoice)">

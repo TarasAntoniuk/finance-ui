@@ -1,3 +1,4 @@
+import { translate } from '../../core/i18n/translate';
 import { InjectionToken } from '@angular/core';
 import { ContractType, DocumentStatus, Schemas, VatCategory } from '../../core/api/models';
 
@@ -48,7 +49,7 @@ export interface InvoiceKind {
   /** App route of the list; the editor lives under it. */
   readonly route: string;
   readonly title: string;
-  readonly noun: string;
+  readonly createTitle: string;
   /** Request and filter field naming the counterparty. */
   readonly counterpartyField: 'supplierId' | 'customerId';
   readonly counterpartyLabel: string;
@@ -66,7 +67,9 @@ export const INVOICE_KIND = new InjectionToken<InvoiceKind>('INVOICE_KIND');
 export const MAX_INVOICE_LINES = 500;
 
 export function invoiceTitle(invoice: { readonly number?: string }): string {
-  return invoice.number ? `Invoice ${invoice.number}` : 'Invoice';
+  return invoice.number
+    ? translate('invoices.numbered', { number: invoice.number })
+    : translate('invoices.untitled');
 }
 
 export type InvoiceAction = 'edit' | 'post' | 'unpost' | 'delete';
@@ -101,8 +104,8 @@ export function invoiceActions(
 export const INVOICE_ACTION_LABELS: Readonly<
   Record<InvoiceAction, { label: string; icon: string }>
 > = {
-  edit: { label: 'Edit', icon: 'edit' },
-  post: { label: 'Post', icon: 'task_alt' },
-  unpost: { label: 'Unpost', icon: 'undo' },
-  delete: { label: 'Delete', icon: 'delete' },
+  edit: { label: translate('action.edit'), icon: 'edit' },
+  post: { label: translate('action.post'), icon: 'task_alt' },
+  unpost: { label: translate('action.unpost'), icon: 'undo' },
+  delete: { label: translate('action.delete'), icon: 'delete' },
 };

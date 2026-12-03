@@ -3,7 +3,7 @@
 <mat-dialog-content>
   <form id="bank-account-form" class="form-grid" [formGroup]="form" (ngSubmit)="save()">
     <mat-form-field appearance="outline">
-      <mat-label>Holder type</mat-label>
+      <mat-label>{{ 'banking.accounts.holderType' | translate }}</mat-label>
       <mat-select formControlName="holderType">
         @for (type of holderTypes; track type.value) {
           <mat-option [value]="type.value">{{ type.label }}</mat-option>
@@ -12,50 +12,52 @@
     </mat-form-field>
 
     <mat-form-field appearance="outline">
-      <mat-label>Holder</mat-label>
+      <mat-label>{{ 'banking.accounts.holder' | translate }}</mat-label>
       <mat-select formControlName="holderId">
         @for (holder of holders(); track holder.id) {
           <mat-option [value]="holder.id">{{ holder.name }}</mat-option>
         }
       </mat-select>
-      <mat-error>Required</mat-error>
+      <mat-error>{{ 'validation.required' | translate }}</mat-error>
     </mat-form-field>
 
     <mat-form-field appearance="outline">
-      <mat-label>Account number (IBAN)</mat-label>
+      <mat-label>{{ 'banking.accounts.iban' | translate }}</mat-label>
       <input matInput formControlName="accountNumber" autocomplete="off" />
-      <mat-error>Required, at most 34 characters</mat-error>
+      <mat-error>{{
+        'validation.requiredMaxLength' | translate: { max: accountNumberMaxLength }
+      }}</mat-error>
     </mat-form-field>
 
     <mat-form-field appearance="outline">
-      <mat-label>Account name</mat-label>
+      <mat-label>{{ 'banking.accounts.accountName' | translate }}</mat-label>
       <input matInput formControlName="accountName" />
-      <mat-error>At most 200 characters</mat-error>
+      <mat-error>{{ 'validation.maxLength' | translate: { max: accountNameMaxLength } }}</mat-error>
     </mat-form-field>
 
     <mat-form-field appearance="outline">
-      <mat-label>Bank</mat-label>
+      <mat-label>{{ 'field.bank' | translate }}</mat-label>
       <mat-select formControlName="bankId">
         @for (bank of banks(); track bank.id) {
           <mat-option [value]="bank.id">{{ bank.name }} · {{ bank.swiftCode }}</mat-option>
         }
       </mat-select>
-      <mat-error>Required</mat-error>
+      <mat-error>{{ 'validation.required' | translate }}</mat-error>
     </mat-form-field>
 
     <mat-form-field appearance="outline">
-      <mat-label>Currency</mat-label>
+      <mat-label>{{ 'field.currency' | translate }}</mat-label>
       <mat-select formControlName="currencyId">
         @for (currency of currencies(); track currency.id) {
           <mat-option [value]="currency.id">{{ currency.code }} · {{ currency.name }}</mat-option>
         }
       </mat-select>
-      <mat-error>Required</mat-error>
+      <mat-error>{{ 'validation.required' | translate }}</mat-error>
     </mat-form-field>
 
     @if (isEdit) {
       <mat-form-field appearance="outline">
-        <mat-label>Status</mat-label>
+        <mat-label>{{ 'field.status' | translate }}</mat-label>
         <mat-select formControlName="status">
           @for (status of statuses; track status.value) {
             <mat-option [value]="status.value">{{ status.label }}</mat-option>
@@ -65,18 +67,18 @@
     }
 
     <mat-checkbox class="form-grid__wide" formControlName="isDefault">
-      Default account for this holder
+      {{ 'banking.accounts.isDefault' | translate }}
     </mat-checkbox>
   </form>
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
-  <button mat-button mat-dialog-close type="button">Cancel</button>
+  <button mat-button mat-dialog-close type="button">{{ 'common.cancel' | translate }}</button>
   <button mat-flat-button type="submit" form="bank-account-form" [disabled]="saving()">
     @if (saving()) {
       <mat-spinner diameter="20" />
     } @else {
-      {{ isEdit ? 'Save' : 'Create' }}
+      {{ (isEdit ? 'action.save' : 'action.create') | translate }}
     }
   </button>
 </mat-dialog-actions>

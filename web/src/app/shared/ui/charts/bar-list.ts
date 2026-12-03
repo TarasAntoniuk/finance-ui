@@ -1,3 +1,4 @@
+import { translate } from '../../../core/i18n/translate';
 import { Component, computed, input } from '@angular/core';
 import { formatCurrencyWhole } from '../../format/money';
 import { percentOf } from './nice-scale';
@@ -77,7 +78,7 @@ export class BarList {
   readonly items = input.required<readonly BarListItem[]>();
   readonly currency = input.required<string>();
   readonly tone = input<'received' | 'paid'>('received');
-  readonly emptyMessage = input('Nothing this month yet.');
+  readonly emptyMessage = input(translate('charts.nothingThisMonth'));
 
   protected readonly rows = computed(() => {
     const max = Math.max(0, ...this.items().map((item) => item.amount));

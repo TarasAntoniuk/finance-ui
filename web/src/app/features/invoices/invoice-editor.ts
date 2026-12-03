@@ -1,3 +1,4 @@
+import { TranslatePipe, translate } from '../../core/i18n/translate';
 import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -23,6 +24,7 @@ import { contractChoices, contractRef } from '../reference-data/contract-choices
 import { ReferenceDataApi } from '../reference-data/reference-data.api';
 import {
   InvoiceLineForm,
+  MAX_LINE_DESCRIPTION,
   applyItemDefaults,
   invoiceLineForm,
   toLineRequest,
@@ -61,6 +63,7 @@ const MAX_NOTE = 500;
     MatProgressBarModule,
     MatProgressSpinnerModule,
     MatSelectModule,
+    TranslatePipe,
   ],
   templateUrl: './invoice-editor.html',
   styleUrl: './invoice-editor.scss',
@@ -84,6 +87,10 @@ export class InvoiceEditor {
     label,
   }));
   protected readonly maxLines = MAX_INVOICE_LINES;
+  protected readonly maxInvoiceNumber = MAX_INVOICE_NUMBER;
+  protected readonly maxBuyerReference = MAX_BUYER_REFERENCE;
+  protected readonly maxNote = MAX_NOTE;
+  protected readonly maxLineDescription = MAX_LINE_DESCRIPTION;
   protected readonly formatPercent = formatPercent;
 
   protected readonly invoice = signal<Invoice | null>(null);
@@ -188,7 +195,11 @@ export class InvoiceEditor {
   });
   protected readonly title = computed(() => {
     const invoice = this.invoice();
-    return invoice ? invoiceTitle(invoice) : this.isNew() ? `New ${this.kind.noun}` : 'Invoice';
+    return invoice
+      ? invoiceTitle(invoice)
+      : this.isNew()
+        ? this.kind.createTitle
+        : translate('invoices.untitled');
   });
   protected readonly showsServerTotals = computed(() => this.invoice() !== null && !this.edited());
   protected readonly totals = computed<InvoiceTotals>(() => {
@@ -261,11 +272,11 @@ export class InvoiceEditor {
       const request = this.toRequest();
       if (existing) {
         this.show(await firstValueFrom(this.api.update(this.kind, existing.id, request)));
-        this.notifier.success('Invoice saved');
+        this.notifier.success(translate('invoices.saved'));
         return;
       }
       const created = await firstValueFrom(this.api.create(this.kind, request));
-      this.notifier.success('Invoice created');
+      this.notifier.success(translate('invoices.created'));
       await this.router.navigate([this.kind.route, created.id], { replaceUrl: true });
     } catch (error) {
       const message = errorMessage(error);

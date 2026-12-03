@@ -1,3 +1,4 @@
+import { TranslatePipe, translate } from '../../../core/i18n/translate';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -35,15 +36,15 @@ type HolderFilter = HolderType | typeof ALL_HOLDERS;
 type HolderNames = ReadonlyMap<string, string>;
 
 export const HOLDER_FILTERS: readonly { label: string; value: HolderFilter }[] = [
-  { label: 'All', value: ALL_HOLDERS },
-  { label: 'Organizations', value: 'ORGANIZATION' },
-  { label: 'Counterparties', value: 'COUNTERPARTY' },
+  { label: translate('status.ALL'), value: ALL_HOLDERS },
+  { label: translate('banking.accounts.organizations'), value: 'ORGANIZATION' },
+  { label: translate('banking.accounts.counterparties'), value: 'COUNTERPARTY' },
 ];
 
 export const STATUS_ACTIONS: readonly { status: AccountStatus; label: string; icon: string }[] = [
-  { status: 'ACTIVE', label: 'Activate', icon: 'check_circle' },
-  { status: 'INACTIVE', label: 'Deactivate', icon: 'pause_circle' },
-  { status: 'CLOSED', label: 'Close', icon: 'block' },
+  { status: 'ACTIVE', label: translate('action.activate'), icon: 'check_circle' },
+  { status: 'INACTIVE', label: translate('action.deactivate'), icon: 'pause_circle' },
+  { status: 'CLOSED', label: translate('banking.accounts.close'), icon: 'block' },
 ];
 
 export function holderKey(type: HolderType, id: number): string {
@@ -54,29 +55,33 @@ export function accountColumns(holderNames: () => HolderNames): readonly Column<
   return [
     {
       key: 'number',
-      header: 'Account number',
+      header: translate('banking.accounts.accountNumber'),
       value: (account) =>
         account.isDefault ? `${account.accountNumber} ${DEFAULT_MARK}` : account.accountNumber,
       role: 'title',
       nowrap: true,
     },
-    { key: 'name', header: 'Name', value: (account) => account.accountName ?? '—' },
+    {
+      key: 'name',
+      header: translate('field.name'),
+      value: (account) => account.accountName ?? '—',
+    },
     {
       key: 'holder',
-      header: 'Holder',
+      header: translate('banking.accounts.holder'),
       value: (account) => holderNames().get(holderKey(account.holderType, account.holderId)) ?? '—',
       role: 'subtitle',
     },
-    { key: 'bank', header: 'Bank', value: (account) => account.bank?.name ?? '—' },
+    { key: 'bank', header: translate('field.bank'), value: (account) => account.bank?.name ?? '—' },
     {
       key: 'currency',
-      header: 'Currency',
+      header: translate('field.currency'),
       value: (account) => account.currency?.code ?? '—',
       role: 'trailing',
     },
     {
       key: 'status',
-      header: 'Status',
+      header: translate('field.status'),
       value: (account) => account.status ?? 'ACTIVE',
       role: 'status',
     },
@@ -94,6 +99,7 @@ export function accountColumns(holderNames: () => HolderNames): readonly Column<
     MatIconModule,
     MatMenuModule,
     MatPaginatorModule,
+    TranslatePipe,
   ],
   templateUrl: './bank-accounts-page.html',
   styles: `
@@ -115,7 +121,9 @@ export class BankAccountsPage {
 
   protected readonly canWrite = inject(AuthService).canWrite;
   protected readonly isHandset = inject(Viewport).isHandset;
-  protected readonly createLabel = computed(() => (this.canWrite() ? 'New account' : ''));
+  protected readonly createLabel = computed(() =>
+    this.canWrite() ? translate('banking.accounts.create') : '',
+  );
   protected readonly holderFilters = HOLDER_FILTERS;
   protected readonly statusActions = STATUS_ACTIONS;
   protected readonly pageSizeOptions = PAGE_SIZE_OPTIONS;
@@ -180,14 +188,22 @@ export class BankAccountsPage {
   }
 
   protected async changeStatus(account: BankAccount, status: AccountStatus): Promise<void> {
-    await this.run(this.api.changeStatus(account.id, status), 'Account status changed');
+    await this.run(
+      this.api.changeStatus(account.id, status),
+      translate('banking.accounts.statusChanged'),
+    );
   }
 
   protected async toggleDefault(account: BankAccount): Promise<void> {
     const action = account.isDefault
       ? this.api.unsetDefault(account.id)
       : this.api.setDefault(account.id);
-    await this.run(action, account.isDefault ? 'Default removed' : 'Default account set');
+    await this.run(
+      action,
+      account.isDefault
+        ? translate('banking.accounts.defaultRemoved')
+        : translate('banking.accounts.defaultSet'),
+    );
   }
 
   private async openForm(data: BankAccountFormData): Promise<void> {
@@ -199,7 +215,9 @@ export class BankAccountsPage {
       { data, ...formDialogSize(this.isHandset()) },
     );
     if (await firstValueFrom(reference.afterClosed())) {
-      this.notifier.success(data.account ? 'Account saved' : 'Account created');
+      this.notifier.success(
+        data.account ? translate('banking.accounts.saved') : translate('banking.accounts.created'),
+      );
       this.reload();
     }
   }

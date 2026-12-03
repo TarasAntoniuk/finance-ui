@@ -1,3 +1,4 @@
+import { translate } from '../../core/i18n/translate';
 import { activeLocale } from '../../core/i18n/language';
 import { BankDocument } from '../banking/bank-documents/bank-document';
 
@@ -61,7 +62,7 @@ export function rankBy(
     return ranked;
   }
   const other = ranked.slice(limit - 1).reduce((total, item) => total + item.amount, 0);
-  return [...ranked.slice(0, limit - 1), { label: 'Other', amount: other }];
+  return [...ranked.slice(0, limit - 1), { label: translate('dashboard.other'), amount: other }];
 }
 
 /** Relative change in percent, or null when there is nothing to compare with. */

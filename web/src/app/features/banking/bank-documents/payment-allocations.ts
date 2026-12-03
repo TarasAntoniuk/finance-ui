@@ -1,3 +1,4 @@
+import { TranslatePipe, translate } from '../../../core/i18n/translate';
 import { Component, input } from '@angular/core';
 import { FormArray, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -28,14 +29,12 @@ import {
     MatIconModule,
     MatInputModule,
     MatSelectModule,
+    TranslatePipe,
   ],
   template: `
-    <section class="allocations" aria-label="Invoices settled">
-      <h3 class="allocations__title">Invoices settled</h3>
-      <p class="allocations__hint">
-        Leave empty to settle unpaid invoices oldest due date first. Whatever is left of the payment
-        becomes a prepayment.
-      </p>
+    <section class="allocations" [attr.aria-label]="'banking.allocations.title' | translate">
+      <h3 class="allocations__title">{{ 'banking.allocations.title' | translate }}</h3>
+      <p class="allocations__hint">{{ 'banking.allocations.hint' | translate }}</p>
 
       @for (allocation of allocations().controls; track allocation; let index = $index) {
         <div class="allocation" [formGroup]="allocation">
@@ -46,7 +45,7 @@ import {
             }}</span>
           </div>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-label>Amount</mat-label>
+            <mat-label>{{ 'field.amount' | translate }}</mat-label>
             <input
               matInput
               type="number"
@@ -54,9 +53,14 @@ import {
               step="0.01"
               formControlName="amount"
             />
-            <mat-error>Above 0, at most the open amount</mat-error>
+            <mat-error>{{ 'banking.allocations.amountError' | translate }}</mat-error>
           </mat-form-field>
-          <button mat-icon-button type="button" aria-label="Remove invoice" (click)="remove(index)">
+          <button
+            mat-icon-button
+            type="button"
+            [attr.aria-label]="'banking.allocations.remove' | translate"
+            (click)="remove(index)"
+          >
             <mat-icon>close</mat-icon>
           </button>
         </div>
@@ -64,7 +68,7 @@ import {
 
       @if (available().length > 0) {
         <mat-form-field appearance="outline" class="allocations__add" subscriptSizing="dynamic">
-          <mat-label>Add an unpaid invoice</mat-label>
+          <mat-label>{{ 'banking.allocations.add' | translate }}</mat-label>
           <mat-select
             [value]="null"
             (selectionChange)="add($event.value); $event.source.value = null"
@@ -77,14 +81,17 @@ import {
           </mat-select>
         </mat-form-field>
       } @else if (invoices().length === 0) {
-        <p class="allocations__hint">No unpaid invoices under this contract.</p>
+        <p class="allocations__hint">{{ 'banking.allocations.none' | translate }}</p>
       }
 
       @if (allocations().length > 0) {
         <p class="allocations__total" [class.allocations__total--error]="exceeded()">
-          Allocated {{ money(allocated()) }} of {{ money(paymentAmount()) }}
+          {{
+            'banking.allocations.allocated'
+              | translate: { allocated: money(allocated()), total: money(paymentAmount()) }
+          }}
           @if (exceeded()) {
-            — more than the payment amount
+            {{ 'banking.allocations.exceeded' | translate }}
           }
         </p>
       }
@@ -172,16 +179,21 @@ export class PaymentAllocations {
   }
 
   protected invoiceLabel(invoiceId: number): string {
-    return `Invoice #${invoiceId}`;
+    return translate('banking.allocations.invoice', { id: invoiceId });
   }
 
   protected invoiceMeta(invoiceId: number): string {
     const invoice = this.invoices().find((candidate) => candidate.documentId === invoiceId);
     if (!invoice) {
-      return 'No longer open';
+      return translate('banking.allocations.noLongerOpen');
     }
-    const due = invoice.dueDate ? `due ${formatDate(invoice.dueDate)}` : 'no due date';
-    return `${due} · ${this.money(invoice.openAmount)} open`;
+    const due = invoice.dueDate
+      ? translate('banking.allocations.due', { date: formatDate(invoice.dueDate) })
+      : translate('banking.allocations.noDueDate');
+    return translate('banking.allocations.openAmount', {
+      due,
+      amount: this.money(invoice.openAmount),
+    });
   }
 
   protected money(amount: number | null): string {

@@ -1,8 +1,12 @@
-<app-page-header title="Bank accounts" [createLabel]="createLabel()" (create)="create()" />
+<app-page-header
+  [title]="'banking.accounts.title' | translate"
+  [createLabel]="createLabel()"
+  (create)="create()"
+/>
 
 <mat-chip-listbox
   class="filters"
-  aria-label="Filter by holder"
+  [attr.aria-label]="'banking.accounts.filterByHolder' | translate"
   [value]="holderFilter()"
   (change)="filterBy($event.value)"
 >
@@ -17,14 +21,14 @@
   [items]="visible()"
   [columns]="columns"
   [loading]="loading()"
-  emptyMessage="No bank accounts yet."
+  [emptyMessage]="'banking.accounts.empty' | translate"
   (rowSelected)="edit($event)"
 >
   @if (canWrite()) {
     <ng-template appRowActions let-account>
       <button
         mat-icon-button
-        aria-label="Row actions"
+        [attr.aria-label]="'action.rowActions' | translate"
         [matMenuTriggerFor]="menu"
         (click)="$event.stopPropagation()"
       >
@@ -33,11 +37,14 @@
       <mat-menu #menu="matMenu" xPosition="before">
         <button mat-menu-item (click)="edit(account)">
           <mat-icon>edit</mat-icon>
-          <span>Edit</span>
+          <span>{{ 'action.edit' | translate }}</span>
         </button>
         <button mat-menu-item (click)="toggleDefault(account)">
           <mat-icon>{{ account.isDefault ? 'star_outline' : 'star' }}</mat-icon>
-          <span>{{ account.isDefault ? 'Remove default' : 'Make default' }}</span>
+          <span>{{
+            (account.isDefault ? 'banking.accounts.removeDefault' : 'banking.accounts.makeDefault')
+              | translate
+          }}</span>
         </button>
         @for (action of statusActions; track action.status) {
           @if (action.status !== account.status) {
