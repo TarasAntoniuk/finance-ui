@@ -60,6 +60,20 @@
       <mat-error>{{ 'validation.required' | translate }}</mat-error>
     </mat-form-field>
 
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'invoices.warehouse' | translate }}</mat-label>
+      <mat-select formControlName="warehouseId">
+        <mat-option [value]="null">{{ 'field.none' | translate }}</mat-option>
+        @for (warehouse of warehouses(); track warehouse.id) {
+          <mat-option [value]="warehouse.id">{{ warehouseLabel(warehouse) }}</mat-option>
+        }
+      </mat-select>
+      <mat-hint>{{
+        warehouses().length === 0 ? ('invoices.noWarehouses' | translate) : kind.warehouseHint
+      }}</mat-hint>
+      <mat-error>{{ 'invoices.warehouseRequired' | translate }}</mat-error>
+    </mat-form-field>
+
     @if (kind.numberedOnPosting) {
       <mat-form-field appearance="outline">
         <mat-label>{{ 'invoices.invoiceNumber' | translate }}</mat-label>
@@ -249,6 +263,12 @@
       <span>{{ 'invoices.gross' | translate }}</span>
       <span>{{ money(totals().totalGross) }}</span>
     </div>
+    @if (costOfGoods(); as cost) {
+      <div class="totals__row">
+        <span>{{ 'invoices.costOfGoods' | translate }}</span>
+        <span>{{ cost }}</span>
+      </div>
+    }
   </section>
 </form>
 

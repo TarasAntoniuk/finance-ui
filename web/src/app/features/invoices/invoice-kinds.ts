@@ -11,6 +11,7 @@ export const PURCHASE_INVOICES: InvoiceKind = {
   excludedCounterpartyType: 'CUSTOMER',
   contractType: 'SUPPLIER',
   organizationLabel: translate('invoices.purchase.organization'),
+  warehouseHint: translate('invoices.purchase.warehouseHint'),
   numberedOnPosting: false,
   unpostMessage: translate('invoices.purchase.unpostMessage'),
 };
@@ -25,6 +26,7 @@ export const SALES_INVOICES: InvoiceKind = {
   excludedCounterpartyType: 'SUPPLIER',
   contractType: 'CUSTOMER',
   organizationLabel: translate('invoices.sales.organization'),
+  warehouseHint: translate('invoices.sales.warehouseHint'),
   numberedOnPosting: true,
   unpostMessage: translate('invoices.sales.unpostMessage'),
 };

@@ -93,6 +93,25 @@ describe('InvoiceDetailsDialog', () => {
     expect(text).toContain('Invoice number');
   });
 
+  it('shows the warehouse and the cost of goods a posted sale issued', () => {
+    const sold: Invoice = {
+      ...POSTED,
+      number: 'SI-2026-00002',
+      warehouseName: 'Main warehouse',
+      costOfGoods: 61.5,
+      lines: (POSTED.lines ?? []).map((line) => ({ ...line, costOfGoods: 61.5 })),
+    };
+    const text = render(true, SALES_INVOICES, sold).textContent ?? '';
+
+    expect(text).toContain('Main warehouse');
+    expect(text).toContain('Cost of goods');
+    expect(text).toContain('61.50');
+  });
+
+  it('leaves the cost of goods out when there is none', () => {
+    expect(render(true).textContent).not.toContain('Cost of goods');
+  });
+
   it('does not offer to delete a numbered sales draft', () => {
     const draft = { ...POSTED, status: 'DRAFT' as const, number: 'SI-2026-00001' };
     const text = render(true, SALES_INVOICES, draft).textContent ?? '';

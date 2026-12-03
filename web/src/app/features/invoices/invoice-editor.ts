@@ -10,7 +10,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 import { EMPTY, catchError, filter, firstValueFrom, map, startWith, switchMap } from 'rxjs';
-import { Currency, Item } from '../../core/api/models';
+import { Currency, Item, Warehouse } from '../../core/api/models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ActionRunner } from '../../core/errors/action-runner';
 import { errorMessage } from '../../core/errors/error-message';
@@ -105,6 +105,7 @@ export class InvoiceEditor {
     ],
     counterpartyId: [null as number | null, Validators.required],
     contractId: [null as number | null, Validators.required],
+    warehouseId: [null as number | null],
     number: [
       '',
       this.kind.numberedOnPosting
@@ -141,6 +142,9 @@ export class InvoiceEditor {
     { initialValue: [] },
   );
   private readonly activeItems = toSignal(this.referenceData.items(), { initialValue: [] });
+  private readonly activeWarehouses = toSignal(this.referenceData.warehouses(), {
+    initialValue: [],
+  });
 
   /** Active items plus any item the invoice already uses, so a deactivated one still shows. */
   protected readonly items = computed<readonly Item[]>(() => {
@@ -157,6 +161,33 @@ export class InvoiceEditor {
         vatRate: line.vatRate,
       }));
     return [...active, ...used];
+  });
+
+  /**
+   * Active warehouses of the invoice's organization, plus the one the invoice already uses, so a
+   * deactivated warehouse still shows. Administrators get every organization's warehouses.
+   */
+  protected readonly warehouses = computed<readonly Warehouse[]>(() => {
+    const organizationId = this.formValue().organizationId;
+    const ofOrganization = this.activeWarehouses().filter(
+      (warehouse) =>
+        !this.isAdmin() || organizationId === null || warehouse.organizationId === organizationId,
+    );
+    const invoice = this.invoice();
+    const usedId = invoice?.warehouseId;
+    const isListed = ofOrganization.some((warehouse) => warehouse.id === usedId);
+    return usedId === undefined || isListed
+      ? ofOrganization
+      : [...ofOrganization, { id: usedId, name: invoice?.warehouseName }];
+  });
+  /** Goods lines move stock, so they need a warehouse; services do not. */
+  protected readonly needsWarehouse = computed(() => {
+    const goods = new Set(
+      this.items()
+        .filter((item) => item.type === 'GOODS')
+        .map((item) => item.id),
+    );
+    return this.formValue().lines.some((line) => line.itemId !== null && goods.has(line.itemId));
   });
 
   private readonly formValue = toSignal(
@@ -202,6 +233,11 @@ export class InvoiceEditor {
         : translate('invoices.untitled');
   });
   protected readonly showsServerTotals = computed(() => this.invoice() !== null && !this.edited());
+  /** Sales only, once posted; in the accounting currency, which may differ from the invoice's. */
+  protected readonly costOfGoods = computed(() => {
+    const cost = this.invoice()?.costOfGoods;
+    return this.showsServerTotals() && typeof cost === 'number' ? formatMoney(cost) : null;
+  });
   protected readonly totals = computed<InvoiceTotals>(() => {
     const invoice = this.invoice();
     return invoice && !this.edited()
@@ -224,6 +260,10 @@ export class InvoiceEditor {
     this.form.controls.counterpartyId.valueChanges
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe(() => this.form.controls.contractId.reset());
+    this.form.controls.organizationId.valueChanges
+      .pipe(takeUntilDestroyed(destroyRef))
+      .subscribe(() => this.form.controls.warehouseId.reset());
+    effect(() => this.requireWarehouse(this.needsWarehouse()));
     effect(() => this.matchCurrency(this.invoice(), this.currencies()));
   }
 
@@ -257,11 +297,16 @@ export class InvoiceEditor {
     return formatMoney(amount, this.currencyCode());
   }
 
+  protected warehouseLabel(warehouse: Warehouse): string {
+    return [warehouse.code, warehouse.name].filter(Boolean).join(' · ');
+  }
+
   protected vatLabel(category: string, rate: number): string {
     return `${category} · ${formatPercent(rate)}`;
   }
 
   protected async save(): Promise<void> {
+    this.requireWarehouse(this.needsWarehouse());
     if (this.form.invalid || this.readOnly()) {
       this.form.markAllAsTouched();
       return;
@@ -308,6 +353,7 @@ export class InvoiceEditor {
     );
     this.form.patchValue({
       organizationId: invoice.organizationId ?? null,
+      warehouseId: invoice.warehouseId ?? null,
       counterpartyId: invoice.counterpartyId ?? null,
       contractId: invoice.contractId ?? null,
       number: invoice.number ?? '',
@@ -326,6 +372,12 @@ export class InvoiceEditor {
     }
   }
 
+  private requireWarehouse(required: boolean): void {
+    const control = this.form.controls.warehouseId;
+    control.setValidators(required ? Validators.required : null);
+    control.updateValueAndValidity({ emitEvent: false });
+  }
+
   /** The response names the currency by code; the form needs its id. */
   private matchCurrency(invoice: Invoice | null, currencies: readonly Currency[]): void {
     const currencyId = currencies.find((currency) => currency.code === invoice?.currencyCode)?.id;
@@ -340,6 +392,7 @@ export class InvoiceEditor {
       organizationId: this.isAdmin() ? (value.organizationId ?? undefined) : undefined,
       counterpartyId: requiredValue(value.counterpartyId),
       contractId: requiredValue(value.contractId),
+      warehouseId: value.warehouseId ?? undefined,
       number: this.kind.numberedOnPosting
         ? undefined
         : requiredValue(optionalText(value.number) ?? null),

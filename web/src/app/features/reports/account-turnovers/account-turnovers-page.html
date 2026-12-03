@@ -1,61 +1,8 @@
 <app-page-header [title]="'nav.accountTurnovers' | translate" />
 
-<mat-chip-listbox
-  class="period-types"
-  [attr.aria-label]="'reports.period' | translate"
-  [value]="periodType()"
-  (change)="choosePeriodType($event.value)"
->
-  @for (type of periodTypes; track type.value) {
-    <mat-chip-option [value]="type.value" [selected]="periodType() === type.value">
-      {{ type.label }}
-    </mat-chip-option>
-  }
-</mat-chip-listbox>
-
-<div class="toolbar-row">
-  @if (periodType() === 'CUSTOM') {
-    <div class="toolbar-row custom-range">
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>{{ 'reports.from' | translate }}</mat-label>
-        <input
-          matInput
-          type="date"
-          [value]="period().start"
-          (change)="setCustomBound('start', $any($event.target).value)"
-        />
-      </mat-form-field>
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>{{ 'reports.to' | translate }}</mat-label>
-        <input
-          matInput
-          type="date"
-          [value]="period().end"
-          (change)="setCustomBound('end', $any($event.target).value)"
-        />
-      </mat-form-field>
-    </div>
-  } @else {
-    <div class="period-nav">
-      <button
-        mat-icon-button
-        [attr.aria-label]="'reports.previousPeriod' | translate"
-        (click)="move(-1)"
-      >
-        <mat-icon>chevron_left</mat-icon>
-      </button>
-      <span>{{ periodLabel() }}</span>
-      <button
-        mat-icon-button
-        [attr.aria-label]="'reports.nextPeriod' | translate"
-        (click)="move(1)"
-      >
-        <mat-icon>chevron_right</mat-icon>
-      </button>
-    </div>
-  }
+<app-period-picker [(periodType)]="periodType" [(period)]="period">
   <app-organization-filter [(organizationId)]="organizationId" />
-</div>
+</app-period-picker>
 
 @if (totals().length > 0) {
   <section class="tile-grid" [attr.aria-label]="'reports.totalsByCurrency' | translate">

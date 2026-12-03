@@ -22,6 +22,16 @@ describe('OrganizationFilter', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('All organizations');
   });
 
+  it('leaves out "All organizations" for one-organization reports', async () => {
+    const fixture = render();
+    fixture.componentRef.setInput('allowAll', false);
+    fixture.componentInstance.organizationId.set(2);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('All organizations');
+  });
+
   it('maps the "all" choice back to null', () => {
     const fixture = render();
     const filter = fixture.componentInstance as unknown as { choose(value: number): void };

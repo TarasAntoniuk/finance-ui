@@ -101,6 +101,31 @@ export const NAVIGATION: readonly NavNode[] = [
     ],
   },
   {
+    id: 'inventory',
+    label: translate('nav.inventory'),
+    icon: 'warehouse',
+    children: [
+      { path: 'warehouses', label: translate('nav.warehouses'), icon: 'warehouse' },
+      {
+        id: 'inventory-reports',
+        label: translate('nav.inventoryReports'),
+        icon: 'bar_chart',
+        children: [
+          {
+            path: 'inventory/stock-balances',
+            label: translate('nav.stockBalances'),
+            icon: 'inventory',
+          },
+          {
+            path: 'inventory/stock-turnovers',
+            label: translate('nav.stockTurnovers'),
+            icon: 'move_down',
+          },
+        ],
+      },
+    ],
+  },
+  {
     id: 'settlements',
     label: translate('nav.settlements'),
     icon: 'account_tree',

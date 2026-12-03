@@ -8,6 +8,7 @@ import { CURRENCIES } from './currencies';
 import { EXCHANGE_RATES } from './exchange-rates';
 import { ITEMS } from './items';
 import { ORGANIZATIONS } from './organizations';
+import { WAREHOUSES } from './warehouses';
 
 const CONFIGS: readonly EntityConfig[] = [
   BANKS,
@@ -19,6 +20,7 @@ const CONFIGS: readonly EntityConfig[] = [
   COUNTERPARTIES,
   ITEMS,
   CONTRACTS,
+  WAREHOUSES,
 ];
 
 describe.each(CONFIGS.map((config) => [config.title, config] as const))(

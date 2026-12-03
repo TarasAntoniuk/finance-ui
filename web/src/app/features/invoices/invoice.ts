@@ -5,6 +5,8 @@ import { translate } from '../../core/i18n/translate';
 type PurchaseResponse = Schemas['PurchaseInvoiceResponse'];
 type PurchaseSummary = Schemas['PurchaseInvoiceSummary'];
 type PurchaseRequest = Schemas['PurchaseInvoiceRequest'];
+/** Sales only: the cost of the goods issued FIFO, set on posting. */
+type CostOfGoods = Pick<Schemas['SalesInvoiceResponse'], 'costOfGoods'>;
 type CounterpartyFields = 'supplierId' | 'supplierName' | 'supplierInvoiceNumber';
 
 /** The counterparty and the number in one shape; the API layer maps the kind's own fields. */
@@ -21,11 +23,13 @@ interface InvoiceIdentity {
  * A purchase or a sales invoice. The two DTOs differ only in how they name the counterparty and
  * the number, so the app works with one shape.
  */
-export type Invoice = Omit<PurchaseResponse, CounterpartyFields | 'id' | 'status'> &
-  InvoiceIdentity;
+export type Invoice = Omit<PurchaseResponse, CounterpartyFields | 'id' | 'status' | 'lines'> &
+  InvoiceIdentity &
+  CostOfGoods & { readonly lines?: InvoiceLine[] };
 export type InvoiceSummary = Omit<PurchaseSummary, CounterpartyFields | 'id' | 'status'> &
   InvoiceIdentity;
-export type InvoiceLine = Schemas['PurchaseInvoiceLineResponse'];
+export type InvoiceLine = Schemas['PurchaseInvoiceLineResponse'] &
+  Pick<Schemas['SalesInvoiceLineResponse'], 'costOfGoods'>;
 export type InvoiceLineRequest = Schemas['PurchaseInvoiceLineRequest'];
 export type InvoiceRequest = Omit<PurchaseRequest, 'supplierId' | 'supplierInvoiceNumber'> & {
   readonly counterpartyId: number;
@@ -57,6 +61,8 @@ export interface InvoiceKind {
   readonly excludedCounterpartyType: 'CUSTOMER' | 'SUPPLIER';
   readonly contractType: ContractType;
   readonly organizationLabel: string;
+  /** What the warehouse does with the goods lines of this kind. */
+  readonly warehouseHint: string;
   /** True when the server numbers the invoice on its first posting; false when the user types it. */
   readonly numberedOnPosting: boolean;
   readonly unpostMessage: string;

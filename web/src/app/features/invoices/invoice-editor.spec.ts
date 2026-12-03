@@ -51,6 +51,7 @@ interface Editor {
   showsServerTotals(): boolean;
   readOnly(): boolean;
   contracts(): readonly { value: number | string; label: string }[];
+  warehouses(): readonly { id: number; name?: string }[];
 }
 
 const MAIN_CONTRACT = {
@@ -61,6 +62,11 @@ const MAIN_CONTRACT = {
   contractDate: '2026-01-10',
   isActive: true,
 };
+
+const WAREHOUSES = [
+  { id: 1, organizationId: 1, code: 'MAIN', name: 'Main warehouse' },
+  { id: 2, organizationId: 2, code: 'NORTH', name: 'North warehouse' },
+];
 
 describe('InvoiceEditor', () => {
   const api = { get: vi.fn(), create: vi.fn(), update: vi.fn() };
@@ -106,13 +112,24 @@ describe('InvoiceEditor', () => {
             currencies: () => of([{ id: 2, code: 'EUR', name: 'Euro' }]),
             organizations: () => of([{ id: 1, name: 'Bronya LLC' }]),
             contracts,
+            warehouses: () => of(WAREHOUSES),
             items: () =>
               of([
                 {
                   id: 3,
                   code: 'CONS-H',
                   name: 'Consulting',
+                  type: 'SERVICE',
                   unitCode: 'HUR',
+                  vatCategory: 'S',
+                  vatRate: 20,
+                },
+                {
+                  id: 4,
+                  code: 'CHAIR',
+                  name: 'Office chair',
+                  type: 'GOODS',
+                  unitCode: 'H87',
                   vatCategory: 'S',
                   vatRate: 20,
                 },
@@ -246,6 +263,75 @@ describe('InvoiceEditor', () => {
     fixture.detectChanges();
 
     expect(text(fixture)).toContain('No active contract of this type');
+  });
+
+  it('needs a warehouse for goods lines and sends it', async () => {
+    const fixture = await render();
+    api.create.mockReturnValue(of({ ...DRAFT, id: 9 }));
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    await fillHeader(fixture);
+    editor(fixture).form.controls.lines.at(0).patchValue({ itemId: 4, unitPriceNet: 50 });
+
+    await editor(fixture).save();
+    expect(api.create).not.toHaveBeenCalled();
+    expect(editor(fixture).form.controls.warehouseId.hasError('required')).toBe(true);
+
+    editor(fixture).form.controls.warehouseId.setValue(1);
+    await editor(fixture).save();
+    expect(api.create).toHaveBeenCalledWith(
+      PURCHASE_INVOICES,
+      expect.objectContaining({ warehouseId: 1 }),
+    );
+  });
+
+  it('saves service lines without a warehouse', async () => {
+    const fixture = await render();
+    await fillHeader(fixture);
+    editor(fixture).form.controls.lines.at(0).patchValue({ itemId: 3 });
+
+    expect(editor(fixture).form.controls.warehouseId.valid).toBe(true);
+  });
+
+  it("offers admins the chosen organization's warehouses and clears the choice with it", async () => {
+    const fixture = await render({ admin: true });
+    editor(fixture).form.controls.warehouseId.setValue(1);
+
+    expect(
+      editor(fixture)
+        .warehouses()
+        .map((warehouse) => warehouse.id),
+    ).toEqual([1]);
+
+    editor(fixture).form.controls.organizationId.setValue(2);
+
+    expect(editor(fixture).form.controls.warehouseId.value).toBeNull();
+    expect(
+      editor(fixture)
+        .warehouses()
+        .map((warehouse) => warehouse.id),
+    ).toEqual([2]);
+  });
+
+  it('keeps showing a deactivated warehouse the invoice uses', async () => {
+    const fixture = await render({
+      id: '5',
+      invoice: { ...DRAFT, warehouseId: 9, warehouseName: 'Old depot' },
+    });
+
+    expect(editor(fixture).form.controls.warehouseId.value).toBe(9);
+    expect(editor(fixture).warehouses()).toContainEqual({ id: 9, name: 'Old depot' });
+  });
+
+  it('shows the cost of goods of a posted sale', async () => {
+    const fixture = await render({
+      id: '5',
+      kind: SALES_INVOICES,
+      invoice: { ...DRAFT, status: 'POSTED', costOfGoods: 61.5 },
+    });
+    fixture.detectChanges();
+
+    expect(text(fixture)).toContain('Cost of goods');
+    expect(text(fixture)).toContain('61.50');
   });
 
   it('does not save an invalid form', async () => {
