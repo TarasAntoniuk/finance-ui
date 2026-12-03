@@ -1,4 +1,6 @@
 import { DOCUMENT, Injectable, inject } from '@angular/core';
+import { ACTIVE_LANGUAGE } from '../i18n/language';
+import { translate } from '../i18n/translate';
 
 export const GOOGLE_CLIENT_ID =
   '849016863825-97v6tb10ppmkr1d308m0mssah1ohru65.apps.googleusercontent.com';
@@ -31,6 +33,7 @@ export class GoogleSignIn {
       size: 'large',
       type: 'standard',
       text: 'signin_with',
+      locale: ACTIVE_LANGUAGE,
       width: buttonWidth(container),
     });
   }
@@ -43,7 +46,7 @@ export class GoogleSignIn {
       script.onload = () => resolve();
       script.onerror = () => {
         this.scriptLoading = null;
-        reject(new Error('Google sign-in is unavailable'));
+        reject(new Error(translate('auth.googleUnavailable')));
       };
       this.document.head.appendChild(script);
     });

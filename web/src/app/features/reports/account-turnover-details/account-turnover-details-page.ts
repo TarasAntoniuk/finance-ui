@@ -12,10 +12,11 @@ import { DataList } from '../../../shared/ui/data-list/data-list';
 import { StatTile } from '../../../shared/ui/stat-tile/stat-tile';
 import { DETAILS_ROUTE } from '../account-turnovers/account-turnovers-page';
 import { Movement, ReportsApi, TurnoverDetails } from '../reports.api';
+import { TranslatePipe, translate } from '../../../core/i18n/translate';
 
 const DOCUMENT_NAMES: Readonly<Record<string, string>> = {
-  BankReceipt: 'Receipt',
-  BankPayment: 'Payment',
+  BankReceipt: translate('reports.documentTypes.BankReceipt'),
+  BankPayment: translate('reports.documentTypes.BankPayment'),
 };
 
 export function movementColumns(currency: () => string): readonly Column<Movement>[] {
@@ -23,31 +24,48 @@ export function movementColumns(currency: () => string): readonly Column<Movemen
   return [
     {
       key: 'date',
-      header: 'Date',
+      header: translate('field.date'),
       value: (movement) => formatDateTime(movement.documentDate),
       role: 'subtitle',
       nowrap: true,
     },
     {
       key: 'document',
-      header: 'Document',
+      header: translate('reports.document'),
       value: (movement) =>
-        `${DOCUMENT_NAMES[movement.documentType] ?? movement.documentType} #${movement.documentId}`,
+        translate('reports.documentRef', {
+          document: DOCUMENT_NAMES[movement.documentType] ?? movement.documentType,
+          id: movement.documentId,
+        }),
       role: 'title',
       nowrap: true,
     },
-    { key: 'description', header: 'Description', value: (movement) => movement.description ?? '—' },
-    { key: 'debit', header: 'In', value: (movement) => money(movement.debit), align: 'end' },
-    { key: 'credit', header: 'Out', value: (movement) => money(movement.credit), align: 'end' },
+    {
+      key: 'description',
+      header: translate('field.description'),
+      value: (movement) => movement.description ?? '—',
+    },
+    {
+      key: 'debit',
+      header: translate('reports.in'),
+      value: (movement) => money(movement.debit),
+      align: 'end',
+    },
+    {
+      key: 'credit',
+      header: translate('reports.out'),
+      value: (movement) => money(movement.credit),
+      align: 'end',
+    },
     {
       key: 'balance',
-      header: 'Balance',
+      header: translate('reports.balance'),
       value: (movement) => formatMoney(movement.runningBalance, currency()),
       align: 'end',
     },
     {
       key: 'change',
-      header: 'Change',
+      header: translate('reports.change'),
       value: (movement) =>
         movement.debit
           ? `+${formatMoney(movement.debit, currency())}`
@@ -60,7 +78,7 @@ export function movementColumns(currency: () => string): readonly Column<Movemen
 
 @Component({
   selector: 'app-account-turnover-details-page',
-  imports: [DataList, StatTile, MatButtonModule, MatIconModule, RouterLink],
+  imports: [DataList, StatTile, MatButtonModule, MatIconModule, RouterLink, TranslatePipe],
   templateUrl: './account-turnover-details-page.html',
   styles: `
     .details-header {
@@ -126,19 +144,19 @@ function tilesFor(details: TurnoverDetails | null) {
   const sum = (pick: (movement: Movement) => number) =>
     details.movements.reduce((total, movement) => total + pick(movement), 0);
   const tile = (label: string, amount: number) => ({
-    label: `${label} · ${details.currency}`,
+    label: translate('reports.tile', { label, currency: details.currency }),
     value: formatMoney(amount),
   });
   return [
-    tile('Opening', details.openingBalance),
+    tile(translate('reports.opening'), details.openingBalance),
     tile(
-      'In',
+      translate('reports.in'),
       sum((movement) => movement.debit),
     ),
     tile(
-      'Out',
+      translate('reports.out'),
       sum((movement) => movement.credit),
     ),
-    tile('Closing', details.closingBalance),
+    tile(translate('reports.closing'), details.closingBalance),
   ];
 }

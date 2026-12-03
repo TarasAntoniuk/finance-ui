@@ -6,6 +6,7 @@ import { Viewport } from '../../../core/layout/viewport';
 import { StatusBadge } from '../status-badge/status-badge';
 import { Column } from './column';
 import { RowActions } from './row-actions';
+import { translate } from '../../../core/i18n/translate';
 
 const ACTIONS_COLUMN = 'actions';
 
@@ -20,7 +21,7 @@ export class DataList<T> {
   readonly items = input.required<readonly T[]>();
   readonly columns = input.required<readonly Column<T>[]>();
   readonly loading = input(false);
-  readonly emptyMessage = input('Nothing to show yet.');
+  readonly emptyMessage = input(translate('dataList.empty'));
   readonly rowSelected = output<T>();
 
   protected readonly isHandset = inject(Viewport).isHandset;

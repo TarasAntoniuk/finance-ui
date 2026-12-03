@@ -1,6 +1,7 @@
 import { Component, computed, input, signal } from '@angular/core';
 import { formatCompact, formatCurrencyWhole } from '../../format/money';
 import { niceMax, percentOf } from './nice-scale';
+import { TranslatePipe } from '../../../core/i18n/translate';
 
 export interface FlowPoint {
   readonly label: string;
@@ -13,6 +14,7 @@ const GRID_FRACTIONS = [1, 0.5, 0];
 /** Grouped bars of money in and money out per period, with a hover tooltip per period. */
 @Component({
   selector: 'app-flow-chart',
+  imports: [TranslatePipe],
   templateUrl: './flow-chart.html',
   styleUrl: './flow-chart.scss',
 })

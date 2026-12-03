@@ -2,7 +2,7 @@ import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { API_BASE_URL } from '../api/api-base-url';
-import { FORBIDDEN_MESSAGE, forbiddenInterceptor } from './forbidden.interceptor';
+import { forbiddenInterceptor } from './forbidden.interceptor';
 import { Notifier } from './notifier';
 
 const API = 'http://api.test';
@@ -44,7 +44,9 @@ describe('forbiddenInterceptor', () => {
 
     backend.expectOne(`${API}/api/banks/1`).flush(null, FORBIDDEN);
 
-    expect(notifier.error).toHaveBeenCalledWith(FORBIDDEN_MESSAGE);
+    expect(notifier.error).toHaveBeenCalledWith(
+      'You do not have permission to perform this action',
+    );
   });
 
   it('stays silent for auth endpoints, where 403 means a disabled account', () => {

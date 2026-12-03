@@ -1,4 +1,6 @@
 import { BankDocument } from '../banking/bank-documents/bank-document';
+import { translate } from '../../core/i18n/translate';
+import { activeLocale } from '../../core/i18n/language';
 
 export interface MonthFlow {
   readonly key: string;
@@ -25,7 +27,7 @@ export function lastMonths(today: Date, count: number): { key: string; label: st
   return Array.from({ length: count }, (_, index) => {
     const date = new Date(today.getFullYear(), today.getMonth() - (count - 1 - index), 1);
     const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-    return { key, label: date.toLocaleString('en-US', { month: 'short' }) };
+    return { key, label: date.toLocaleString(activeLocale(), { month: 'short' }) };
   });
 }
 
@@ -60,7 +62,7 @@ export function rankBy(
     return ranked;
   }
   const other = ranked.slice(limit - 1).reduce((total, item) => total + item.amount, 0);
-  return [...ranked.slice(0, limit - 1), { label: 'Other', amount: other }];
+  return [...ranked.slice(0, limit - 1), { label: translate('dashboard.other'), amount: other }];
 }
 
 /** Relative change in percent, or null when there is nothing to compare with. */

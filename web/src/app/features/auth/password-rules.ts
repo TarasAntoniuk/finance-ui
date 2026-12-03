@@ -1,3 +1,5 @@
+import { translate } from '../../core/i18n/translate';
+
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 100;
 
@@ -5,5 +7,4 @@ export const PASSWORD_MAX_LENGTH = 100;
 export const PASSWORD_PATTERN =
   /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#^()\-_=+])[A-Za-z\d@$!%*?&#^()\-_=+]{8,}$/;
 
-export const PASSWORD_HINT =
-  'At least 8 characters with an uppercase letter, a lowercase letter, a digit and a special character';
+export const PASSWORD_HINT = translate('auth.passwordHint');

@@ -2,6 +2,8 @@ import { of } from 'rxjs';
 import { Schemas } from '../../../core/api/models';
 import { activeStatus, defineEntity } from '../entity/entity-config';
 import { currencyOptions, enumOptions, organizationOptions } from '../entity/lookup-options';
+import { translate } from '../../../core/i18n/translate';
+import { activeLocale } from '../../../core/i18n/language';
 
 type AccountingPolicy = Schemas['AccountingPolicyResponseDto'] & { readonly id: number };
 
@@ -14,31 +16,45 @@ const monthOptions = () =>
   of(
     Array.from({ length: MONTHS_IN_YEAR }, (_, index) => ({
       value: index + 1,
-      label: new Date(2000, index, 1).toLocaleString('en-US', { month: 'long' }),
+      label: new Date(2000, index, 1).toLocaleString(activeLocale(), { month: 'long' }),
     })),
   );
 
 export const DEPRECIATION_METHODS = {
-  STRAIGHT_LINE: 'Straight line',
-  DECLINING_BALANCE: 'Declining balance',
-  DOUBLE_DECLINING_BALANCE: 'Double declining balance',
-  SUM_OF_YEARS_DIGITS: "Sum of years' digits",
-  UNITS_OF_PRODUCTION: 'Units of production',
+  STRAIGHT_LINE: translate('referenceData.accountingPolicies.depreciationMethods.STRAIGHT_LINE'),
+  DECLINING_BALANCE: translate(
+    'referenceData.accountingPolicies.depreciationMethods.DECLINING_BALANCE',
+  ),
+  DOUBLE_DECLINING_BALANCE: translate(
+    'referenceData.accountingPolicies.depreciationMethods.DOUBLE_DECLINING_BALANCE',
+  ),
+  SUM_OF_YEARS_DIGITS: translate(
+    'referenceData.accountingPolicies.depreciationMethods.SUM_OF_YEARS_DIGITS',
+  ),
+  UNITS_OF_PRODUCTION: translate(
+    'referenceData.accountingPolicies.depreciationMethods.UNITS_OF_PRODUCTION',
+  ),
 };
 export const INVENTORY_METHODS = {
   FIFO: 'FIFO',
   LIFO: 'LIFO',
-  WEIGHTED_AVERAGE: 'Weighted average',
+  WEIGHTED_AVERAGE: translate('referenceData.accountingPolicies.inventoryMethods.WEIGHTED_AVERAGE'),
 };
-export const REVENUE_METHODS = { ACCRUAL: 'Accrual', CASH: 'Cash' };
-export const VAT_METHODS = { INVOICE: 'On invoice', PAYMENT: 'On payment' };
+export const REVENUE_METHODS = {
+  ACCRUAL: translate('referenceData.accountingPolicies.revenueMethods.ACCRUAL'),
+  CASH: translate('referenceData.accountingPolicies.revenueMethods.CASH'),
+};
+export const VAT_METHODS = {
+  INVOICE: translate('referenceData.accountingPolicies.vatMethods.INVOICE'),
+  PAYMENT: translate('referenceData.accountingPolicies.vatMethods.PAYMENT'),
+};
 
 const label = (labels: Readonly<Record<string, string>>, value: string | undefined) =>
   value ? (labels[value] ?? value) : '—';
 
 export const ACCOUNTING_POLICIES = defineEntity<AccountingPolicy>({
-  title: 'Accounting policies',
-  noun: 'accounting policy',
+  title: translate('referenceData.accountingPolicies.title'),
+  texts: 'referenceData.accountingPolicies',
   resource: '/api/accounting-policies',
   paged: true,
   createBy: 'WRITER',
@@ -47,74 +63,90 @@ export const ACCOUNTING_POLICIES = defineEntity<AccountingPolicy>({
   columns: [
     {
       key: 'organization',
-      header: 'Organization',
+      header: translate('field.organization'),
       value: (policy) => policy.organization?.name ?? '—',
       role: 'title',
     },
-    { key: 'year', header: 'Year', value: (policy) => String(policy.year), role: 'trailing' },
-    { key: 'currency', header: 'Currency', value: (policy) => policy.currency?.code ?? '—' },
+    {
+      key: 'year',
+      header: translate('fields.year'),
+      value: (policy) => String(policy.year),
+      role: 'trailing',
+    },
+    {
+      key: 'currency',
+      header: translate('field.currency'),
+      value: (policy) => policy.currency?.code ?? '—',
+    },
     {
       key: 'revenue',
-      header: 'Revenue',
+      header: translate('referenceData.accountingPolicies.revenue'),
       value: (policy) => label(REVENUE_METHODS, policy.revenueRecognitionMethod),
       role: 'subtitle',
     },
     {
       key: 'vat',
-      header: 'VAT',
+      header: translate('fields.vat'),
       value: (policy) => label(VAT_METHODS, policy.vatAccountingMethod),
     },
-    { key: 'status', header: 'Status', value: activeStatus, role: 'status' },
+    { key: 'status', header: translate('field.status'), value: activeStatus, role: 'status' },
   ],
   fields: [
     {
       key: 'organizationId',
-      label: 'Organization',
+      label: translate('field.organization'),
       type: 'select',
       required: true,
       options: organizationOptions,
       wide: true,
     },
-    { key: 'year', label: 'Year', type: 'number', required: true, min: MIN_YEAR, max: MAX_YEAR },
+    {
+      key: 'year',
+      label: translate('fields.year'),
+      type: 'number',
+      required: true,
+      min: MIN_YEAR,
+      max: MAX_YEAR,
+    },
     {
       key: 'currencyId',
-      label: 'Currency',
+      label: translate('field.currency'),
       type: 'select',
       required: true,
       options: currencyOptions,
     },
     {
       key: 'fiscalYearStartMonth',
-      label: 'Fiscal year starts',
+      label: translate('referenceData.accountingPolicies.fiscalYearStarts'),
       type: 'select',
       options: monthOptions,
     },
     {
       key: 'revenueRecognitionMethod',
-      label: 'Revenue recognition',
+      label: translate('referenceData.accountingPolicies.revenueRecognition'),
       type: 'select',
       options: enumOptions(REVENUE_METHODS),
     },
     {
       key: 'vatAccountingMethod',
-      label: 'VAT accounting',
+      label: translate('referenceData.accountingPolicies.vatAccounting'),
       type: 'select',
       options: enumOptions(VAT_METHODS),
     },
     {
       key: 'depreciationMethod',
-      label: 'Depreciation',
+      label: translate('referenceData.accountingPolicies.depreciation'),
       type: 'select',
       options: enumOptions(DEPRECIATION_METHODS),
     },
     {
       key: 'inventoryValuationMethod',
-      label: 'Inventory valuation',
+      label: translate('referenceData.accountingPolicies.inventoryValuation'),
       type: 'select',
       options: enumOptions(INVENTORY_METHODS),
     },
-    { key: 'notes', label: 'Notes', type: 'textarea' },
-    { key: 'isActive', label: 'Active', type: 'checkbox', defaultValue: true },
+    { key: 'notes', label: translate('fields.notes'), type: 'textarea' },
+    { key: 'isActive', label: translate('fields.active'), type: 'checkbox', defaultValue: true },
   ],
   toFormValue: (policy) => ({
     organizationId: policy.organization?.id,

@@ -29,7 +29,7 @@
     }
     @if (filters.activeOnly) {
       <mat-slide-toggle [checked]="activeOnly()" (change)="showActiveOnly($event.checked)">
-        Active only
+        {{ 'referenceData.common.activeOnly' | translate }}
       </mat-slide-toggle>
     }
   </div>
@@ -39,14 +39,14 @@
   [items]="page().content"
   [columns]="config.columns"
   [loading]="loading()"
-  emptyMessage="Nothing here yet."
+  [emptyMessage]="'dataList.empty' | translate"
   (rowSelected)="edit($event)"
 >
   @if (hasActions()) {
     <ng-template appRowActions let-entity>
       <button
         mat-icon-button
-        aria-label="Row actions"
+        [attr.aria-label]="'action.rowActions' | translate"
         [matMenuTriggerFor]="menu"
         (click)="$event.stopPropagation()"
       >
@@ -56,19 +56,21 @@
         @if (canEdit()) {
           <button mat-menu-item (click)="edit(entity)">
             <mat-icon>edit</mat-icon>
-            <span>Edit</span>
+            <span>{{ 'action.edit' | translate }}</span>
           </button>
           @if (isActive(entity) !== null) {
             <button mat-menu-item (click)="toggleActive(entity)">
               <mat-icon>{{ isActive(entity) ? 'pause_circle' : 'check_circle' }}</mat-icon>
-              <span>{{ isActive(entity) ? 'Deactivate' : 'Activate' }}</span>
+              <span>{{
+                (isActive(entity) ? 'action.deactivate' : 'action.activate') | translate
+              }}</span>
             </button>
           }
         }
         @if (canDelete()) {
           <button mat-menu-item (click)="remove(entity)">
             <mat-icon>delete</mat-icon>
-            <span>Delete</span>
+            <span>{{ 'action.delete' | translate }}</span>
           </button>
         }
       </mat-menu>

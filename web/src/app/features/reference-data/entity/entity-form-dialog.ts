@@ -14,6 +14,7 @@ import { ReferenceDataApi } from '../reference-data.api';
 import { Entity, EntityConfig, FieldDef, SelectOption } from './entity-config';
 import { buildEntityForm, fieldError, toEntityRequest } from './entity-form';
 import { EntityApi } from './entity.api';
+import { TranslatePipe, translate } from '../../../core/i18n/translate';
 
 export interface EntityFormData {
   readonly config: EntityConfig;
@@ -32,6 +33,7 @@ export interface EntityFormData {
     MatCheckboxModule,
     MatButtonModule,
     MatProgressSpinnerModule,
+    TranslatePipe,
   ],
   templateUrl: './entity-form-dialog.html',
 })
@@ -45,7 +47,7 @@ export class EntityFormDialog {
 
   protected readonly fields = this.config.fields;
   protected readonly isEdit = this.existing !== undefined;
-  protected readonly title = `${this.isEdit ? 'Edit' : 'New'} ${this.config.noun}`;
+  protected readonly title = translate(`${this.config.texts}.${this.isEdit ? 'edit' : 'create'}`);
   protected readonly saving = signal(false);
   protected readonly fieldError = fieldError;
   protected readonly form = buildEntityForm(

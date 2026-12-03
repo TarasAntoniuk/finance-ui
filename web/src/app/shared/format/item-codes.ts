@@ -1,44 +1,45 @@
 import { ItemType, VatCategory } from '../../core/api/models';
+import { translate } from '../../core/i18n/translate';
 
 /** Common UN/ECE Recommendation 20 unit codes; any other valid code is shown as is. */
 export const UNIT_LABELS: Readonly<Record<string, string>> = {
-  C62: 'units',
-  H87: 'pieces',
-  SET: 'sets',
-  PR: 'pairs',
-  E48: 'service units',
-  LS: 'lump sum',
-  MIN: 'minutes',
-  HUR: 'hours',
-  DAY: 'days',
-  WEE: 'weeks',
-  MON: 'months',
-  ANN: 'years',
-  GRM: 'grams',
-  KGM: 'kilograms',
-  TNE: 'tonnes',
-  MTR: 'metres',
-  KMT: 'kilometres',
-  MTK: 'square metres',
-  MTQ: 'cubic metres',
-  LTR: 'litres',
-  KWH: 'kilowatt hours',
+  C62: translate('unit.C62'),
+  H87: translate('unit.H87'),
+  SET: translate('unit.SET'),
+  PR: translate('unit.PR'),
+  E48: translate('unit.E48'),
+  LS: translate('unit.LS'),
+  MIN: translate('unit.MIN'),
+  HUR: translate('unit.HUR'),
+  DAY: translate('unit.DAY'),
+  WEE: translate('unit.WEE'),
+  MON: translate('unit.MON'),
+  ANN: translate('unit.ANN'),
+  GRM: translate('unit.GRM'),
+  KGM: translate('unit.KGM'),
+  TNE: translate('unit.TNE'),
+  MTR: translate('unit.MTR'),
+  KMT: translate('unit.KMT'),
+  MTK: translate('unit.MTK'),
+  MTQ: translate('unit.MTQ'),
+  LTR: translate('unit.LTR'),
+  KWH: translate('unit.KWH'),
 };
 
 /** EN 16931 VAT category codes (UNCL 5305). */
 export const VAT_CATEGORY_LABELS: Readonly<Record<VatCategory, string>> = {
-  S: 'Standard rate',
-  Z: 'Zero rated',
-  E: 'Exempt',
-  AE: 'Reverse charge',
-  K: 'Intra-EU supply',
-  G: 'Export outside the EU',
-  O: 'Outside VAT scope',
+  S: translate('vatCategory.S'),
+  Z: translate('vatCategory.Z'),
+  E: translate('vatCategory.E'),
+  AE: translate('vatCategory.AE'),
+  K: translate('vatCategory.K'),
+  G: translate('vatCategory.G'),
+  O: translate('vatCategory.O'),
 };
 
 export const ITEM_TYPE_LABELS: Readonly<Record<ItemType, string>> = {
-  SERVICE: 'Service',
-  GOODS: 'Goods',
+  SERVICE: translate('itemType.SERVICE'),
+  GOODS: translate('itemType.GOODS'),
 };
 
 const EMPTY_VALUE = '—';

@@ -21,10 +21,13 @@ export type BankDocumentRequest = Omit<PaymentRequest, KindSpecificField> & {
   readonly documentNumber?: string;
 };
 
+export type BankDocumentTexts = 'banking.payments' | 'banking.receipts';
+
 export interface BankDocumentKind {
   readonly resource: string;
   readonly title: string;
-  readonly noun: string;
+  /** Prefix of this kind's own texts: `${texts}.posted`. */
+  readonly texts: BankDocumentTexts;
   readonly typeField: 'paymentType' | 'receiptType';
   readonly numberField: 'outgoingDocumentNumber' | 'incomingDocumentNumber';
   readonly numberLabel: string;

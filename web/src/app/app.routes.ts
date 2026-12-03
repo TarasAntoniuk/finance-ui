@@ -24,6 +24,7 @@ import {
   SettlementSide,
 } from './features/settlements/settlement';
 import { DEFAULT_ROUTE, NavPage, navPages } from './layout/navigation';
+import { translate } from './core/i18n/translate';
 
 type PageRoute = Pick<Route, 'loadComponent' | 'providers'>;
 
@@ -112,7 +113,7 @@ function invoiceEditorRoutes(kind: InvoiceKind): Route[] {
   return [
     {
       path: `${path}/new`,
-      title: `New ${kind.noun}`,
+      title: kind.createTitle,
       canMatch: [writerGuard],
       loadComponent: invoiceEditor,
       providers,
@@ -124,7 +125,7 @@ function invoiceEditorRoutes(kind: InvoiceKind): Route[] {
 function openItemsRoute(side: SettlementSide): Route {
   return {
     path: `${side.route.slice(1)}/:counterpartyId`,
-    title: 'Open items',
+    title: translate('settlements.openItems'),
     loadComponent: openItemsPage,
     providers: [{ provide: SETTLEMENT_SIDE, useValue: side }],
   };
@@ -150,7 +151,7 @@ function pageRoute(page: NavPage): Route {
 export const routes: Routes = [
   {
     path: 'login',
-    title: 'Sign in',
+    title: translate('auth.signIn'),
     canActivate: [guestGuard],
     loadComponent: () => import('./features/auth/login-page').then((m) => m.LoginPage),
   },
@@ -167,7 +168,7 @@ export const routes: Routes = [
       openItemsRoute(RECEIVABLES),
       {
         path: 'reports/account-turnovers/:accountId',
-        title: 'Account movements',
+        title: translate('reports.accountMovements'),
         loadComponent: () =>
           import('./features/reports/account-turnover-details/account-turnover-details-page').then(
             (m) => m.AccountTurnoverDetailsPage,

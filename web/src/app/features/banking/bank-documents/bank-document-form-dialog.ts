@@ -46,6 +46,7 @@ import {
   toAllocationRequest,
 } from './payment-allocation-form';
 import { PaymentAllocations } from './payment-allocations';
+import { TranslatePipe, translate } from '../../../core/i18n/translate';
 
 export interface BankDocumentFormData {
   readonly kind: BankDocumentKind;
@@ -68,6 +69,7 @@ const DATE_TIME_INPUT_LENGTH = 16;
     MatExpansionModule,
     MatProgressSpinnerModule,
     PaymentAllocations,
+    TranslatePipe,
   ],
   templateUrl: './bank-document-form-dialog.html',
 })
@@ -86,7 +88,7 @@ export class BankDocumentFormDialog {
 
   protected readonly kind = this.data.kind;
   protected readonly isEdit = this.existing !== undefined;
-  protected readonly title = `${this.isEdit ? 'Edit' : 'New'} ${this.kind.noun}`;
+  protected readonly title = translate(`${this.kind.texts}.${this.isEdit ? 'edit' : 'create'}`);
   protected readonly types = typeOptions(this.kind);
   protected readonly accountLabel = accountLabel;
   protected readonly saving = signal(false);

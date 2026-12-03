@@ -6,31 +6,40 @@
     [opened]="!isHandset()"
     [fixedInViewport]="isHandset()"
   >
-    <div class="shell__brand">Finance</div>
+    <div class="shell__brand">{{ 'shell.brand' | translate }}</div>
     <app-nav-tree [nodes]="navigation()" (navigated)="closeOnHandset(drawer)" />
   </mat-sidenav>
 
   <mat-sidenav-content>
     <mat-toolbar class="shell__toolbar">
       @if (isHandset()) {
-        <button mat-icon-button aria-label="Open navigation" (click)="drawer.toggle()">
+        <button
+          mat-icon-button
+          [attr.aria-label]="'shell.openNavigation' | translate"
+          (click)="drawer.toggle()"
+        >
           <mat-icon>menu</mat-icon>
         </button>
       }
-      <span>Finance</span>
+      <span>{{ 'shell.brand' | translate }}</span>
       <span class="shell__spacer"></span>
+      <app-language-switcher />
       @if (user(); as currentUser) {
-        <button mat-icon-button aria-label="Account" [matMenuTriggerFor]="accountMenu">
+        <button
+          mat-icon-button
+          [attr.aria-label]="'shell.account' | translate"
+          [matMenuTriggerFor]="accountMenu"
+        >
           <mat-icon>account_circle</mat-icon>
         </button>
         <mat-menu #accountMenu="matMenu" xPosition="before">
           <div class="shell__account">
             <div class="shell__account-email">{{ currentUser.email }}</div>
-            <div class="shell__account-role">{{ currentUser.role }}</div>
+            <div class="shell__account-role">{{ roleLabels[currentUser.role] }}</div>
           </div>
           <button mat-menu-item (click)="logout()">
             <mat-icon>logout</mat-icon>
-            <span>Sign out</span>
+            <span>{{ 'shell.signOut' | translate }}</span>
           </button>
         </mat-menu>
       }

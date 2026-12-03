@@ -1,31 +1,30 @@
 import { InvoiceKind } from './invoice';
+import { translate } from '../../core/i18n/translate';
 
 export const PURCHASE_INVOICES: InvoiceKind = {
   resource: '/api/purchase-invoices',
   route: '/purchase-invoices',
-  title: 'Purchase invoices',
-  noun: 'purchase invoice',
+  title: translate('invoices.purchase.title'),
+  createTitle: translate('invoices.purchase.create'),
   counterpartyField: 'supplierId',
-  counterpartyLabel: 'Supplier',
+  counterpartyLabel: translate('invoices.purchase.counterparty'),
   excludedCounterpartyType: 'CUSTOMER',
   contractType: 'SUPPLIER',
-  organizationLabel: 'Buyer organization',
+  organizationLabel: translate('invoices.purchase.organization'),
   numberedOnPosting: false,
-  unpostMessage:
-    'The debt to the supplier is reversed and the invoice returns to draft. Payments allocated to it must be unposted first.',
+  unpostMessage: translate('invoices.purchase.unpostMessage'),
 };
 
 export const SALES_INVOICES: InvoiceKind = {
   resource: '/api/sales-invoices',
   route: '/sales-invoices',
-  title: 'Sales invoices',
-  noun: 'sales invoice',
+  title: translate('invoices.sales.title'),
+  createTitle: translate('invoices.sales.create'),
   counterpartyField: 'customerId',
-  counterpartyLabel: 'Customer',
+  counterpartyLabel: translate('invoices.sales.counterparty'),
   excludedCounterpartyType: 'SUPPLIER',
   contractType: 'CUSTOMER',
-  organizationLabel: 'Seller organization',
+  organizationLabel: translate('invoices.sales.organization'),
   numberedOnPosting: true,
-  unpostMessage:
-    "The customer's debt is reversed and the invoice returns to draft; it keeps its number. Receipts allocated to it must be unposted first.",
+  unpostMessage: translate('invoices.sales.unpostMessage'),
 };

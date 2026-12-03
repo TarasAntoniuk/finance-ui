@@ -12,17 +12,18 @@ import { StatTile } from '../../shared/ui/stat-tile/stat-tile';
 import { OrganizationFilter } from '../reports/organization-filter';
 import { CounterpartyDebt, SETTLEMENT_SIDE, debtState, totalsByCurrency } from './settlement';
 import { SettlementsApi } from './settlements.api';
+import { TranslatePipe, translate } from '../../core/i18n/translate';
 
 export const DEBT_COLUMNS: readonly Column<CounterpartyDebt>[] = [
   {
     key: 'counterparty',
-    header: 'Counterparty',
+    header: translate('field.counterparty'),
     value: (debt) => debt.counterpartyName ?? '—',
     role: 'title',
   },
   {
     key: 'balance',
-    header: 'Balance',
+    header: translate('settlements.balance'),
     value: (debt) => formatMoney(debt.balance, debt.currencyCode),
     align: 'end',
     nowrap: true,
@@ -30,19 +31,19 @@ export const DEBT_COLUMNS: readonly Column<CounterpartyDebt>[] = [
   },
   {
     key: 'overdue',
-    header: 'Overdue',
+    header: translate('settlements.overdue'),
     value: (debt) => (debt.overdue > 0 ? formatMoney(debt.overdue, debt.currencyCode) : '—'),
     align: 'end',
     nowrap: true,
   },
   {
     key: 'items',
-    header: 'Open items',
-    value: (debt) => `${debt.openItems ?? 0} open`,
+    header: translate('settlements.openItems'),
+    value: (debt) => translate('settlements.openCount', { count: debt.openItems ?? 0 }),
     align: 'end',
     role: 'subtitle',
   },
-  { key: 'state', header: 'State', value: debtState, role: 'status' },
+  { key: 'state', header: translate('settlements.state'), value: debtState, role: 'status' },
 ];
 
 /**
@@ -51,7 +52,7 @@ export const DEBT_COLUMNS: readonly Column<CounterpartyDebt>[] = [
  */
 @Component({
   selector: 'app-counterparty-debts-page',
-  imports: [DataList, PageHeader, StatTile, OrganizationFilter],
+  imports: [DataList, PageHeader, StatTile, OrganizationFilter, TranslatePipe],
   template: `
     <app-page-header [title]="side.title" />
 
@@ -62,7 +63,7 @@ export const DEBT_COLUMNS: readonly Column<CounterpartyDebt>[] = [
     }
 
     @if (tiles().length > 0) {
-      <section class="tile-grid" aria-label="Totals by currency">
+      <section class="tile-grid" [attr.aria-label]="'reports.totalsByCurrency' | translate">
         @for (tile of tiles(); track tile.label) {
           <app-stat-tile [label]="tile.label" [value]="tile.value" [caption]="tile.caption" />
         }
@@ -109,7 +110,10 @@ export class CounterpartyDebtsPage {
     totalsByCurrency(this.debts()).map((total) => ({
       label: total.currency,
       value: formatMoney(total.balance),
-      caption: total.overdue > 0 ? `${formatMoney(total.overdue)} overdue` : 'Nothing overdue',
+      caption:
+        total.overdue > 0
+          ? translate('settlements.overdueAmount', { amount: formatMoney(total.overdue) })
+          : translate('settlements.nothingOverdue'),
     })),
   );
 

@@ -26,6 +26,7 @@ import {
   invoiceTitle,
 } from './invoice';
 import { InvoicesApi } from './invoices.api';
+import { TranslatePipe, translate } from '../../core/i18n/translate';
 
 export interface InvoiceDetailsData {
   readonly kind: InvoiceKind;
@@ -48,6 +49,7 @@ const QUANTITY_DECIMALS = 4;
     StatusBadge,
     DetailsList,
     DataList,
+    TranslatePipe,
   ],
   template: `
     <h2 mat-dialog-title class="details-title">
@@ -57,9 +59,9 @@ const QUANTITY_DECIMALS = 4;
     <mat-dialog-content>
       @if (view(); as current) {
         <app-details-list [rows]="current.header" />
-        <h3 class="section-title">Lines</h3>
+        <h3 class="section-title">{{ 'invoices.lines' | translate }}</h3>
         <app-data-list [items]="current.lines" [columns]="current.lineColumns" />
-        <h3 class="section-title">VAT breakdown</h3>
+        <h3 class="section-title">{{ 'invoices.vatBreakdown' | translate }}</h3>
         <app-data-list [items]="current.vatGroups" [columns]="current.vatColumns" />
         <app-details-list class="totals" [rows]="current.totals" />
       } @else {
@@ -73,7 +75,7 @@ const QUANTITY_DECIMALS = 4;
           {{ actionLabels[action].label }}
         </button>
       }
-      <button mat-flat-button mat-dialog-close>Close</button>
+      <button mat-flat-button mat-dialog-close>{{ 'action.close' | translate }}</button>
     </mat-dialog-actions>
   `,
   styles: `
@@ -135,48 +137,52 @@ function invoiceView(kind: InvoiceKind, invoice: Invoice) {
 function headerRows(kind: InvoiceKind, invoice: Invoice): readonly DetailRow[] {
   const rows: (DetailRow | null)[] = [
     optionalRow(kind.counterpartyLabel, invoice.counterpartyName),
-    optionalRow('Contract', invoice.contractNumber),
+    optionalRow(translate('field.contract'), invoice.contractNumber),
     optionalRow(numberLabel(kind), invoice.number),
-    optionalRow('Issue date', invoice.issueDate, formatDate),
-    optionalRow('Due date', invoice.dueDate, formatDate),
-    optionalRow('Posting date', invoice.postingDateTime, formatDateTime),
-    optionalRow('Posted at', invoice.postedAt, formatDateTime),
-    optionalRow('Currency', invoice.currencyCode),
-    optionalRow('Buyer reference', invoice.buyerReference),
-    optionalRow('Note', invoice.note),
+    optionalRow(translate('invoices.issueDate'), invoice.issueDate, formatDate),
+    optionalRow(translate('invoices.dueDate'), invoice.dueDate, formatDate),
+    optionalRow(translate('invoices.postingDate'), invoice.postingDateTime, formatDateTime),
+    optionalRow(translate('invoices.postedAt'), invoice.postedAt, formatDateTime),
+    optionalRow(translate('field.currency'), invoice.currencyCode),
+    optionalRow(translate('invoices.buyerReference'), invoice.buyerReference),
+    optionalRow(translate('invoices.note'), invoice.note),
   ];
   return rows.filter((row): row is DetailRow => row !== null);
 }
 
 function numberLabel(kind: InvoiceKind): string {
-  return kind.numberedOnPosting ? 'Invoice number' : 'Supplier invoice number';
+  return translate(kind.numberedOnPosting ? 'invoices.invoiceNumber' : 'invoices.supplierNumber');
 }
 
 function lineColumns(currency: string | undefined): readonly Column<InvoiceLine>[] {
   return [
     {
       key: 'item',
-      header: 'Item',
+      header: translate('invoices.item'),
       value: (line) => [line.itemName, line.description].filter(Boolean).join(' — '),
       role: 'title',
     },
     {
       key: 'quantity',
-      header: 'Quantity',
+      header: translate('invoices.quantity'),
       value: (line) =>
         `${Number((line.quantity ?? 0).toFixed(QUANTITY_DECIMALS))} ${formatUnit(line.unitCode)}`,
       role: 'subtitle',
     },
     {
       key: 'price',
-      header: 'Net unit price',
+      header: translate('invoices.netUnitPrice'),
       value: (line) => formatMoney(line.unitPriceNet),
       align: 'end',
     },
-    { key: 'vat', header: 'VAT', value: (line) => formatVat(line.vatCategory, line.vatRate) },
+    {
+      key: 'vat',
+      header: translate('invoices.vat'),
+      value: (line) => formatVat(line.vatCategory, line.vatRate),
+    },
     {
       key: 'net',
-      header: 'Net',
+      header: translate('invoices.net'),
       value: (line) => formatMoney(line.lineNet, currency),
       align: 'end',
       role: 'trailing',
@@ -188,20 +194,20 @@ function vatColumns(currency: string | undefined): readonly Column<VatGroup>[] {
   return [
     {
       key: 'category',
-      header: 'Category',
+      header: translate('invoices.category'),
       value: (group) => formatVat(group.category, group.rate),
       role: 'title',
     },
     {
       key: 'taxable',
-      header: 'Taxable amount',
+      header: translate('invoices.taxable'),
       value: (group) => formatMoney(group.taxableAmount, currency),
       align: 'end',
       role: 'subtitle',
     },
     {
       key: 'vat',
-      header: 'VAT',
+      header: translate('invoices.vat'),
       value: (group) => formatMoney(group.vatAmount, currency),
       align: 'end',
       role: 'trailing',
@@ -212,8 +218,8 @@ function vatColumns(currency: string | undefined): readonly Column<VatGroup>[] {
 function totalRows(invoice: Invoice): readonly DetailRow[] {
   const currency = invoice.currencyCode;
   return [
-    { label: 'Net', value: formatMoney(invoice.totalNet, currency) },
-    { label: 'VAT', value: formatMoney(invoice.totalVat, currency) },
-    { label: 'Gross', value: formatMoney(invoice.totalGross, currency) },
+    { label: translate('invoices.net'), value: formatMoney(invoice.totalNet, currency) },
+    { label: translate('invoices.vat'), value: formatMoney(invoice.totalVat, currency) },
+    { label: translate('invoices.gross'), value: formatMoney(invoice.totalGross, currency) },
   ];
 }

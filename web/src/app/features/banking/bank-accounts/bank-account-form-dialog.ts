@@ -15,6 +15,7 @@ import { ActionRunner } from '../../../core/errors/action-runner';
 import { optionalText, requiredValue } from '../../../shared/forms/form-values';
 import { ReferenceDataApi } from '../../reference-data/reference-data.api';
 import { BankAccountRequest, BankAccountsApi } from './bank-accounts.api';
+import { TranslatePipe, translate } from '../../../core/i18n/translate';
 
 export interface BankAccountFormData {
   readonly account?: BankAccount;
@@ -24,14 +25,14 @@ const ACCOUNT_NUMBER_MAX_LENGTH = 34;
 const ACCOUNT_NAME_MAX_LENGTH = 200;
 
 export const HOLDER_TYPES: readonly { value: HolderType; label: string }[] = [
-  { value: 'ORGANIZATION', label: 'Organization' },
-  { value: 'COUNTERPARTY', label: 'Counterparty' },
+  { value: 'ORGANIZATION', label: translate('field.organization') },
+  { value: 'COUNTERPARTY', label: translate('field.counterparty') },
 ];
 
 export const ACCOUNT_STATUSES: readonly { value: AccountStatus; label: string }[] = [
-  { value: 'ACTIVE', label: 'Active' },
-  { value: 'INACTIVE', label: 'Inactive' },
-  { value: 'CLOSED', label: 'Closed' },
+  { value: 'ACTIVE', label: translate('status.ACTIVE') },
+  { value: 'INACTIVE', label: translate('status.INACTIVE') },
+  { value: 'CLOSED', label: translate('status.CLOSED') },
 ];
 
 @Component({
@@ -45,6 +46,7 @@ export const ACCOUNT_STATUSES: readonly { value: AccountStatus; label: string }[
     MatCheckboxModule,
     MatButtonModule,
     MatProgressSpinnerModule,
+    TranslatePipe,
   ],
   templateUrl: './bank-account-form-dialog.html',
 })
@@ -59,7 +61,11 @@ export class BankAccountFormDialog {
     inject(AuthService).currentUser()?.organizationId ?? null;
 
   protected readonly isEdit = this.existing !== undefined;
-  protected readonly title = this.isEdit ? 'Edit bank account' : 'New bank account';
+  protected readonly title = translate(
+    this.isEdit ? 'banking.accounts.formEdit' : 'banking.accounts.formNew',
+  );
+  protected readonly accountNumberMaxLength = ACCOUNT_NUMBER_MAX_LENGTH;
+  protected readonly accountNameMaxLength = ACCOUNT_NAME_MAX_LENGTH;
   protected readonly holderTypes = HOLDER_TYPES;
   protected readonly statuses = ACCOUNT_STATUSES;
   protected readonly saving = signal(false);

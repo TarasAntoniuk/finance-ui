@@ -12,6 +12,8 @@ import { PAYMENTS } from '../banking/bank-documents/bank-document-kinds';
 import { typeLabel } from '../banking/bank-documents/bank-document';
 import { DashboardData, DashboardSource, TREND_MONTHS } from './dashboard-data';
 import { inMonth, lastMonths, monthlyFlows, percentChange, rankBy } from './dashboard-figures';
+import { TranslatePipe, translate, translatePlural } from '../../core/i18n/translate';
+import { activeLocale } from '../../core/i18n/language';
 
 interface Headline {
   readonly label: string;
@@ -19,12 +21,10 @@ interface Headline {
   readonly change: string;
 }
 
-const NO_COMPARISON = 'No data last month';
-
 /** Plain-language overview of the caller's company: cash, money in and out, who pays, where it goes. */
 @Component({
   selector: 'app-dashboard-page',
-  imports: [FlowChart, BarList, MatButtonModule, MatIconModule, RouterLink],
+  imports: [FlowChart, BarList, MatButtonModule, MatIconModule, RouterLink, TranslatePipe],
   templateUrl: './dashboard-page.html',
   styleUrl: './dashboard-page.scss',
 })
@@ -35,7 +35,7 @@ export class DashboardPage {
   private readonly thisMonth = this.months[TREND_MONTHS - 1];
   private readonly lastMonth = this.months[TREND_MONTHS - 2];
 
-  protected readonly monthName = this.today.toLocaleString('en-US', {
+  protected readonly monthName = this.today.toLocaleString(activeLocale(), {
     month: 'long',
     year: 'numeric',
   });
@@ -67,24 +67,28 @@ export class DashboardPage {
     const [previous, current] = this.flows().slice(-2);
     const cash = source.balances.grandTotalByCurrency?.[source.currency] ?? 0;
     return [
-      { label: 'Cash in the bank', value: this.money(cash), change: 'Across all accounts today' },
       {
-        label: 'Received this month',
+        label: translate('dashboard.cash'),
+        value: this.money(cash),
+        change: translate('dashboard.cashCaption'),
+      },
+      {
+        label: translate('dashboard.receivedThisMonth'),
         value: this.money(current.received),
         change: describeChange(current.received, previous.received, this.lastMonth.label),
       },
       {
-        label: 'Paid this month',
+        label: translate('dashboard.paidThisMonth'),
         value: this.money(current.paid),
         change: describeChange(current.paid, previous.paid, this.lastMonth.label),
       },
       {
-        label: 'Net this month',
+        label: translate('dashboard.netThisMonth'),
         value: this.money(current.received - current.paid, true),
         change:
           current.received >= current.paid
-            ? 'More came in than went out'
-            : 'More went out than came in',
+            ? translate('dashboard.moreIn')
+            : translate('dashboard.moreOut'),
       },
     ];
   });
@@ -93,7 +97,7 @@ export class DashboardPage {
     return source
       ? rankBy(
           inMonth(source.receipts, this.thisMonth.key),
-          (receipt) => receipt.counterparty?.name ?? 'Unknown',
+          (receipt) => receipt.counterparty?.name ?? translate('dashboard.unknownPayer'),
         )
       : [];
   });
@@ -106,6 +110,12 @@ export class DashboardPage {
       : [];
   });
   protected readonly drafts = computed(() => this.source()?.drafts ?? 0);
+  protected readonly draftsNotice = computed(() =>
+    translatePlural('dashboard.draftsWaiting', this.drafts()),
+  );
+  protected readonly trendCaption = computed(() =>
+    translatePlural('dashboard.lastMonths', this.flows().length, { currency: this.currency() }),
+  );
 
   private money(amount: number, signed = false): string {
     const formatted = formatCurrencyWhole(Math.abs(amount), this.currency());
@@ -119,10 +129,14 @@ export class DashboardPage {
 export function describeChange(current: number, previous: number, previousLabel: string): string {
   const change = percentChange(current, previous);
   if (change === null) {
-    return NO_COMPARISON;
+    return translate('dashboard.noComparison');
   }
   if (change === 0) {
-    return `Same as ${previousLabel}`;
+    return translate('dashboard.sameAs', { month: previousLabel });
   }
-  return `${change > 0 ? '▲' : '▼'} ${Math.abs(change)}% vs ${previousLabel}`;
+  return translate('dashboard.changeVs', {
+    arrow: change > 0 ? '▲' : '▼',
+    percent: Math.abs(change),
+    month: previousLabel,
+  });
 }

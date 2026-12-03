@@ -1,5 +1,6 @@
 import { InjectionToken } from '@angular/core';
 import { ContractType, Schemas } from '../../core/api/models';
+import { translate } from '../../core/i18n/translate';
 
 /** What one counterparty owes or is owed in one currency; positive means the debt is open. */
 export type CounterpartyDebt = Schemas['CounterpartyPayable'] & {
@@ -51,19 +52,19 @@ export interface SettlementSide {
 }
 
 export const PAYABLES: SettlementSide = {
-  title: 'Payables',
+  title: translate('nav.payables'),
   route: '/settlements/payables',
   resource: 'payables',
   contractType: 'SUPPLIER',
-  emptyMessage: 'Nothing owed and no prepayments.',
+  emptyMessage: translate('settlements.payablesEmpty'),
 };
 
 export const RECEIVABLES: SettlementSide = {
-  title: 'Receivables',
+  title: translate('nav.receivables'),
   route: '/settlements/receivables',
   resource: 'receivables',
   contractType: 'CUSTOMER',
-  emptyMessage: 'No customer owes anything and no advances.',
+  emptyMessage: translate('settlements.receivablesEmpty'),
 };
 
 export const SETTLEMENT_SIDE = new InjectionToken<SettlementSide>('SETTLEMENT_SIDE');
@@ -74,16 +75,15 @@ export const PAYMENT_DOCUMENT = 'BankPayment';
 export const RECEIPT_DOCUMENT = 'BankReceipt';
 
 const DOCUMENT_NAMES: Readonly<Record<string, string>> = {
-  [PURCHASE_INVOICE_DOCUMENT]: 'Purchase invoice',
-  [SALES_INVOICE_DOCUMENT]: 'Sales invoice',
-  [PAYMENT_DOCUMENT]: 'Payment',
-  [RECEIPT_DOCUMENT]: 'Receipt',
+  [PURCHASE_INVOICE_DOCUMENT]: translate('settlements.documentTypes.PurchaseInvoice'),
+  [SALES_INVOICE_DOCUMENT]: translate('settlements.documentTypes.SalesInvoice'),
+  [PAYMENT_DOCUMENT]: translate('settlements.documentTypes.BankPayment'),
+  [RECEIPT_DOCUMENT]: translate('settlements.documentTypes.BankReceipt'),
 };
 
 export type DebtState = 'OVERDUE' | 'OPEN' | 'PREPAID' | 'SETTLED';
 export type OpenItemState = 'OVERDUE' | 'UNPAID' | 'PREPAYMENT';
 export type BalanceState = 'OVERDUE' | 'OPEN' | 'SETTLED';
-export type BalanceDirection = 'we owe' | 'owed to us' | 'settled';
 
 export interface CurrencyTotal {
   readonly currency: string;
@@ -118,15 +118,19 @@ export function balanceState(balance: Balance): BalanceState {
   return balance.balance === 0 ? 'SETTLED' : 'OPEN';
 }
 
-export function balanceDirection(amount: number): BalanceDirection {
+/** Which way a net amount goes, in words: `we owe`, `owed to us` or `settled`. */
+export function balanceDirection(amount: number): string {
   if (amount > 0) {
-    return 'we owe';
+    return translate('settlements.direction.weOwe');
   }
-  return amount < 0 ? 'owed to us' : 'settled';
+  return translate(amount < 0 ? 'settlements.direction.owedToUs' : 'settlements.direction.settled');
 }
 
 export function documentLabel(item: OpenItem): string {
-  return `${DOCUMENT_NAMES[item.documentType] ?? item.documentType} #${item.documentId}`;
+  return translate('reports.documentRef', {
+    document: DOCUMENT_NAMES[item.documentType] ?? item.documentType,
+    id: item.documentId,
+  });
 }
 
 /** Net balance and overdue amount per currency, ordered by currency code. */

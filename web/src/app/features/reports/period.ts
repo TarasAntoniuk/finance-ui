@@ -1,3 +1,5 @@
+import { translate } from '../../core/i18n/translate';
+
 export type PeriodType = 'MONTH' | 'QUARTER' | 'YEAR' | 'CUSTOM';
 
 /** Inclusive date range as backend LocalDate strings (`yyyy-MM-dd`). */
@@ -7,10 +9,10 @@ export interface Period {
 }
 
 export const PERIOD_TYPES: readonly { value: PeriodType; label: string }[] = [
-  { value: 'MONTH', label: 'Month' },
-  { value: 'QUARTER', label: 'Quarter' },
-  { value: 'YEAR', label: 'Year' },
-  { value: 'CUSTOM', label: 'Custom' },
+  { value: 'MONTH', label: translate('reports.periods.MONTH') },
+  { value: 'QUARTER', label: translate('reports.periods.QUARTER') },
+  { value: 'YEAR', label: translate('reports.periods.YEAR') },
+  { value: 'CUSTOM', label: translate('reports.periods.CUSTOM') },
 ];
 
 const MONTHS_PER_QUARTER = 3;

@@ -1,3 +1,5 @@
+import { translate } from '../core/i18n/translate';
+
 export interface NavItem {
   readonly path: string;
   readonly label: string;
@@ -21,92 +23,114 @@ export interface NavPage extends NavItem {
 export const isSection = (node: NavNode): node is NavSection => 'children' in node;
 
 export const NAVIGATION: readonly NavNode[] = [
-  { path: 'dashboard', label: 'Dashboard', icon: 'space_dashboard' },
+  { path: 'dashboard', label: translate('nav.dashboard'), icon: 'space_dashboard' },
   {
     id: 'classifiers',
-    label: 'General classifiers',
+    label: translate('nav.classifiers'),
     icon: 'category',
     children: [
-      { path: 'organizations', label: 'Organizations', icon: 'domain' },
-      { path: 'counterparties', label: 'Counterparties', icon: 'groups' },
-      { path: 'contracts', label: 'Contracts', icon: 'handshake' },
-      { path: 'items', label: 'Items', icon: 'inventory_2' },
-      { path: 'countries', label: 'Countries', icon: 'public' },
+      { path: 'organizations', label: translate('nav.organizations'), icon: 'domain' },
+      { path: 'counterparties', label: translate('nav.counterparties'), icon: 'groups' },
+      { path: 'contracts', label: translate('nav.contracts'), icon: 'handshake' },
+      { path: 'items', label: translate('nav.items'), icon: 'inventory_2' },
+      { path: 'countries', label: translate('nav.countries'), icon: 'public' },
       {
         id: 'currencies',
-        label: 'Currencies',
+        label: translate('nav.currencySection'),
         icon: 'currency_exchange',
         children: [
-          { path: 'currencies', label: 'Currencies', icon: 'payments' },
-          { path: 'exchange-rates', label: 'Exchange rates', icon: 'trending_up' },
+          { path: 'currencies', label: translate('nav.currencies'), icon: 'payments' },
+          { path: 'exchange-rates', label: translate('nav.exchangeRates'), icon: 'trending_up' },
         ],
       },
     ],
   },
   {
     id: 'banking',
-    label: 'Banking',
+    label: translate('nav.banking'),
     icon: 'account_balance',
     children: [
-      { path: 'banks', label: 'Banks', icon: 'account_balance' },
-      { path: 'bank-accounts', label: 'Bank accounts', icon: 'account_balance_wallet' },
+      { path: 'banks', label: translate('nav.banks'), icon: 'account_balance' },
+      {
+        path: 'bank-accounts',
+        label: translate('nav.bankAccounts'),
+        icon: 'account_balance_wallet',
+      },
       {
         id: 'banking-documents',
-        label: 'Banking documents',
+        label: translate('nav.bankingDocuments'),
         icon: 'description',
         children: [
-          { path: 'bank-payments', label: 'Payments', icon: 'north_east' },
-          { path: 'bank-receipts', label: 'Receipts', icon: 'south_west' },
+          { path: 'bank-payments', label: translate('nav.bankPayments'), icon: 'north_east' },
+          { path: 'bank-receipts', label: translate('nav.bankReceipts'), icon: 'south_west' },
         ],
       },
       {
         id: 'banking-reports',
-        label: 'Banking reports',
+        label: translate('nav.bankingReports'),
         icon: 'bar_chart',
         children: [
-          { path: 'reports/account-balances', label: 'Account balances', icon: 'savings' },
-          { path: 'reports/account-turnovers', label: 'Account turnovers', icon: 'swap_vert' },
+          {
+            path: 'reports/account-balances',
+            label: translate('nav.accountBalances'),
+            icon: 'savings',
+          },
+          {
+            path: 'reports/account-turnovers',
+            label: translate('nav.accountTurnovers'),
+            icon: 'swap_vert',
+          },
         ],
       },
     ],
   },
   {
     id: 'purchases',
-    label: 'Purchases',
+    label: translate('nav.purchases'),
     icon: 'shopping_cart',
-    children: [{ path: 'purchase-invoices', label: 'Purchase invoices', icon: 'receipt_long' }],
+    children: [
+      { path: 'purchase-invoices', label: translate('nav.purchaseInvoices'), icon: 'receipt_long' },
+    ],
   },
   {
     id: 'sales',
-    label: 'Sales',
+    label: translate('nav.sales'),
     icon: 'storefront',
-    children: [{ path: 'sales-invoices', label: 'Sales invoices', icon: 'request_page' }],
+    children: [
+      { path: 'sales-invoices', label: translate('nav.salesInvoices'), icon: 'request_page' },
+    ],
   },
   {
     id: 'settlements',
-    label: 'Settlements',
+    label: translate('nav.settlements'),
     icon: 'account_tree',
     children: [
-      { path: 'settlements/payables', label: 'Payables', icon: 'call_made' },
-      { path: 'settlements/receivables', label: 'Receivables', icon: 'call_received' },
-      { path: 'settlements/balances', label: 'Balances by contract', icon: 'balance' },
+      { path: 'settlements/payables', label: translate('nav.payables'), icon: 'call_made' },
+      {
+        path: 'settlements/receivables',
+        label: translate('nav.receivables'),
+        icon: 'call_received',
+      },
+      { path: 'settlements/balances', label: translate('nav.settlementBalances'), icon: 'balance' },
     ],
   },
   {
     id: 'administration',
-    label: 'Administration',
+    label: translate('nav.administration'),
     icon: 'admin_panel_settings',
     adminOnly: true,
     children: [
-      { path: 'admin/users', label: 'Users', icon: 'manage_accounts' },
-      { path: 'admin/rate-sync', label: 'Rate sync', icon: 'sync' },
+      { path: 'admin/users', label: translate('nav.users'), icon: 'manage_accounts' },
+      { path: 'admin/rate-sync', label: translate('nav.rateSync'), icon: 'sync' },
     ],
   },
   {
     id: 'configuration',
-    label: 'Configuration',
+    label: translate('nav.configuration'),
     icon: 'settings',
-    children: [{ path: 'accounting-policies', label: 'Accounting policies', icon: 'policy' }],
+    children: [
+      { path: 'accounting-policies', label: translate('nav.accountingPolicies'), icon: 'policy' },
+    ],
   },
 ];
 

@@ -14,7 +14,6 @@ import { Notifier } from '../../../core/errors/notifier';
 import { Viewport } from '../../../core/layout/viewport';
 import { formatDateTime } from '../../../shared/format/date-time';
 import { formatMoney } from '../../../shared/format/money';
-import { capitalize } from '../../../shared/format/text';
 import { Confirmation } from '../../../shared/ui/confirm-dialog/confirmation';
 import { Column } from '../../../shared/ui/data-list/column';
 import { DataList } from '../../../shared/ui/data-list/data-list';
@@ -31,6 +30,7 @@ import { BANK_DOCUMENT_KIND, BankDocument, BankDocumentKind, typeLabel } from '.
 import { BankDocumentDetailsData, BankDocumentDetailsDialog } from './bank-document-details-dialog';
 import { BankDocumentFormData, BankDocumentFormDialog } from './bank-document-form-dialog';
 import { BankDocumentsApi } from './bank-documents.api';
+import { TranslatePipe, translate } from '../../../core/i18n/translate';
 
 const EMPTY_PAGE: Page<BankDocument> = {
   content: [],
@@ -42,30 +42,39 @@ export function documentColumns(kind: BankDocumentKind): readonly Column<BankDoc
   return [
     {
       key: 'date',
-      header: 'Date',
+      header: translate('field.date'),
       value: (document) => formatDateTime(document.transactionDateTime),
       role: 'subtitle',
     },
-    { key: 'type', header: 'Type', value: (document) => typeLabel(kind, document.type) },
+    {
+      key: 'type',
+      header: translate('field.type'),
+      value: (document) => typeLabel(kind, document.type),
+    },
     {
       key: 'counterparty',
-      header: 'Counterparty',
+      header: translate('field.counterparty'),
       value: (document) => document.counterparty?.name ?? '—',
       role: 'title',
     },
     {
       key: 'account',
-      header: 'Account',
+      header: translate('field.account'),
       value: (document) => document.account?.accountNumber ?? '—',
     },
     {
       key: 'amount',
-      header: 'Amount',
+      header: translate('field.amount'),
       value: (document) => formatMoney(document.amount, document.currency?.code),
       align: 'end',
       role: 'trailing',
     },
-    { key: 'status', header: 'Status', value: (document) => document.status, role: 'status' },
+    {
+      key: 'status',
+      header: translate('field.status'),
+      value: (document) => document.status,
+      role: 'status',
+    },
   ];
 }
 
@@ -88,6 +97,7 @@ interface ListQuery {
     MatIconModule,
     MatMenuModule,
     MatPaginatorModule,
+    TranslatePipe,
   ],
   templateUrl: './bank-documents-page.html',
   styleUrl: './bank-documents-page.scss',
@@ -107,8 +117,9 @@ export class BankDocumentsPage {
   protected readonly columns = documentColumns(this.kind);
   protected readonly statusFilters = STATUS_FILTERS;
   protected readonly pageSizeOptions = PAGE_SIZE_OPTIONS;
-  protected readonly createLabel = computed(() => (this.canWrite() ? `New ${this.kind.noun}` : ''));
-  private readonly nounTitle = capitalize(this.kind.noun);
+  protected readonly createLabel = computed(() =>
+    this.canWrite() ? translate(`${this.kind.texts}.create`) : '',
+  );
 
   protected readonly status = signal<StatusFilter>(ALL_STATUSES);
   protected readonly pageIndex = signal(0);
@@ -158,32 +169,35 @@ export class BankDocumentsPage {
   }
 
   protected async post(document: BankDocument): Promise<void> {
-    await this.run(this.api.post(this.kind, document.id), `${this.nounTitle} posted`);
+    await this.run(this.api.post(this.kind, document.id), translate(`${this.kind.texts}.posted`));
   }
 
   protected async unpost(document: BankDocument): Promise<void> {
     const confirmed = await this.confirmation.ask({
-      title: `Unpost ${this.kind.noun}?`,
-      message: `A reversal entry is recorded and the ${this.kind.noun} returns to draft.`,
-      confirmLabel: 'Unpost',
+      title: translate(`${this.kind.texts}.unpostTitle`),
+      message: translate(`${this.kind.texts}.unpostMessage`),
+      confirmLabel: translate('action.unpost'),
     });
     if (confirmed) {
       await this.run(
         this.api.unpost(this.kind, document.id),
-        `${this.nounTitle} returned to draft`,
+        translate(`${this.kind.texts}.returnedToDraft`),
       );
     }
   }
 
   protected async remove(document: BankDocument): Promise<void> {
     const confirmed = await this.confirmation.ask({
-      title: `Delete ${this.kind.noun}?`,
-      message: 'The draft is removed permanently.',
-      confirmLabel: 'Delete',
+      title: translate(`${this.kind.texts}.deleteTitle`),
+      message: translate('document.deleteDraftMessage'),
+      confirmLabel: translate('action.delete'),
       destructive: true,
     });
     if (confirmed) {
-      await this.run(this.api.delete(this.kind, document.id), `${this.nounTitle} deleted`);
+      await this.run(
+        this.api.delete(this.kind, document.id),
+        translate(`${this.kind.texts}.deleted`),
+      );
     }
   }
 
@@ -194,7 +208,7 @@ export class BankDocumentsPage {
     );
     const saved = await firstValueFrom(reference.afterClosed());
     if (saved) {
-      this.notifier.success(`${this.nounTitle} ${data.document ? 'saved' : 'created'}`);
+      this.notifier.success(translate(`${this.kind.texts}.${data.document ? 'saved' : 'created'}`));
       this.reload();
     }
   }

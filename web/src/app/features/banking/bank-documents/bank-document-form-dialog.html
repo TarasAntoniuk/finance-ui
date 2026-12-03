@@ -3,74 +3,74 @@
 <mat-dialog-content>
   <form id="bank-document-form" class="form-grid" [formGroup]="form" (ngSubmit)="save()">
     <mat-form-field appearance="outline">
-      <mat-label>Date and time</mat-label>
+      <mat-label>{{ 'field.dateTime' | translate }}</mat-label>
       <input matInput type="datetime-local" formControlName="transactionDateTime" />
-      <mat-error>Required</mat-error>
+      <mat-error>{{ 'validation.required' | translate }}</mat-error>
     </mat-form-field>
 
     <mat-form-field appearance="outline">
-      <mat-label>Type</mat-label>
+      <mat-label>{{ 'field.type' | translate }}</mat-label>
       <mat-select formControlName="type">
         @for (type of types; track type.value) {
           <mat-option [value]="type.value">{{ type.label }}</mat-option>
         }
       </mat-select>
-      <mat-error>Required</mat-error>
+      <mat-error>{{ 'validation.required' | translate }}</mat-error>
     </mat-form-field>
 
     <mat-form-field appearance="outline">
-      <mat-label>Organization</mat-label>
+      <mat-label>{{ 'field.organization' | translate }}</mat-label>
       <mat-select formControlName="organizationId">
         @for (organization of organizations(); track organization.id) {
           <mat-option [value]="organization.id">{{ organization.name }}</mat-option>
         }
       </mat-select>
-      <mat-error>Required</mat-error>
+      <mat-error>{{ 'validation.required' | translate }}</mat-error>
     </mat-form-field>
 
     <mat-form-field appearance="outline">
-      <mat-label>Account</mat-label>
+      <mat-label>{{ 'field.account' | translate }}</mat-label>
       <mat-select formControlName="accountId">
         @for (account of accounts(); track account.id) {
           <mat-option [value]="account.id">{{ accountLabel(account) }}</mat-option>
         } @empty {
-          <mat-option disabled>Choose an organization first</mat-option>
+          <mat-option disabled>{{
+            'banking.documents.chooseOrganizationFirst' | translate
+          }}</mat-option>
         }
       </mat-select>
-      <mat-error>Required</mat-error>
+      <mat-error>{{ 'validation.required' | translate }}</mat-error>
     </mat-form-field>
 
     <mat-form-field appearance="outline">
-      <mat-label>Counterparty</mat-label>
+      <mat-label>{{ 'field.counterparty' | translate }}</mat-label>
       <mat-select formControlName="counterpartyId">
         @for (counterparty of counterparties(); track counterparty.id) {
           <mat-option [value]="counterparty.id">{{ counterparty.name }}</mat-option>
         }
       </mat-select>
-      <mat-error>Required</mat-error>
+      <mat-error>{{ 'validation.required' | translate }}</mat-error>
     </mat-form-field>
 
     @if (needsContract()) {
       <mat-form-field appearance="outline">
-        <mat-label>Contract</mat-label>
+        <mat-label>{{ 'field.contract' | translate }}</mat-label>
         <mat-select formControlName="contractId">
           @for (contract of contracts(); track contract.value) {
             <mat-option [value]="contract.value">{{ contract.label }}</mat-option>
           }
         </mat-select>
         @if (lacksContract()) {
-          <mat-hint
-            >No active supplier contract with this counterparty; add one under Contracts</mat-hint
-          >
+          <mat-hint>{{ 'banking.documents.noSupplierContract' | translate }}</mat-hint>
         }
-        <mat-error>Required</mat-error>
+        <mat-error>{{ 'validation.required' | translate }}</mat-error>
       </mat-form-field>
     }
 
     <mat-form-field appearance="outline">
-      <mat-label>Counterparty account</mat-label>
+      <mat-label>{{ 'banking.documents.counterpartyAccount' | translate }}</mat-label>
       <mat-select formControlName="counterpartyBankAccountId">
-        <mat-option [value]="null">None</mat-option>
+        <mat-option [value]="null">{{ 'field.none' | translate }}</mat-option>
         @for (account of counterpartyAccounts(); track account.id) {
           <mat-option [value]="account.id">{{ accountLabel(account) }}</mat-option>
         }
@@ -78,19 +78,19 @@
     </mat-form-field>
 
     <mat-form-field appearance="outline">
-      <mat-label>Amount</mat-label>
+      <mat-label>{{ 'field.amount' | translate }}</mat-label>
       <input matInput type="number" inputmode="decimal" step="0.01" formControlName="amount" />
-      <mat-error>Enter an amount greater than zero</mat-error>
+      <mat-error>{{ 'validation.positiveAmount' | translate }}</mat-error>
     </mat-form-field>
 
     <mat-form-field appearance="outline">
-      <mat-label>Currency</mat-label>
+      <mat-label>{{ 'field.currency' | translate }}</mat-label>
       <mat-select formControlName="currencyId">
         @for (currency of currencies(); track currency.id) {
           <mat-option [value]="currency.id">{{ currency.code }} · {{ currency.name }}</mat-option>
         }
       </mat-select>
-      <mat-error>Required</mat-error>
+      <mat-error>{{ 'validation.required' | translate }}</mat-error>
     </mat-form-field>
 
     @if (settles() && formValue().contractId) {
@@ -106,22 +106,22 @@
     }
 
     <mat-form-field appearance="outline" class="form-grid__wide">
-      <mat-label>Payment purpose</mat-label>
+      <mat-label>{{ 'banking.documents.paymentPurpose' | translate }}</mat-label>
       <textarea matInput rows="2" formControlName="paymentPurpose"></textarea>
     </mat-form-field>
 
     <mat-form-field appearance="outline" class="form-grid__wide">
-      <mat-label>Description</mat-label>
+      <mat-label>{{ 'field.description' | translate }}</mat-label>
       <input matInput formControlName="description" />
     </mat-form-field>
 
     <mat-expansion-panel class="form-grid__wide">
       <mat-expansion-panel-header>
-        <mat-panel-title>Bank details</mat-panel-title>
+        <mat-panel-title>{{ 'banking.documents.bankDetails' | translate }}</mat-panel-title>
       </mat-expansion-panel-header>
       <div class="form-grid">
         <mat-form-field appearance="outline">
-          <mat-label>Bank commission</mat-label>
+          <mat-label>{{ 'banking.documents.bankCommission' | translate }}</mat-label>
           <input
             matInput
             type="number"
@@ -129,10 +129,10 @@
             step="0.01"
             formControlName="bankCommission"
           />
-          <mat-error>Cannot be negative</mat-error>
+          <mat-error>{{ 'validation.notNegative' | translate }}</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline">
-          <mat-label>Value date</mat-label>
+          <mat-label>{{ 'banking.documents.valueDate' | translate }}</mat-label>
           <input matInput type="date" formControlName="valueDate" />
         </mat-form-field>
         <mat-form-field appearance="outline">
@@ -140,15 +140,15 @@
           <input matInput formControlName="documentNumber" />
         </mat-form-field>
         <mat-form-field appearance="outline">
-          <mat-label>Payment reference</mat-label>
+          <mat-label>{{ 'banking.documents.paymentReference' | translate }}</mat-label>
           <input matInput formControlName="paymentReference" />
         </mat-form-field>
         <mat-form-field appearance="outline">
-          <mat-label>Bank reference</mat-label>
+          <mat-label>{{ 'banking.documents.bankReference' | translate }}</mat-label>
           <input matInput formControlName="bankReference" />
         </mat-form-field>
         <mat-form-field appearance="outline">
-          <mat-label>External transaction ID</mat-label>
+          <mat-label>{{ 'banking.documents.externalTransactionId' | translate }}</mat-label>
           <input matInput formControlName="externalTransactionId" />
         </mat-form-field>
       </div>
@@ -157,12 +157,12 @@
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
-  <button mat-button mat-dialog-close type="button">Cancel</button>
+  <button mat-button mat-dialog-close type="button">{{ 'common.cancel' | translate }}</button>
   <button mat-flat-button type="submit" form="bank-document-form" [disabled]="saving()">
     @if (saving()) {
       <mat-spinner diameter="20" />
     } @else {
-      {{ isEdit ? 'Save' : 'Create' }}
+      {{ (isEdit ? 'action.save' : 'action.create') | translate }}
     }
   </button>
 </mat-dialog-actions>

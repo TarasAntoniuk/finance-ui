@@ -1,18 +1,19 @@
 import { Component, computed, input } from '@angular/core';
+import { translate } from '../../../core/i18n/translate';
 
 const LABELS: Readonly<Record<string, string>> = {
-  DRAFT: 'Draft',
-  POSTED: 'Posted',
-  CANCELLED: 'Cancelled',
-  ACTIVE: 'Active',
-  INACTIVE: 'Inactive',
-  CLOSED: 'Closed',
-  OPEN: 'Open',
-  UNPAID: 'Unpaid',
-  OVERDUE: 'Overdue',
-  PREPAID: 'Prepaid',
-  PREPAYMENT: 'Prepayment',
-  SETTLED: 'Settled',
+  DRAFT: translate('status.DRAFT'),
+  POSTED: translate('status.POSTED'),
+  CANCELLED: translate('status.CANCELLED'),
+  ACTIVE: translate('status.ACTIVE'),
+  INACTIVE: translate('status.INACTIVE'),
+  CLOSED: translate('status.CLOSED'),
+  OPEN: translate('status.OPEN'),
+  UNPAID: translate('status.UNPAID'),
+  OVERDUE: translate('status.OVERDUE'),
+  PREPAID: translate('status.PREPAID'),
+  PREPAYMENT: translate('status.PREPAYMENT'),
+  SETTLED: translate('status.SETTLED'),
 };
 
 @Component({
