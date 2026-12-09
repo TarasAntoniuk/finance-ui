@@ -9,7 +9,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
 import { Router } from '@angular/router';
-import { Observable, catchError, finalize, firstValueFrom, of, switchMap } from 'rxjs';
+import { Observable, catchError, filter, finalize, firstValueFrom, map, of, switchMap } from 'rxjs';
 import { DEFAULT_PAGE_SIZE, Page } from '../../core/api/models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ActionRunner } from '../../core/errors/action-runner';
@@ -51,8 +51,28 @@ const EMPTY_PAGE: Page<InvoiceSummary> = {
   metadata: { currentPage: 0, totalPages: 0, pageSize: DEFAULT_PAGE_SIZE, totalElements: 0 },
 };
 
-export function invoiceColumns(kind: InvoiceKind): readonly Column<InvoiceSummary>[] {
-  return [...baseColumns(kind), ...(kind.reservesStock ? [RESERVATION_COLUMN] : [])];
+/**
+ * Administrators see every organization's invoices, so they get the organization first; without
+ * it a sales draft of another organization looks like one of the organization a report is run for.
+ */
+export function invoiceColumns(
+  kind: InvoiceKind,
+  organizationNames: ReadonlyMap<number, string> | null = null,
+): readonly Column<InvoiceSummary>[] {
+  return [
+    ...(organizationNames ? [organizationColumn(organizationNames)] : []),
+    ...baseColumns(kind),
+    ...(kind.reservesStock ? [RESERVATION_COLUMN] : []),
+  ];
+}
+
+function organizationColumn(names: ReadonlyMap<number, string>): Column<InvoiceSummary> {
+  return {
+    key: 'organization',
+    header: translate('field.organization'),
+    value: (invoice) =>
+      (invoice.organizationId !== undefined ? names.get(invoice.organizationId) : undefined) ?? '—',
+  };
 }
 
 /** Only reserving drafts say so; other rows stay blank. */
@@ -152,17 +172,31 @@ export class InvoicesPage {
   private readonly actions = inject(ActionRunner);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
+  private readonly referenceData = inject(ReferenceDataApi);
 
   protected readonly kind = inject(INVOICE_KIND);
   protected readonly isHandset = inject(Viewport).isHandset;
-  protected readonly columns = invoiceColumns(this.kind);
+  private readonly organizationNames = toSignal(
+    toObservable(this.auth.isAdmin).pipe(
+      filter(Boolean),
+      switchMap(() => this.referenceData.organizations()),
+      map(
+        (organizations) =>
+          new Map(organizations.map((organization) => [organization.id, organization.name ?? ''])),
+      ),
+    ),
+    { initialValue: new Map<number, string>() },
+  );
+  protected readonly columns = computed(() =>
+    invoiceColumns(this.kind, this.auth.isAdmin() ? this.organizationNames() : null),
+  );
   protected readonly statusFilters = STATUS_FILTERS;
   protected readonly pageSizeOptions = PAGE_SIZE_OPTIONS;
   protected readonly actionLabels = INVOICE_ACTION_LABELS;
   protected readonly createLabel = computed(() =>
     this.auth.canWrite() ? translate('invoices.create') : '',
   );
-  private readonly allCounterparties = toSignal(inject(ReferenceDataApi).counterparties(), {
+  private readonly allCounterparties = toSignal(this.referenceData.counterparties(), {
     initialValue: [],
   });
   protected readonly counterparties = computed(() =>

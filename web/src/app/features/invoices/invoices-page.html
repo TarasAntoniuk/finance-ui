@@ -26,7 +26,7 @@
 
 <app-data-list
   [items]="page().content"
-  [columns]="columns"
+  [columns]="columns()"
   [loading]="loading()"
   [emptyMessage]="'invoices.empty' | translate"
   (rowSelected)="view($event)"

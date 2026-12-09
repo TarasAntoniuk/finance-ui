@@ -47,12 +47,13 @@ describe('InvoicesPage', () => {
   function render(
     role: 'ADMIN' | 'USER' | 'GUEST' = 'USER',
     kind: InvoiceKind = PURCHASE_INVOICES,
+    content: readonly InvoiceSummary[] = [INVOICE],
   ): ComponentFixture<InvoicesPage> {
     vi.clearAllMocks();
     api.list.mockReturnValue(
       of({
-        content: [INVOICE],
-        metadata: { currentPage: 0, totalPages: 1, pageSize: 20, totalElements: 1 },
+        content,
+        metadata: { currentPage: 0, totalPages: 1, pageSize: 20, totalElements: content.length },
       }),
     );
     TestBed.configureTestingModule({
@@ -73,6 +74,11 @@ describe('InvoicesPage', () => {
                 { id: 7, name: 'Acme', type: 'SUPPLIER' },
                 { id: 8, name: 'Globex', type: 'CUSTOMER' },
                 { id: 9, name: 'Initech', type: 'BOTH' },
+              ]),
+            organizations: () =>
+              of([
+                { id: 1, name: 'Bronya LLC' },
+                { id: 2, name: 'Bronya FPE' },
               ]),
           },
         },
@@ -98,6 +104,23 @@ describe('InvoicesPage', () => {
     expect(text(fixture)).toContain('A-1');
     expect(text(fixture)).toContain('Acme');
     expect(text(fixture)).toContain('1,200.00 EUR');
+  });
+
+  it('names the organization of each invoice for administrators only', () => {
+    const admin = render('ADMIN', PURCHASE_INVOICES, [
+      { ...INVOICE, organizationId: 2 },
+      { ...INVOICE, id: 2, organizationId: 3 },
+    ]);
+
+    expect(text(admin)).toContain('Organization');
+    expect(text(admin)).toContain('Bronya FPE');
+    expect(text(admin)).not.toContain('Bronya LLC');
+  });
+
+  it('shows no organization column to other users', () => {
+    const fixture = render('USER');
+
+    expect(text(fixture)).not.toContain('Organization');
   });
 
   it('filters by counterparty and status from the first page', () => {
