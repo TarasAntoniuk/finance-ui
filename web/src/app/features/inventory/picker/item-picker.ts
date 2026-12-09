@@ -1,21 +1,29 @@
-import { FormArray } from '@angular/forms';
-import { Item } from '../../core/api/models';
-import {
-  InvoiceLineForm,
-  QUANTITY_DECIMALS,
-  applyItemDefaults,
-  invoiceLineForm,
-} from './invoice-line-form';
+import { Item } from '../../../core/api/models';
+import { QUANTITY_DECIMALS } from '../../../shared/format/item-codes';
 
-/** What the warehouse holds of an item: on hand, and free of reservations. */
+/** One lot of an item in the warehouse: what is left of it and at what unit cost. */
+export interface LotStock {
+  readonly id: number;
+  readonly label: string;
+  readonly receivedAt: string | null;
+  readonly quantity: number;
+  readonly unitCost: number | null;
+}
+
+/** What the warehouse holds of an item: on hand, free of reservations, and by lot, oldest first. */
 export interface ItemStock {
   readonly onHand: number;
   readonly free: number;
+  readonly lots: readonly LotStock[];
 }
 
-/** One item picked in the dialog, with the quantity to add and, optionally, its net unit price. */
+/**
+ * One item picked in the dialog, with the quantity to add and, optionally, its net unit price. A lot is
+ * named only when the dialog lets the user pick lots; null leaves the choice to FIFO.
+ */
 export interface ItemPick {
   readonly itemId: number;
+  readonly lotId: number | null;
   readonly quantity: number;
   readonly unitPriceNet: number | null;
 }
@@ -79,20 +87,48 @@ export function incrementQuantity(quantity: number | null): number {
 }
 
 /**
- * How much more of an item the invoice would take than is free, counting the lines it already has.
- * Zero when it fits or when stock is not known.
+ * How much more of an item the document would take than is free, counting the lines it already has.
+ * Zero when it fits, when nothing is picked or when stock is not known.
  */
 export function shortage(
   item: Item,
-  quantity: number | null,
-  alreadyInInvoice: number,
+  picked: number,
+  alreadyInDocument: number,
   stock: ReadonlyMap<number, ItemStock> | null,
 ): number {
-  if (!stock || item.type !== 'GOODS' || quantity === null) {
+  if (!stock || item.type !== 'GOODS' || picked === 0) {
     return 0;
   }
   const free = stock.get(item.id as number)?.free ?? 0;
-  return Math.max(0, roundQuantity(alreadyInInvoice + quantity - free));
+  return Math.max(0, roundQuantity(alreadyInDocument + picked - free));
+}
+
+/** How much more is picked from a lot than it holds. */
+export function lotShortage(lot: LotStock, quantity: number | null): number {
+  return quantity === null ? 0 : Math.max(0, roundQuantity(quantity - lot.quantity));
+}
+
+/** Stock lines and lot balances of one warehouse, merged per item; lots oldest first. */
+export function stockByItem(
+  availability: readonly {
+    readonly itemId: number;
+    readonly onHand: number;
+    readonly free: number;
+  }[],
+  lots: readonly (LotStock & { readonly itemId: number })[],
+): ReadonlyMap<number, ItemStock> {
+  const byItem = new Map<number, ItemStock>();
+  for (const line of availability) {
+    byItem.set(line.itemId, { onHand: line.onHand, free: line.free, lots: [] });
+  }
+  const ordered = [...lots].sort((a, b) => (a.receivedAt ?? '').localeCompare(b.receivedAt ?? ''));
+  for (const { itemId, ...lot } of ordered) {
+    const stock = byItem.get(itemId);
+    if (stock) {
+      byItem.set(itemId, { ...stock, lots: [...stock.lots, lot] });
+    }
+  }
+  return byItem;
 }
 
 /** Quantity of each item over the invoice's lines. */
@@ -111,74 +147,6 @@ export function quantitiesByItem(
   return quantities;
 }
 
-/**
- * Puts the picks into the invoice. A pick joins the line of the same item and price, fills the first
- * blank line, or becomes a new line, until the line limit. Returns how many picks did not fit.
- */
-export function addPicks(
-  lines: FormArray<InvoiceLineForm>,
-  picks: readonly ItemPick[],
-  items: readonly Item[],
-  maxLines: number,
-): number {
-  let skipped = 0;
-  for (const pick of picks) {
-    const target = sameItemLine(lines, pick) ?? blankLine(lines) ?? newLine(lines, maxLines);
-    if (!target) {
-      skipped++;
-      continue;
-    }
-    fill(target, pick, items);
-  }
-  if (picks.length > skipped) {
-    lines.markAsDirty();
-  }
-  return skipped;
-}
-
-function sameItemLine(lines: FormArray<InvoiceLineForm>, pick: ItemPick): InvoiceLineForm | null {
-  return (
-    lines.controls.find((line) => {
-      const value = line.getRawValue();
-      return (
-        value.itemId === pick.itemId &&
-        (pick.unitPriceNet === null || value.unitPriceNet === pick.unitPriceNet)
-      );
-    }) ?? null
-  );
-}
-
-function blankLine(lines: FormArray<InvoiceLineForm>): InvoiceLineForm | null {
-  return lines.controls.find((line) => line.getRawValue().itemId === null) ?? null;
-}
-
-function newLine(lines: FormArray<InvoiceLineForm>, maxLines: number): InvoiceLineForm | null {
-  if (lines.length >= maxLines) {
-    return null;
-  }
-  const line = invoiceLineForm();
-  line.controls.quantity.setValue(null);
-  lines.push(line);
-  return line;
-}
-
-function fill(line: InvoiceLineForm, pick: ItemPick, items: readonly Item[]): void {
-  const value = line.getRawValue();
-  if (value.itemId === pick.itemId) {
-    line.controls.quantity.setValue(roundQuantity((value.quantity ?? 0) + pick.quantity));
-    return;
-  }
-  line.patchValue({
-    itemId: pick.itemId,
-    quantity: pick.quantity,
-    unitPriceNet: pick.unitPriceNet ?? value.unitPriceNet,
-  });
-  applyItemDefaults(
-    line,
-    items.find((item) => item.id === pick.itemId),
-  );
-}
-
-function roundQuantity(value: number): number {
+export function roundQuantity(value: number): number {
   return Math.round(value * QUANTITY_SCALE) / QUANTITY_SCALE;
 }

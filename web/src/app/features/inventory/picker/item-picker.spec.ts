@@ -1,10 +1,10 @@
-import { FormArray } from '@angular/forms';
-import { Item } from '../../core/api/models';
-import { InvoiceLineForm, invoiceLineForm } from './invoice-line-form';
+import { Item } from '../../../core/api/models';
 import {
   ItemStock,
-  addPicks,
+  LotStock,
   filterItems,
+  lotShortage,
+  stockByItem,
   incrementQuantity,
   parsePrice,
   parseQuantity,
@@ -32,11 +32,7 @@ const SETUP: Item = {
   vatRate: 21,
 };
 const ITEMS = [LAPTOP, MONITOR, SETUP];
-const STOCK: ReadonlyMap<number, ItemStock> = new Map([[1, { onHand: 10, free: 7 }]]);
-
-function lines(...forms: InvoiceLineForm[]): FormArray<InvoiceLineForm> {
-  return new FormArray(forms);
-}
+const STOCK: ReadonlyMap<number, ItemStock> = new Map([[1, { onHand: 10, free: 7, lots: [] }]]);
 
 describe('filterItems', () => {
   it('finds items by code or name, case ignored', () => {
@@ -101,10 +97,10 @@ describe('shortage', () => {
     expect(shortage(MONITOR, 2, 0, STOCK)).toBe(2);
   });
 
-  it('is zero for services, unknown stock and no quantity', () => {
+  it('is zero for services, unknown stock and nothing picked', () => {
     expect(shortage(SETUP, 100, 0, STOCK)).toBe(0);
     expect(shortage(LAPTOP, 100, 0, null)).toBe(0);
-    expect(shortage(LAPTOP, null, 0, STOCK)).toBe(0);
+    expect(shortage(LAPTOP, 0, 3, STOCK)).toBe(0);
   });
 });
 
@@ -123,79 +119,43 @@ describe('quantitiesByItem', () => {
   });
 });
 
-describe('addPicks', () => {
-  it('fills the blank line first, then adds lines with the item defaults', () => {
-    const array = lines(invoiceLineForm());
+describe('lotShortage', () => {
+  const lot: LotStock = { id: 9, label: 'INV-1', receivedAt: null, quantity: 3, unitCost: 10 };
 
-    const skipped = addPicks(
-      array,
+  it('is what is picked beyond the lot', () => {
+    expect(lotShortage(lot, 5)).toBe(2);
+    expect(lotShortage(lot, 3)).toBe(0);
+    expect(lotShortage(lot, null)).toBe(0);
+  });
+});
+
+describe('stockByItem', () => {
+  it('merges lots into their items, oldest first, and drops lots of unknown items', () => {
+    const result = stockByItem(
+      [{ itemId: 1, onHand: 10, free: 7 }],
       [
-        { itemId: 1, quantity: 2, unitPriceNet: 900 },
-        { itemId: 3, quantity: 1.5, unitPriceNet: null },
+        {
+          itemId: 1,
+          id: 12,
+          label: 'INV-2',
+          receivedAt: '2026-05-06T00:00:00',
+          quantity: 4,
+          unitCost: 1200,
+        },
+        {
+          itemId: 1,
+          id: 11,
+          label: 'INV-1',
+          receivedAt: '2026-05-04T00:00:00',
+          quantity: 6,
+          unitCost: 1000,
+        },
+        { itemId: 2, id: 13, label: 'INV-3', receivedAt: null, quantity: 1, unitCost: null },
       ],
-      ITEMS,
-      10,
     );
 
-    expect(skipped).toBe(0);
-    expect(array.dirty).toBe(true);
-    expect(array.getRawValue()).toEqual([
-      expect.objectContaining({ itemId: 1, quantity: 2, unitPriceNet: 900, unitCode: 'H87' }),
-      expect.objectContaining({ itemId: 3, quantity: 1.5, unitPriceNet: null, unitCode: 'HUR' }),
-    ]);
-  });
-
-  it('adds to the line of the same item and price', () => {
-    const array = lines(
-      invoiceLineForm({ itemId: 1, quantity: 1, unitPriceNet: 900, unitCode: 'H87' }),
-    );
-
-    addPicks(array, [{ itemId: 1, quantity: 2, unitPriceNet: 900 }], ITEMS, 10);
-
-    expect(array.length).toBe(1);
-    expect(array.at(0).getRawValue().quantity).toBe(3);
-  });
-
-  it('adds to the line of the same item when no price is picked', () => {
-    const array = lines(invoiceLineForm({ itemId: 1, quantity: 1, unitPriceNet: 900 }));
-
-    addPicks(array, [{ itemId: 1, quantity: 1, unitPriceNet: null }], ITEMS, 10);
-
-    expect(array.at(0).getRawValue().quantity).toBe(2);
-  });
-
-  it('starts a new line for the same item at another price', () => {
-    const array = lines(invoiceLineForm({ itemId: 1, quantity: 1, unitPriceNet: 900 }));
-
-    addPicks(array, [{ itemId: 1, quantity: 1, unitPriceNet: 850 }], ITEMS, 10);
-
-    expect(array.length).toBe(2);
-    expect(array.at(1).getRawValue()).toEqual(
-      expect.objectContaining({ itemId: 1, quantity: 1, unitPriceNet: 850 }),
-    );
-  });
-
-  it('stops at the line limit and counts what did not fit', () => {
-    const array = lines(invoiceLineForm({ itemId: 1, quantity: 1, unitPriceNet: 900 }));
-
-    const skipped = addPicks(
-      array,
-      [
-        { itemId: 2, quantity: 1, unitPriceNet: 300 },
-        { itemId: 3, quantity: 1, unitPriceNet: 50 },
-      ],
-      ITEMS,
-      2,
-    );
-
-    expect(skipped).toBe(1);
-    expect(array.length).toBe(2);
-  });
-
-  it('leaves the lines pristine when nothing fits', () => {
-    const array = lines(invoiceLineForm({ itemId: 1, quantity: 1, unitPriceNet: 900 }));
-
-    expect(addPicks(array, [{ itemId: 2, quantity: 1, unitPriceNet: 1 }], ITEMS, 1)).toBe(1);
-    expect(array.dirty).toBe(false);
+    expect([...result.keys()]).toEqual([1]);
+    expect(result.get(1)?.free).toBe(7);
+    expect(result.get(1)?.lots.map((lot) => lot.id)).toEqual([11, 12]);
   });
 });

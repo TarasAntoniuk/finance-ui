@@ -488,7 +488,7 @@ describe('InvoiceEditor', () => {
 
       await editor(fixture).pickItems();
 
-      expect([...dialog.open.mock.calls[0][1].data.inInvoice]).toEqual([[3, 1]]);
+      expect([...dialog.open.mock.calls[0][1].data.inDocument]).toEqual([[3, 1]]);
     });
 
     it('says how many picks did not fit the line limit', async () => {
