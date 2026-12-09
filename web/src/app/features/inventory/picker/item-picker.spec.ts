@@ -3,6 +3,7 @@ import {
   ItemStock,
   LotStock,
   filterItems,
+  incomingQuantity,
   lotShortage,
   stockByItem,
   incrementQuantity,
@@ -32,7 +33,9 @@ const SETUP: Item = {
   vatRate: 21,
 };
 const ITEMS = [LAPTOP, MONITOR, SETUP];
-const STOCK: ReadonlyMap<number, ItemStock> = new Map([[1, { onHand: 10, free: 7, lots: [] }]]);
+const STOCK: ReadonlyMap<number, ItemStock> = new Map([
+  [1, { onHand: 10, free: 7, lots: [], incoming: [] }],
+]);
 
 describe('filterItems', () => {
   it('finds items by code or name, case ignored', () => {
@@ -157,5 +160,33 @@ describe('stockByItem', () => {
     expect([...result.keys()]).toEqual([1]);
     expect(result.get(1)?.free).toBe(7);
     expect(result.get(1)?.lots.map((lot) => lot.id)).toEqual([11, 12]);
+  });
+
+  it('adds orders on the way soonest first, also for items with nothing on hand', () => {
+    const result = stockByItem(
+      [{ itemId: 1, onHand: 10, free: 7 }],
+      [],
+      [
+        { itemId: 1, orderId: 5, supplierName: 'Acme', deliveryDate: '2026-12-28', quantity: 2 },
+        { itemId: 1, orderId: 4, supplierName: 'Acme', deliveryDate: '2026-12-20', quantity: 3 },
+        {
+          itemId: 2,
+          orderId: 6,
+          supplierName: 'Globex',
+          deliveryDate: '2026-12-22',
+          quantity: 1.5,
+        },
+      ],
+    );
+
+    expect(result.get(1)?.incoming.map((order) => order.orderId)).toEqual([4, 5]);
+    expect(incomingQuantity(result.get(1) ?? null)).toBe(5);
+    expect(result.get(2)).toEqual({
+      onHand: 0,
+      free: 0,
+      lots: [],
+      incoming: [{ orderId: 6, supplierName: 'Globex', deliveryDate: '2026-12-22', quantity: 1.5 }],
+    });
+    expect(incomingQuantity(null)).toBe(0);
   });
 });

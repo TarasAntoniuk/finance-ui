@@ -10,11 +10,23 @@ export interface LotStock {
   readonly unitCost: number | null;
 }
 
-/** What the warehouse holds of an item: on hand, free of reservations, and by lot, oldest first. */
+/** Goods of a confirmed purchase order still to arrive in the warehouse. */
+export interface IncomingStock {
+  readonly orderId: number;
+  readonly supplierName: string;
+  readonly deliveryDate: string;
+  readonly quantity: number;
+}
+
+/**
+ * What the warehouse holds of an item: on hand, free of reservations, by lot (oldest first), and what
+ * confirmed orders bring (soonest first).
+ */
 export interface ItemStock {
   readonly onHand: number;
   readonly free: number;
   readonly lots: readonly LotStock[];
+  readonly incoming: readonly IncomingStock[];
 }
 
 /**
@@ -108,7 +120,10 @@ export function lotShortage(lot: LotStock, quantity: number | null): number {
   return quantity === null ? 0 : Math.max(0, roundQuantity(quantity - lot.quantity));
 }
 
-/** Stock lines and lot balances of one warehouse, merged per item; lots oldest first. */
+/**
+ * Stock lines, lot balances and incoming orders of one warehouse, merged per item; lots oldest first,
+ * orders soonest first. An item only on its way still gets an entry, with nothing on hand.
+ */
 export function stockByItem(
   availability: readonly {
     readonly itemId: number;
@@ -116,10 +131,11 @@ export function stockByItem(
     readonly free: number;
   }[],
   lots: readonly (LotStock & { readonly itemId: number })[],
+  incoming: readonly (IncomingStock & { readonly itemId: number })[] = [],
 ): ReadonlyMap<number, ItemStock> {
   const byItem = new Map<number, ItemStock>();
   for (const line of availability) {
-    byItem.set(line.itemId, { onHand: line.onHand, free: line.free, lots: [] });
+    byItem.set(line.itemId, { onHand: line.onHand, free: line.free, lots: [], incoming: [] });
   }
   const ordered = [...lots].sort((a, b) => (a.receivedAt ?? '').localeCompare(b.receivedAt ?? ''));
   for (const { itemId, ...lot } of ordered) {
@@ -128,7 +144,17 @@ export function stockByItem(
       byItem.set(itemId, { ...stock, lots: [...stock.lots, lot] });
     }
   }
+  const soonest = [...incoming].sort((a, b) => a.deliveryDate.localeCompare(b.deliveryDate));
+  for (const { itemId, ...order } of soonest) {
+    const stock = byItem.get(itemId) ?? { onHand: 0, free: 0, lots: [], incoming: [] };
+    byItem.set(itemId, { ...stock, incoming: [...stock.incoming, order] });
+  }
   return byItem;
+}
+
+/** Everything confirmed orders still bring of an item. */
+export function incomingQuantity(stock: ItemStock | null): number {
+  return roundQuantity((stock?.incoming ?? []).reduce((sum, order) => sum + order.quantity, 0));
 }
 
 /** Quantity of each item over the invoice's lines. */

@@ -106,6 +106,10 @@ const PAGES: Readonly<Record<string, PageRoute>> = {
     loadComponent: () =>
       import('./features/inventory/stock-turnovers-page').then((m) => m.StockTurnoversPage),
   },
+  'purchase-orders': {
+    loadComponent: () =>
+      import('./features/purchase-orders/purchase-orders-page').then((m) => m.PurchaseOrdersPage),
+  },
   'inventory/transfers': {
     loadComponent: () =>
       import('./features/inventory/transfers/transfers-page').then((m) => m.TransfersPage),
@@ -163,6 +167,25 @@ function transferEditorRoutes(): Route[] {
   ];
 }
 
+const purchaseOrderEditor = () =>
+  import('./features/purchase-orders/purchase-order-editor').then((m) => m.PurchaseOrderEditor);
+
+function purchaseOrderEditorRoutes(): Route[] {
+  return [
+    {
+      path: 'purchase-orders/new',
+      title: translate('purchaseOrders.create'),
+      canMatch: [writerGuard],
+      loadComponent: purchaseOrderEditor,
+    },
+    {
+      path: 'purchase-orders/:id',
+      title: translate('purchaseOrders.title'),
+      loadComponent: purchaseOrderEditor,
+    },
+  ];
+}
+
 function openItemsRoute(side: SettlementSide): Route {
   return {
     path: `${side.route.slice(1)}/:counterpartyId`,
@@ -206,6 +229,7 @@ export const routes: Routes = [
       ...invoiceEditorRoutes(PURCHASE_INVOICES),
       ...invoiceEditorRoutes(SALES_INVOICES),
       ...transferEditorRoutes(),
+      ...purchaseOrderEditorRoutes(),
       openItemsRoute(PAYABLES),
       openItemsRoute(RECEIVABLES),
       {

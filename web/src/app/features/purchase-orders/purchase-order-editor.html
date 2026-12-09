@@ -1,0 +1,278 @@
+<header class="details-header">
+  <a
+    mat-icon-button
+    [routerLink]="backRoute"
+    [attr.aria-label]="'action.back' | translate: { page: ('purchaseOrders.title' | translate) }"
+  >
+    <mat-icon>arrow_back</mat-icon>
+  </a>
+  <h1>{{ title() }}</h1>
+  @if (order()) {
+    <app-status-badge [status]="status()" />
+  }
+</header>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+@if (readOnly()) {
+  <p class="notice">
+    <mat-icon>lock</mat-icon>
+    {{ 'purchaseOrders.readOnly' | translate }}
+  </p>
+}
+
+<form id="order-form" [formGroup]="form" (ngSubmit)="save()">
+  <section class="form-grid" [attr.aria-label]="'purchaseOrders.header' | translate">
+    @if (isAdmin()) {
+      <mat-form-field appearance="outline">
+        <mat-label>{{ 'field.organization' | translate }}</mat-label>
+        <mat-select formControlName="organizationId">
+          @for (organization of organizations(); track organization.id) {
+            <mat-option [value]="organization.id">{{ organization.name }}</mat-option>
+          }
+        </mat-select>
+        <mat-error>{{ 'validation.required' | translate }}</mat-error>
+      </mat-form-field>
+    }
+
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'purchaseOrders.supplier' | translate }}</mat-label>
+      <mat-select formControlName="supplierId">
+        @for (supplier of suppliers(); track supplier.id) {
+          <mat-option [value]="supplier.id">{{ supplier.name }}</mat-option>
+        }
+      </mat-select>
+      <mat-error>{{ 'validation.required' | translate }}</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'purchaseOrders.currency' | translate }}</mat-label>
+      <mat-select formControlName="currencyId">
+        @for (currency of currencies(); track currency.id) {
+          <mat-option [value]="currency.id">{{ currency.code }}</mat-option>
+        }
+      </mat-select>
+      <mat-error>{{ 'validation.required' | translate }}</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'purchaseOrders.contract' | translate }}</mat-label>
+      <mat-select formControlName="contractId">
+        @for (contract of contracts(); track contract.value) {
+          <mat-option [value]="contract.value">{{ contract.label }}</mat-option>
+        }
+      </mat-select>
+      @if (lacksContract()) {
+        <mat-hint class="hint--error">{{ 'purchaseOrders.noContract' | translate }}</mat-hint>
+      }
+      <mat-error>{{ 'validation.required' | translate }}</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'purchaseOrders.orderDate' | translate }}</mat-label>
+      <input matInput type="date" formControlName="orderDate" />
+      <mat-error>{{ 'validation.required' | translate }}</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'purchaseOrders.deliveryDate' | translate }}</mat-label>
+      <input matInput type="date" formControlName="deliveryDate" />
+      @if (perLine()) {
+        <mat-hint>{{ 'purchaseOrders.perLineHint' | translate }}</mat-hint>
+      }
+      <mat-error>{{ 'validation.required' | translate }}</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'purchaseOrders.warehouse' | translate }}</mat-label>
+      <mat-select formControlName="warehouseId">
+        <mat-option [value]="null">—</mat-option>
+        @for (warehouse of warehouses(); track warehouse.id) {
+          <mat-option [value]="warehouse.id">{{ warehouseLabel(warehouse) }}</mat-option>
+        }
+      </mat-select>
+      <mat-hint>{{ 'purchaseOrders.warehouseHint' | translate }}</mat-hint>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="form-grid__wide">
+      <mat-label>{{ 'purchaseOrders.note' | translate }}</mat-label>
+      <textarea matInput rows="2" formControlName="note"></textarea>
+      <mat-error>{{ 'validation.maxLength' | translate: { max: maxNote } }}</mat-error>
+    </mat-form-field>
+  </section>
+
+  <div class="lines-header">
+    <h2 class="section-title">{{ 'purchaseOrders.lines' | translate }}</h2>
+    @if (!readOnly() && canWrite()) {
+      <mat-slide-toggle [checked]="perLine()" (change)="splitSchedule($event.checked)">
+        {{ 'purchaseOrders.perLine' | translate }}
+      </mat-slide-toggle>
+    }
+  </div>
+
+  <div class="lines" formArrayName="lines">
+    @for (line of lines.controls; track line; let index = $index) {
+      <div
+        class="line"
+        [class.line--scheduled]="perLine()"
+        [formGroupName]="index"
+        role="group"
+        [attr.aria-label]="'purchaseOrders.line' | translate: { number: index + 1 }"
+      >
+        <span class="line__number">{{ index + 1 }}</span>
+
+        <mat-form-field appearance="outline" class="line__item" subscriptSizing="dynamic">
+          <mat-label>{{ 'picker.item' | translate }}</mat-label>
+          <mat-select formControlName="itemId" (selectionChange)="chooseItem(line, $event.value)">
+            @for (item of items(); track item.id) {
+              <mat-option [value]="item.id">{{ item.code }} · {{ item.name }}</mat-option>
+            }
+          </mat-select>
+          <mat-error>{{ 'validation.required' | translate }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="line__quantity" subscriptSizing="dynamic">
+          <mat-label>{{ 'picker.quantity' | translate }}</mat-label>
+          <input matInput type="number" inputmode="decimal" step="any" formControlName="quantity" />
+          <span matTextSuffix>{{ unitOf(index) }}</span>
+          <mat-error>{{ 'invoices.quantityError' | translate }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="line__price" subscriptSizing="dynamic">
+          <mat-label>{{ 'picker.price' | translate }}</mat-label>
+          <input
+            matInput
+            type="number"
+            inputmode="decimal"
+            step="any"
+            formControlName="unitPriceNet"
+          />
+          <mat-error>{{ 'validation.required' | translate }}</mat-error>
+        </mat-form-field>
+
+        @if (perLine()) {
+          <mat-form-field appearance="outline" class="line__date" subscriptSizing="dynamic">
+            <mat-label>{{ 'purchaseOrders.deliveryDate' | translate }}</mat-label>
+            <input matInput type="date" formControlName="deliveryDate" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="line__warehouse" subscriptSizing="dynamic">
+            <mat-label>{{ 'purchaseOrders.warehouse' | translate }}</mat-label>
+            <mat-select formControlName="warehouseId">
+              <mat-option [value]="null">—</mat-option>
+              @for (warehouse of warehouses(); track warehouse.id) {
+                <mat-option [value]="warehouse.id">{{ warehouseLabel(warehouse) }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+
+        <div class="line__net">
+          <span>{{ lineNet(index) }}</span>
+          @if (receivedOf(index); as received) {
+            <span class="line__received">{{ received }}</span>
+          }
+        </div>
+
+        <button
+          mat-icon-button
+          type="button"
+          class="line__remove"
+          [attr.aria-label]="'purchaseOrders.removeLine' | translate"
+          [disabled]="lines.length === 1 || readOnly()"
+          (click)="removeLine(index)"
+        >
+          <mat-icon>delete</mat-icon>
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (!readOnly() && canWrite()) {
+    <div class="line-actions">
+      <button mat-flat-button type="button" (click)="pickItems()">
+        <mat-icon>playlist_add</mat-icon>
+        {{ 'picker.open' | translate }}
+      </button>
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="lines.length >= maxLines"
+        (click)="addLine()"
+      >
+        <mat-icon>add</mat-icon>
+        {{ 'purchaseOrders.addLine' | translate }}
+      </button>
+    </div>
+  }
+
+  <section class="totals" [attr.aria-label]="'invoices.totals' | translate">
+    <div class="totals__row">
+      <span>{{ 'invoices.net' | translate }}</span>
+      <span>{{ money(totals().totalNet) }}</span>
+    </div>
+    <div class="totals__row">
+      <span>{{ 'invoices.vat' | translate }}</span>
+      <span>{{ money(totals().totalVat) }}</span>
+    </div>
+    <div class="totals__row totals__row--gross">
+      <span>{{ 'invoices.gross' | translate }}</span>
+      <span>{{ money(totals().totalGross) }}</span>
+    </div>
+  </section>
+</form>
+
+<div class="editor-actions">
+  <a mat-button [routerLink]="backRoute">{{
+    (readOnly() ? 'invoices.back' : 'common.cancel') | translate
+  }}</a>
+  @if (canWrite()) {
+    @switch (status()) {
+      @case ('DRAFT') {
+        <button
+          mat-stroked-button
+          type="submit"
+          form="order-form"
+          [disabled]="saving() || loading()"
+        >
+          {{ (isNew() ? 'invoices.createDraft' : 'action.save') | translate }}
+        </button>
+        @if (!isNew()) {
+          <button
+            mat-flat-button
+            type="button"
+            [disabled]="saving() || loading()"
+            (click)="confirm()"
+          >
+            @if (saving()) {
+              <mat-spinner diameter="20" />
+            } @else {
+              {{ 'purchaseOrders.confirm' | translate }}
+            }
+          </button>
+        }
+      }
+      @case ('CONFIRMED') {
+        <button mat-button type="button" [disabled]="saving()" (click)="unconfirm()">
+          {{ 'purchaseOrders.unconfirm' | translate }}
+        </button>
+        <button mat-stroked-button type="button" [disabled]="saving()" (click)="close()">
+          {{ 'purchaseOrders.close' | translate }}
+        </button>
+        @if (canReceive()) {
+          <button mat-flat-button type="button" [disabled]="saving()" (click)="receive()">
+            <mat-icon>receipt_long</mat-icon>
+            {{ 'purchaseOrders.receive' | translate }}
+          </button>
+        }
+      }
+      @case ('CLOSED') {
+        <button mat-stroked-button type="button" [disabled]="saving()" (click)="reopen()">
+          {{ 'purchaseOrders.reopen' | translate }}
+        </button>
+      }
+    }
+  }
+</div>

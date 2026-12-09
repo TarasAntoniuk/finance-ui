@@ -3,6 +3,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Observable, of, throwError } from 'rxjs';
 import { Item } from '../../../core/api/models';
 import { ActionRunner } from '../../../core/errors/action-runner';
+import { PurchaseOrdersApi } from '../../purchase-orders/purchase-orders.api';
 import { StockApi } from '../stock.api';
 import { ItemPickerData, ItemPickerDialog } from './item-picker-dialog';
 
@@ -36,20 +37,40 @@ const BALANCES = {
   ],
 };
 
+const INCOMING = [
+  {
+    orderId: 31,
+    supplierName: 'Acme',
+    itemId: 2,
+    deliveryDate: '2026-12-28',
+    remainingQuantity: 4,
+  },
+  {
+    orderId: 30,
+    supplierName: 'Globex',
+    itemId: 2,
+    deliveryDate: '2026-12-20',
+    remainingQuantity: 6,
+  },
+];
+
 describe('ItemPickerDialog', () => {
   const close = vi.fn();
   const availability = vi.fn();
   const balances = vi.fn();
+  const incoming = vi.fn();
   const report = vi.fn();
 
   function render(
     data: Partial<ItemPickerData> = {},
     stock: Observable<unknown> = of(AVAILABILITY),
     lots: Observable<unknown> = of(BALANCES),
+    orders: Observable<unknown> = of(INCOMING),
   ): ComponentFixture<ItemPickerDialog> {
     vi.clearAllMocks();
     availability.mockReturnValue(stock);
     balances.mockReturnValue(lots);
+    incoming.mockReturnValue(orders);
     TestBed.configureTestingModule({
       imports: [ItemPickerDialog],
       providers: [
@@ -66,6 +87,7 @@ describe('ItemPickerDialog', () => {
         },
         { provide: MatDialogRef, useValue: { close } },
         { provide: StockApi, useValue: { availability, balances } },
+        { provide: PurchaseOrdersApi, useValue: { incoming } },
         { provide: ActionRunner, useValue: { report } },
       ],
     });
@@ -171,6 +193,39 @@ describe('ItemPickerDialog', () => {
     ]);
   });
 
+  it('shows what confirmed orders bring, soonest first, under the item', () => {
+    const fixture = render();
+    const monitor = itemRows(fixture)[1];
+
+    expect(incoming).toHaveBeenCalledWith({ organizationId: 1, warehouseId: 4 });
+    expect(monitor.textContent).toMatch(/10 on the way|В дорозі 10/);
+    expect(monitor.textContent).toMatch(/2 orders|2 замовлення/);
+
+    expand(fixture, monitor);
+    const orders: HTMLTableRowElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('tbody tr.picker__order'),
+    );
+    expect(orders.map((row) => row.textContent)).toEqual([
+      expect.stringContaining('Globex'),
+      expect.stringContaining('Acme'),
+    ]);
+    expect(orders[0].textContent).toContain('+6');
+    expect(orders[0].textContent).toMatch(/Order #30|Замовлення № 30/);
+  });
+
+  it('still shows stock when orders on the way cannot be loaded', () => {
+    const fixture = render(
+      {},
+      of(AVAILABILITY),
+      of(BALANCES),
+      throwError(() => new Error('down')),
+    );
+
+    expect(report).not.toHaveBeenCalled();
+    expect(itemRows(fixture)[0].textContent).toContain('7');
+    expect(fixture.nativeElement.querySelector('tr.picker__order')).toBeNull();
+  });
+
   it('filters by text and by free stock', () => {
     const fixture = render();
     const search = fixture.nativeElement.querySelector('.picker__search input') as HTMLInputElement;
@@ -228,6 +283,7 @@ describe('ItemPickerDialog', () => {
 
     expect(availability).not.toHaveBeenCalled();
     expect(balances).not.toHaveBeenCalled();
+    expect(incoming).not.toHaveBeenCalled();
     expect(fixture.nativeElement.querySelector('mat-slide-toggle')).toBeNull();
     expect(fixture.nativeElement.querySelector('.picker__expand')).toBeNull();
     expect(fixture.nativeElement.querySelectorAll('th')).toHaveLength(3);
@@ -242,7 +298,7 @@ describe('ItemPickerDialog', () => {
 
     expect(report).not.toHaveBeenCalled();
     expect(itemRows(fixture)[0].textContent).toContain('7');
-    expect(fixture.nativeElement.querySelector('.picker__expand')).toBeNull();
+    expect(itemRows(fixture)[0].querySelector('.picker__expand')).toBeNull();
   });
 
   it('reports a failed stock request and still lets the user pick', () => {

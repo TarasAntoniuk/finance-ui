@@ -139,3 +139,8 @@ $desktop-min: 960px;
   background: var(--mat-sys-surface);
   border-top: 1px solid var(--mat-sys-outline-variant);
 }
+
+.line__order {
+  font: var(--mat-sys-label-small);
+  color: var(--mat-sys-primary);
+}

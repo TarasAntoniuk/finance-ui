@@ -15,8 +15,10 @@ import { formatDate } from '../../../shared/format/date-time';
 import { formatQuantity } from '../../../shared/format/item-codes';
 import { formatUnitPrice } from '../../../shared/format/money';
 import { todayIso } from '../../reports/period';
+import { PurchaseOrdersApi } from '../../purchase-orders/purchase-orders.api';
 import { StockApi, StockBalanceLine, StockQuery } from '../stock.api';
 import {
+  IncomingStock,
   ItemPick,
   ItemStock,
   LotStock,
@@ -27,6 +29,7 @@ import {
   parseQuantity,
   roundQuantity,
   shortage,
+  incomingQuantity,
   stockByItem,
 } from './item-picker';
 
@@ -120,7 +123,7 @@ const LOT_GROUPING: StockQuery['groupBy'] = ['WAREHOUSE', 'ITEM', 'LOT'];
             <tr class="picker__row" [class.picker__row--picked]="isPicked(item, null)">
               <td>
                 <div class="picker__item">
-                  @if (lotsOf(item).length > 0) {
+                  @if (hasDetails(item)) {
                     <button
                       mat-icon-button
                       type="button"
@@ -139,6 +142,9 @@ const LOT_GROUPING: StockQuery['groupBy'] = ['WAREHOUSE', 'ITEM', 'LOT'];
                       @if (lotsOf(item).length > 0) {
                         · {{ lotCount(item) }}
                       }
+                      @if (incomingOf(item).length > 0) {
+                        · {{ orderCount(item) }}
+                      }
                       @if (inDocument(item); as already) {
                         · {{ 'picker.inDocument' | translate: { quantity: already } }}
                       }
@@ -154,6 +160,18 @@ const LOT_GROUPING: StockQuery['groupBy'] = ['WAREHOUSE', 'ITEM', 'LOT'];
                       @if (stock.onHand !== stock.free) {
                         <div class="picker__meta">
                           {{ 'picker.onHand' | translate: { quantity: quantity(stock.onHand) } }}
+                        </div>
+                      }
+                      @if (stock.incoming.length > 0) {
+                        <div class="picker__incoming">
+                          {{
+                            'picker.incoming'
+                              | translate
+                                : {
+                                    quantity: quantity(incomingTotal(item)),
+                                    date: date(stock.incoming[0].deliveryDate),
+                                  }
+                          }}
                         </div>
                       }
                     }
@@ -247,6 +265,26 @@ const LOT_GROUPING: StockQuery['groupBy'] = ['WAREHOUSE', 'ITEM', 'LOT'];
                   }
                 </tr>
               }
+              @for (order of incomingOf(item); track $index) {
+                <tr class="picker__order">
+                  <td>
+                    <div class="picker__lot-label">
+                      {{ 'picker.order' | translate: { id: order.orderId } }} ·
+                      {{ order.supplierName }}
+                    </div>
+                    <div class="picker__meta">
+                      {{ 'picker.expected' | translate: { date: date(order.deliveryDate) } }}
+                    </div>
+                  </td>
+                  @if (showsStock) {
+                    <td class="number picker__incoming">+{{ quantity(order.quantity) }}</td>
+                  }
+                  <td></td>
+                  @if (data.withPrice) {
+                    <td></td>
+                  }
+                </tr>
+              }
             }
           } @empty {
             <tr>
@@ -315,7 +353,12 @@ const LOT_GROUPING: StockQuery['groupBy'] = ['WAREHOUSE', 'ITEM', 'LOT'];
     .picker__name {
       font: var(--mat-sys-body-medium);
     }
-    .picker__lot td:first-child {
+    .picker__incoming {
+      font: var(--mat-sys-body-small);
+      color: var(--mat-sys-primary);
+    }
+    .picker__lot td:first-child,
+    .picker__order td:first-child {
       padding-left: 48px;
     }
     .picker__lot-label {
@@ -364,6 +407,7 @@ export class ItemPickerDialog {
     inject<MatDialogRef<ItemPickerDialog, ItemPickerResult>>(MatDialogRef);
   private readonly actions = inject(ActionRunner);
   private readonly stockApi = inject(StockApi);
+  private readonly ordersApi = inject(PurchaseOrdersApi);
 
   protected readonly showsStock = this.data.stockOf !== null;
   protected readonly picksLots = this.showsStock && this.data.lots === 'pick';
@@ -418,6 +462,22 @@ export class ItemPickerDialog {
 
   protected lotCount(item: Item): string {
     return translatePlural('picker.lots', this.lotsOf(item).length);
+  }
+
+  protected incomingOf(item: Item): readonly IncomingStock[] {
+    return this.stockOf(item)?.incoming ?? [];
+  }
+
+  protected incomingTotal(item: Item): number {
+    return incomingQuantity(this.stockOf(item));
+  }
+
+  protected orderCount(item: Item): string {
+    return translatePlural('picker.orders', this.incomingOf(item).length);
+  }
+
+  protected hasDetails(item: Item): boolean {
+    return this.lotsOf(item).length > 0 || this.incomingOf(item).length > 0;
   }
 
   protected isExpanded(item: Item): boolean {
@@ -534,8 +594,12 @@ export class ItemPickerDialog {
       balances: this.stockApi
         .balances(todayIso(), query)
         .pipe(catchError(() => of({ lines: [] as StockBalanceLine[] }))),
+      // Orders on the way only add detail too.
+      incoming: this.ordersApi
+        .incoming({ organizationId: target.organizationId, warehouseId: target.warehouseId })
+        .pipe(catchError(() => of([]))),
     }).pipe(
-      map(({ availability, balances }) =>
+      map(({ availability, balances, incoming }) =>
         stockByItem(
           availability
             .filter(
@@ -555,6 +619,15 @@ export class ItemPickerDialog {
               receivedAt: line.lot?.receivedAt ?? null,
               quantity: line.quantity ?? 0,
               unitCost: line.unitCost ?? null,
+            })),
+          incoming
+            .filter((line) => line.itemId !== undefined && line.orderId !== undefined)
+            .map((line) => ({
+              itemId: line.itemId as number,
+              orderId: line.orderId as number,
+              supplierName: line.supplierName ?? '',
+              deliveryDate: line.deliveryDate ?? '',
+              quantity: line.remainingQuantity ?? 0,
             })),
         ),
       ),
