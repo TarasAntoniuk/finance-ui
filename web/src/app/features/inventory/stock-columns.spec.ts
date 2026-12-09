@@ -1,4 +1,10 @@
-import { dimensionColumns, nextGroupBy, stockAmount } from './stock-columns';
+import {
+  dimensionColumns,
+  movementsParams,
+  nextGroupBy,
+  quantitiesByUnit,
+  stockAmount,
+} from './stock-columns';
 import { StockBalanceLine } from './stock.api';
 
 const LINE: StockBalanceLine = {
@@ -57,5 +63,41 @@ describe('stock columns', () => {
   it('adds the quantity to the cost only for a single item', () => {
     expect(stockAmount(LINE, 12, 1440, true)).toBe('12 H87 · 1,440.00');
     expect(stockAmount(LINE, 12, 1440, false)).toBe('1,440.00');
+  });
+});
+
+describe('stock totals and links', () => {
+  it('lists one quantity per unit', () => {
+    const totals = [
+      { unitCode: 'H87', quantity: 12 },
+      { unitCode: 'KGM', quantity: 2.5 },
+    ];
+
+    expect(quantitiesByUnit(totals, (total) => total.quantity)).toBe('12 H87 · 2.5 KGM');
+    expect(quantitiesByUnit([], () => 1)).toBe('');
+  });
+
+  it("narrows the movements to the line and keeps the report's other filters", () => {
+    const params = movementsParams(
+      { item: LINE.item },
+      { start: '2026-11-01', end: '2026-11-30' },
+      {
+        organizationId: 1,
+        warehouseId: 2,
+        itemId: null,
+        lotId: null,
+        supplierId: 6,
+        groupBy: ['ITEM'],
+      },
+    );
+
+    expect(params).toEqual({
+      from: '2026-11-01',
+      to: '2026-11-30',
+      organization: 1,
+      warehouse: 2,
+      item: 7,
+      supplier: 6,
+    });
   });
 });

@@ -49,3 +49,15 @@ export function formatCompact(amount: number): string {
     maximumFractionDigits: 1,
   }).format(amount);
 }
+
+const UNIT_PRICE_MAX_DIGITS = 4;
+
+const unitPriceFormat = new Intl.NumberFormat(activeLocale(), {
+  minimumFractionDigits: FRACTION_DIGITS,
+  maximumFractionDigits: UNIT_PRICE_MAX_DIGITS,
+});
+
+/** Cost of one unit: two to four decimals, as the server keeps them. */
+export function formatUnitPrice(price: number | null | undefined): string {
+  return price === null || price === undefined ? EMPTY_VALUE : unitPriceFormat.format(price);
+}

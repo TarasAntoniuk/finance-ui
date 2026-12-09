@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { ActionRunner } from '../../core/errors/action-runner';
@@ -13,9 +14,15 @@ const REPORT: StockBalanceReport = {
     {
       warehouse: { id: 1, code: 'MAIN', name: 'Main warehouse' },
       item: { id: 4, code: 'CHAIR', name: 'Office chair', unitCode: 'H87' },
+      lot: { id: 9, label: 'PI-17' },
       quantity: 12,
       cost: 1440,
+      unitCost: 120,
     },
+  ],
+  quantityByUnit: [
+    { unitCode: 'H87', quantity: 12 },
+    { unitCode: 'KGM', quantity: 2.5 },
   ],
   totalCost: 1440,
 };
@@ -29,6 +36,7 @@ describe('StockBalancesPage', () => {
     TestBed.configureTestingModule({
       imports: [StockBalancesPage],
       providers: [
+        provideRouter([]),
         { provide: StockApi, useValue: { balances } },
         { provide: ActionRunner, useValue: { report: vi.fn() } },
         { provide: Viewport, useValue: { isHandset: signal(false) } },
@@ -45,6 +53,7 @@ describe('StockBalancesPage', () => {
             organizations: () => of([{ id: 1, name: 'Bronya LLC' }]),
             warehouses: () => of([]),
             items: () => of([]),
+            counterparties: () => of([]),
           },
         },
       ],
@@ -64,6 +73,8 @@ describe('StockBalancesPage', () => {
       organizationId: 1,
       warehouseId: null,
       itemId: null,
+      lotId: null,
+      supplierId: null,
       groupBy: ['WAREHOUSE', 'ITEM'],
     });
     expect(text(fixture)).toContain('Stock value');
@@ -80,7 +91,7 @@ describe('StockBalancesPage', () => {
     expect(text(fixture)).not.toContain('Stock value');
   });
 
-  it('leaves out quantities when items are not grouped', () => {
+  it('leaves out quantity and unit cost columns when items are not grouped', () => {
     const fixture = render({ admin: false, organizationId: 1 });
     const page = fixture.componentInstance as unknown as {
       query: { update(change: (query: object) => object): void };
@@ -89,10 +100,43 @@ describe('StockBalancesPage', () => {
     page.query.update((query) => ({ ...query, groupBy: ['WAREHOUSE'] }));
     fixture.detectChanges();
 
-    expect(text(fixture)).not.toContain('12 H87');
+    expect(text(fixture)).not.toContain('Quantity');
+    expect(text(fixture)).not.toContain('Unit cost');
     expect(balances).toHaveBeenLastCalledWith(
       expect.any(String),
       expect.objectContaining({ groupBy: ['WAREHOUSE'] }),
     );
+  });
+
+  it('shows the unit cost and the quantity of each unit', () => {
+    const fixture = render({ admin: false, organizationId: 1 });
+
+    expect(text(fixture)).toContain('Unit cost');
+    expect(text(fixture)).toContain('120.00');
+    expect(text(fixture)).toContain('12 H87 · 2.5 KGM');
+    expect(text(fixture)).toContain('CSV');
+  });
+
+  it('opens the movements of a line from the start of its month', () => {
+    const fixture = render({ admin: false, organizationId: 1 });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const page = fixture.componentInstance as unknown as {
+      date: { set(value: string): void };
+      openMovements(line: object): void;
+    };
+
+    page.date.set('2026-11-20');
+    page.openMovements(REPORT.lines![0]);
+
+    expect(navigate).toHaveBeenCalledWith(['/inventory/stock-movements'], {
+      queryParams: {
+        from: '2026-11-01',
+        to: '2026-11-20',
+        organization: 1,
+        warehouse: 1,
+        item: 4,
+        lot: 9,
+      },
+    });
   });
 });

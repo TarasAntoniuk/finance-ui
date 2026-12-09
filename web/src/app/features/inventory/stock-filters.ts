@@ -2,6 +2,7 @@ import { Component, computed, inject, input, model } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslatePipe } from '../../core/i18n/translate';
@@ -14,12 +15,19 @@ import { StockDimension, StockQuery } from './stock.api';
 const ALL = -1;
 
 /**
- * Organization (administrators only: the reports cover one organization), warehouse, item and the
- * dimensions to group by.
+ * Organization (administrators only: the reports cover one organization), warehouse, item,
+ * supplier, the lot a report was opened for and the dimensions to group by.
  */
 @Component({
   selector: 'app-stock-filters',
-  imports: [MatChipsModule, MatFormFieldModule, MatSelectModule, OrganizationFilter, TranslatePipe],
+  imports: [
+    MatChipsModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatSelectModule,
+    OrganizationFilter,
+    TranslatePipe,
+  ],
   template: `
     <div class="toolbar-row">
       <ng-content />
@@ -56,6 +64,30 @@ const ALL = -1;
           }
         </mat-select>
       </mat-form-field>
+      @if (bySupplier()) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'inventory.supplier' | translate }}</mat-label>
+          <mat-select
+            [value]="query().supplierId ?? all"
+            (valueChange)="update({ supplierId: chosen($event) })"
+          >
+            <mat-option [value]="all">{{ 'inventory.allSuppliers' | translate }}</mat-option>
+            @for (supplier of suppliers(); track supplier.id) {
+              <mat-option [value]="supplier.id">{{ supplier.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+      @if (query().lotId !== null) {
+        <mat-chip-set>
+          <mat-chip (removed)="update({ lotId: null })">
+            {{ 'inventory.lot' | translate }}: {{ lotLabel() ?? '#' + query().lotId }}
+            <button matChipRemove [attr.aria-label]="'inventory.allLots' | translate">
+              <mat-icon>cancel</mat-icon>
+            </button>
+          </mat-chip>
+        </mat-chip-set>
+      }
     </div>
     @if (groupable()) {
       <div class="group-by">
@@ -96,6 +128,10 @@ export class StockFilters {
   readonly query = model.required<StockQuery>();
   /** False for views that are always by warehouse and item. */
   readonly groupable = input(true);
+  /** False for views that cannot be narrowed to a supplier's lots. */
+  readonly bySupplier = input(true);
+  /** Names the chosen lot; without it the lot shows by its id. */
+  readonly lotLabel = input<string | null>(null);
 
   private readonly referenceData = inject(ReferenceDataApi);
 
@@ -114,6 +150,12 @@ export class StockFilters {
   });
   private readonly items = toSignal(this.referenceData.items(), { initialValue: [] });
   protected readonly goods = computed(() => this.items().filter((item) => item.type === 'GOODS'));
+  private readonly counterparties = toSignal(this.referenceData.counterparties(), {
+    initialValue: [],
+  });
+  protected readonly suppliers = computed(() =>
+    this.counterparties().filter((counterparty) => counterparty.type !== 'CUSTOMER'),
+  );
 
   protected chosen(value: number): number | null {
     return value === ALL ? null : value;

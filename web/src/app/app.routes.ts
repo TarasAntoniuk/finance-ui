@@ -106,6 +106,10 @@ const PAGES: Readonly<Record<string, PageRoute>> = {
     loadComponent: () =>
       import('./features/inventory/stock-turnovers-page').then((m) => m.StockTurnoversPage),
   },
+  'inventory/stock-movements': {
+    loadComponent: () =>
+      import('./features/inventory/stock-movements-page').then((m) => m.StockMovementsPage),
+  },
   'reports/account-turnovers': {
     loadComponent: () =>
       import('./features/reports/account-turnovers/account-turnovers-page').then(

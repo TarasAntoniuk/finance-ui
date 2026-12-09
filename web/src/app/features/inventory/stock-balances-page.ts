@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -12,17 +13,26 @@ import { Column } from '../../shared/ui/data-list/column';
 import { DataList } from '../../shared/ui/data-list/data-list';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { StatTile } from '../../shared/ui/stat-tile/stat-tile';
-import { todayIso } from '../reports/period';
-import { dimensionColumns } from './stock-columns';
+import { Period, todayIso } from '../reports/period';
+import { CsvExportButton } from './csv-export-button';
+import {
+  MOVEMENTS_ROUTE,
+  dimensionColumns,
+  movementsParams,
+  quantitiesByUnit,
+  unitCostColumn,
+} from './stock-columns';
 import { StockFilters } from './stock-filters';
 import { canAsk, initialStockQuery } from './stock-query';
 import { StockApi, StockBalanceLine, StockBalanceReport, StockDimension } from './stock.api';
 
 const EMPTY_REPORT: StockBalanceReport = { lines: [] };
+/** `yyyy-MM` of a `yyyy-MM-dd` date. */
+const MONTH_PREFIX = 7;
 
-/** Quantities of different items do not add up, so the column needs the item. */
+/** Quantities and unit costs of different items do not add up, so those columns need the item. */
 function balanceColumns(groupBy: readonly StockDimension[]): readonly Column<StockBalanceLine>[] {
-  const quantity: Column<StockBalanceLine>[] = groupBy.includes('ITEM')
+  const perItem: Column<StockBalanceLine>[] = groupBy.includes('ITEM')
     ? [
         {
           key: 'quantity',
@@ -31,11 +41,12 @@ function balanceColumns(groupBy: readonly StockDimension[]): readonly Column<Sto
           align: 'end',
           nowrap: true,
         },
+        unitCostColumn<StockBalanceLine>((line) => line.unitCost),
       ]
     : [];
   return [
     ...dimensionColumns<StockBalanceLine>(groupBy),
-    ...quantity,
+    ...perItem,
     {
       key: 'cost',
       header: translate('inventory.cost'),
@@ -47,10 +58,14 @@ function balanceColumns(groupBy: readonly StockDimension[]): readonly Column<Sto
   ];
 }
 
-/** Goods on hand at the end of a date, at cost, by warehouse, item and lot. */
+/**
+ * Goods on hand at the end of a date, at cost, by warehouse, item and lot. A line opens the
+ * movements behind it, from the start of the month.
+ */
 @Component({
   selector: 'app-stock-balances-page',
   imports: [
+    CsvExportButton,
     DataList,
     MatFormFieldModule,
     MatInputModule,
@@ -72,6 +87,11 @@ function balanceColumns(groupBy: readonly StockDimension[]): readonly Column<Sto
           (change)="changeDate($any($event.target).value)"
         />
       </mat-form-field>
+      <app-csv-export-button
+        [file]="exportFile"
+        [fileName]="'stock-balances-' + date() + '.csv'"
+        [disabled]="!ready()"
+      />
     </app-stock-filters>
 
     @if (ready()) {
@@ -89,12 +109,14 @@ function balanceColumns(groupBy: readonly StockDimension[]): readonly Column<Sto
       [columns]="columns()"
       [loading]="loading()"
       [emptyMessage]="(ready() ? 'inventory.noStock' : 'inventory.chooseOrganization') | translate"
+      (rowSelected)="openMovements($event)"
     />
   `,
 })
 export class StockBalancesPage {
   private readonly api = inject(StockApi);
   private readonly actions = inject(ActionRunner);
+  private readonly router = inject(Router);
   private readonly isAdmin = inject(AuthService).isAdmin;
 
   protected readonly date = signal(todayIso());
@@ -123,10 +145,25 @@ export class StockBalancesPage {
   protected readonly lines = computed(() => this.report().lines ?? []);
   protected readonly columns = computed(() => balanceColumns(this.query().groupBy));
   protected readonly totalCost = computed(() => formatMoney(this.report().totalCost ?? 0));
-  protected readonly caption = computed(
-    () =>
-      `${translatePlural('inventory.linesCount', this.lines().length)} · ${translate('inventory.costCaption')}`,
+  protected readonly caption = computed(() =>
+    [
+      translatePlural('inventory.linesCount', this.lines().length),
+      quantitiesByUnit(this.report().quantityByUnit ?? [], (total) => total.quantity),
+      translate('inventory.costCaption'),
+    ]
+      .filter(Boolean)
+      .join(' · '),
   );
+
+  protected readonly exportFile = () => this.api.balancesCsv(this.date(), this.query());
+
+  protected openMovements(line: StockBalanceLine): void {
+    const date = this.date();
+    const period: Period = { start: `${date.slice(0, MONTH_PREFIX)}-01`, end: date };
+    void this.router.navigate([MOVEMENTS_ROUTE], {
+      queryParams: movementsParams(line, period, this.query()),
+    });
+  }
 
   protected changeDate(value: string): void {
     if (value) {

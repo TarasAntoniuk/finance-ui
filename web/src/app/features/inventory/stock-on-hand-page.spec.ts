@@ -35,7 +35,12 @@ describe('StockOnHandPage', () => {
         },
         {
           provide: ReferenceDataApi,
-          useValue: { organizations: () => of([]), warehouses: () => of([]), items: () => of([]) },
+          useValue: {
+            organizations: () => of([]),
+            warehouses: () => of([]),
+            items: () => of([]),
+            counterparties: () => of([]),
+          },
         },
       ],
     });

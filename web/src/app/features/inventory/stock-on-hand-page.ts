@@ -43,7 +43,7 @@ const COLUMNS: readonly Column<StockAvailabilityLine>[] = [
   template: `
     <app-page-header [title]="'nav.stockOnHand' | translate" />
 
-    <app-stock-filters [(query)]="query" [groupable]="false" />
+    <app-stock-filters [(query)]="query" [groupable]="false" [bySupplier]="false" />
 
     <app-data-list
       [items]="lines()"

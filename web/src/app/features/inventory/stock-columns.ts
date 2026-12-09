@@ -1,10 +1,12 @@
+import { Params } from '@angular/router';
 import { translate } from '../../core/i18n/translate';
 import { formatDate } from '../../shared/format/date-time';
 import { formatQuantity } from '../../shared/format/item-codes';
-import { formatMoney } from '../../shared/format/money';
+import { formatMoney, formatUnitPrice } from '../../shared/format/money';
 import { Column, ColumnRole } from '../../shared/ui/data-list/column';
 import { Schemas } from '../../core/api/models';
-import { StockDimension } from './stock.api';
+import { Period } from '../reports/period';
+import { StockDimension, StockQuery } from './stock.api';
 
 export const STOCK_DIMENSIONS: readonly { value: StockDimension; label: string }[] = [
   { value: 'WAREHOUSE', label: translate('inventory.dimensions.WAREHOUSE') },
@@ -39,7 +41,7 @@ export function nextGroupBy(
 }
 
 /** Any stock report row: each names the warehouse, item and lot it was grouped by. */
-interface StockLine {
+export interface StockLine {
   readonly warehouse?: Schemas['StockWarehouse'];
   readonly item?: Schemas['StockItem'];
   readonly lot?: Schemas['StockLot'];
@@ -108,4 +110,45 @@ export function stockAmount(
   return withQuantity
     ? `${formatQuantity(quantity, line.item?.unitCode)} · ${formatMoney(cost)}`
     : formatMoney(cost);
+}
+
+/** Cost of one unit; the server leaves it out where items are mixed or nothing is left. */
+export function unitCostColumn<T>(value: (line: T) => number | undefined): Column<T> {
+  return {
+    key: 'unitCost',
+    header: translate('inventory.unitCost'),
+    value: (line) => formatUnitPrice(value(line)),
+    align: 'end',
+    nowrap: true,
+    role: 'detail',
+  };
+}
+
+/** `12 H87 · 3.5 KGM`: one total per unit, since pieces and kilograms do not add up. */
+export function quantitiesByUnit<T extends { readonly unitCode?: string }>(
+  totals: readonly T[],
+  quantity: (total: T) => number | undefined,
+): string {
+  return totals.map((total) => formatQuantity(quantity(total), total.unitCode)).join(' · ');
+}
+
+export const MOVEMENTS_ROUTE = '/inventory/stock-movements';
+
+/**
+ * Query parameters of the movements page for one report line: its period and the filters of the
+ * report, narrowed to the warehouse, item and lot the line stands for.
+ */
+export function movementsParams(line: StockLine, period: Period, query: StockQuery): Params {
+  const params: Record<string, string | number | null> = {
+    from: period.start,
+    to: period.end,
+    organization: query.organizationId,
+    warehouse: line.warehouse?.id ?? query.warehouseId,
+    item: line.item?.id ?? query.itemId,
+    lot: line.lot?.id ?? query.lotId,
+    supplier: query.supplierId,
+  };
+  return Object.fromEntries(
+    Object.entries(params).filter(([, value]) => value !== null && value !== undefined),
+  );
 }

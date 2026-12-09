@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { ActionRunner } from '../../core/errors/action-runner';
@@ -26,6 +27,16 @@ describe('StockTurnoversPage', () => {
             issueCost: 360,
             closingQuantity: 9,
             closingCost: 1080,
+            closingUnitCost: 120,
+          },
+        ],
+        quantityByUnit: [
+          {
+            unitCode: 'H87',
+            openingQuantity: 2,
+            receiptQuantity: 10,
+            issueQuantity: 3,
+            closingQuantity: 9,
           },
         ],
         openingCost: 240,
@@ -37,6 +48,7 @@ describe('StockTurnoversPage', () => {
     TestBed.configureTestingModule({
       imports: [StockTurnoversPage],
       providers: [
+        provideRouter([]),
         { provide: StockApi, useValue: { turnovers } },
         { provide: ActionRunner, useValue: { report: vi.fn() } },
         { provide: Viewport, useValue: { isHandset: signal(false) } },
@@ -46,7 +58,12 @@ describe('StockTurnoversPage', () => {
         },
         {
           provide: ReferenceDataApi,
-          useValue: { organizations: () => of([]), warehouses: () => of([]), items: () => of([]) },
+          useValue: {
+            organizations: () => of([]),
+            warehouses: () => of([]),
+            items: () => of([]),
+            counterparties: () => of([]),
+          },
         },
       ],
     });
@@ -67,5 +84,23 @@ describe('StockTurnoversPage', () => {
     }
     expect(text).toContain('10 H87 · 1,200.00');
     expect(text).toContain('1,080.00');
+    expect(text).toContain('Unit cost');
+    expect(text).toContain('120.00');
+    expect(text).toContain('9 H87');
+  });
+
+  it('opens the movements of a line for the same period', () => {
+    render();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const page = TestBed.createComponent(StockTurnoversPage).componentInstance as unknown as {
+      openMovements(line: object): void;
+    };
+    const month = periodContaining('MONTH', new Date());
+
+    page.openMovements({ item: { id: 4 } });
+
+    expect(navigate).toHaveBeenCalledWith(['/inventory/stock-movements'], {
+      queryParams: { from: month.start, to: month.end, organization: 1, item: 4 },
+    });
   });
 });
