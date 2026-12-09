@@ -44,7 +44,8 @@ export const ITEM_TYPE_LABELS: Readonly<Record<ItemType, string>> = {
 };
 
 const EMPTY_VALUE = '—';
-const QUANTITY_DECIMALS = 4;
+/** Quantities keep four decimals, as the server stores them. */
+export const QUANTITY_DECIMALS = 4;
 
 const quantityFormat = new Intl.NumberFormat(activeLocale(), {
   maximumFractionDigits: QUANTITY_DECIMALS,

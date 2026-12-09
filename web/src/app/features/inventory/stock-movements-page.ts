@@ -20,15 +20,20 @@ import { CsvExportButton } from './csv-export-button';
 import { dimensionColumns, unitCostColumn } from './stock-columns';
 import { StockFilters } from './stock-filters';
 import { canAsk, initialStockQuery } from './stock-query';
+import { TRANSFERS_ROUTE } from './transfers/transfers.api';
 import { StockApi, StockMovementLine, StockMovementReport, StockQuery } from './stock.api';
 
 const EMPTY_REPORT: StockMovementReport = { lines: [] };
 const DEFAULT_TYPE = 'MONTH';
 const EVERY_DIMENSION = ['WAREHOUSE', 'ITEM', 'LOT'] as const;
 
+/** Movement document types the backend writes (`StockTransfer.DOCUMENT_TYPE`). */
+const TRANSFER_DOCUMENT = 'StockTransfer';
+
 const DOCUMENT_ROUTES: Readonly<Record<string, string>> = {
   [PURCHASE_INVOICE_DOCUMENT]: PURCHASE_INVOICES.route,
   [SALES_INVOICE_DOCUMENT]: SALES_INVOICES.route,
+  [TRANSFER_DOCUMENT]: TRANSFERS_ROUTE,
 };
 
 type CostTotal = 'openingCost' | 'receiptCost' | 'issueCost' | 'closingCost';

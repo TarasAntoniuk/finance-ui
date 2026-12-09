@@ -1,10 +1,10 @@
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { Item, VatCategory } from '../../core/api/models';
 import { maxDecimals } from '../../shared/forms/decimal-validators';
+import { QUANTITY_DECIMALS } from '../../shared/format/item-codes';
 import { optionalText, requiredValue } from '../../shared/forms/form-values';
 import { InvoiceLine, InvoiceLineRequest } from './invoice';
 
-export const QUANTITY_DECIMALS = 4;
 export const PRICE_DECIMALS = 4;
 export const RATE_DECIMALS = 2;
 export const MIN_QUANTITY = 0.0001;

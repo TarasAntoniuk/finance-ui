@@ -41,8 +41,13 @@ import {
   invoiceTitle,
 } from './invoice';
 import { InvoicesApi } from './invoices.api';
-import { addPicks, quantitiesByItem } from './item-picker';
-import { ItemPickerData, ItemPickerDialog, ItemPickerResult } from './item-picker-dialog';
+import { quantitiesByItem } from '../inventory/picker/item-picker';
+import {
+  ItemPickerData,
+  ItemPickerDialog,
+  ItemPickerResult,
+} from '../inventory/picker/item-picker-dialog';
+import { addPicks } from './invoice-picks';
 import { TranslatePipe, translate } from '../../core/i18n/translate';
 
 const SECONDS_SUFFIX = ':00';
@@ -304,11 +309,13 @@ export class InvoiceEditor {
       {
         data: {
           items: this.activeItems(),
-          inInvoice: quantitiesByItem(value.lines),
+          inDocument: quantitiesByItem(value.lines),
           stockOf:
             this.kind.reservesStock && warehouseId !== null
               ? { organizationId: value.organizationId, warehouseId }
               : null,
+          lots: 'show',
+          withPrice: true,
         },
         ...this.pickerSize(),
       },
@@ -319,9 +326,7 @@ export class InvoiceEditor {
     }
     const skipped = addPicks(this.lines, picks, this.items(), MAX_INVOICE_LINES);
     if (skipped > 0) {
-      this.notifier.error(
-        translate('invoices.picker.tooMany', { count: skipped, max: MAX_INVOICE_LINES }),
-      );
+      this.notifier.error(translate('picker.tooMany', { count: skipped, max: MAX_INVOICE_LINES }));
     }
   }
 

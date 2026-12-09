@@ -106,6 +106,10 @@ const PAGES: Readonly<Record<string, PageRoute>> = {
     loadComponent: () =>
       import('./features/inventory/stock-turnovers-page').then((m) => m.StockTurnoversPage),
   },
+  'inventory/transfers': {
+    loadComponent: () =>
+      import('./features/inventory/transfers/transfers-page').then((m) => m.TransfersPage),
+  },
   'inventory/stock-movements': {
     loadComponent: () =>
       import('./features/inventory/stock-movements-page').then((m) => m.StockMovementsPage),
@@ -137,6 +141,25 @@ function invoiceEditorRoutes(kind: InvoiceKind): Route[] {
       providers,
     },
     { path: `${path}/:id`, title: kind.title, loadComponent: invoiceEditor, providers },
+  ];
+}
+
+const transferEditor = () =>
+  import('./features/inventory/transfers/transfer-editor').then((m) => m.TransferEditor);
+
+function transferEditorRoutes(): Route[] {
+  return [
+    {
+      path: 'inventory/transfers/new',
+      title: translate('transfers.create'),
+      canMatch: [writerGuard],
+      loadComponent: transferEditor,
+    },
+    {
+      path: 'inventory/transfers/:id',
+      title: translate('transfers.title'),
+      loadComponent: transferEditor,
+    },
   ];
 }
 
@@ -182,6 +205,7 @@ export const routes: Routes = [
       ...navPages().map(pageRoute),
       ...invoiceEditorRoutes(PURCHASE_INVOICES),
       ...invoiceEditorRoutes(SALES_INVOICES),
+      ...transferEditorRoutes(),
       openItemsRoute(PAYABLES),
       openItemsRoute(RECEIVABLES),
       {

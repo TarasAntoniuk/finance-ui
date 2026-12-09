@@ -1,0 +1,201 @@
+<header class="details-header">
+  <a
+    mat-icon-button
+    [routerLink]="backRoute"
+    [attr.aria-label]="'action.back' | translate: { page: ('transfers.title' | translate) }"
+  >
+    <mat-icon>arrow_back</mat-icon>
+  </a>
+  <h1>{{ title() }}</h1>
+  @if (transfer(); as current) {
+    <app-status-badge [status]="current.status ?? 'DRAFT'" />
+  }
+</header>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+@if (readOnly()) {
+  <p class="notice">
+    <mat-icon>lock</mat-icon>
+    {{ 'transfers.readOnly' | translate }}
+  </p>
+}
+
+<form id="transfer-form" [formGroup]="form" (ngSubmit)="save()">
+  <section class="form-grid" [attr.aria-label]="'transfers.header' | translate">
+    @if (isAdmin()) {
+      <mat-form-field appearance="outline">
+        <mat-label>{{ 'field.organization' | translate }}</mat-label>
+        <mat-select formControlName="organizationId">
+          @for (organization of organizations(); track organization.id) {
+            <mat-option [value]="organization.id">{{ organization.name }}</mat-option>
+          }
+        </mat-select>
+        <mat-error>{{ 'validation.required' | translate }}</mat-error>
+      </mat-form-field>
+    }
+
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'transfers.source' | translate }}</mat-label>
+      <mat-select formControlName="sourceWarehouseId">
+        @for (warehouse of warehouses(); track warehouse.id) {
+          <mat-option [value]="warehouse.id">{{ warehouseLabel(warehouse) }}</mat-option>
+        }
+      </mat-select>
+      <mat-hint>{{ 'transfers.sourceHint' | translate }}</mat-hint>
+      <mat-error>{{ 'validation.required' | translate }}</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'transfers.target' | translate }}</mat-label>
+      <mat-select formControlName="targetWarehouseId">
+        @for (warehouse of warehouses(); track warehouse.id) {
+          <mat-option [value]="warehouse.id">{{ warehouseLabel(warehouse) }}</mat-option>
+        }
+      </mat-select>
+      @if (sameWarehouse()) {
+        <mat-hint class="hint--error">{{ 'transfers.sameWarehouse' | translate }}</mat-hint>
+      }
+      <mat-error>{{ 'validation.required' | translate }}</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'transfers.date' | translate }}</mat-label>
+      <input matInput type="date" formControlName="transferDate" />
+      <mat-error>{{ 'validation.required' | translate }}</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'transfers.postingDateTime' | translate }}</mat-label>
+      <input matInput type="datetime-local" formControlName="postingDateTime" />
+      <mat-hint>{{ 'transfers.postingHint' | translate }}</mat-hint>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="form-grid__wide">
+      <mat-label>{{ 'transfers.note' | translate }}</mat-label>
+      <textarea matInput rows="2" formControlName="note"></textarea>
+      <mat-error>{{ 'validation.maxLength' | translate: { max: maxNote } }}</mat-error>
+    </mat-form-field>
+  </section>
+
+  <h2 class="section-title">{{ 'transfers.lines' | translate }}</h2>
+  <div class="lines" formArrayName="lines">
+    @for (line of lines.controls; track line; let index = $index) {
+      <div
+        class="line"
+        [formGroupName]="index"
+        role="group"
+        [attr.aria-label]="'transfers.line' | translate: { number: index + 1 }"
+      >
+        <span class="line__number">{{ index + 1 }}</span>
+
+        <mat-form-field appearance="outline" class="line__item" subscriptSizing="dynamic">
+          <mat-label>{{ 'picker.item' | translate }}</mat-label>
+          <mat-select formControlName="itemId" (selectionChange)="chooseItem(line)">
+            @for (item of items(); track item.id) {
+              <mat-option [value]="item.id">{{ item.code }} · {{ item.name }}</mat-option>
+            } @empty {
+              <mat-option disabled>{{ 'transfers.noGoods' | translate }}</mat-option>
+            }
+          </mat-select>
+          <mat-error>{{ 'validation.required' | translate }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="line__lot" subscriptSizing="dynamic">
+          <mat-label>{{ 'transfers.lot' | translate }}</mat-label>
+          <mat-select formControlName="lotId">
+            <mat-option [value]="null">{{ 'transfers.oldestFirst' | translate }}</mat-option>
+            @for (lot of lotsFor(index); track lot.id) {
+              <mat-option [value]="lot.id">{{ lotLabel(lot) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="line__quantity" subscriptSizing="dynamic">
+          <mat-label>{{ 'picker.quantity' | translate }}</mat-label>
+          <input matInput type="number" inputmode="decimal" step="any" formControlName="quantity" />
+          <span matTextSuffix>{{ unitOf(index) }}</span>
+          <mat-error>{{ 'invoices.quantityError' | translate }}</mat-error>
+        </mat-form-field>
+
+        <div class="line__cost">
+          @if (lineCost(index); as cost) {
+            <span class="line__cost-label">{{ 'transfers.cost' | translate }}</span>
+            <span>{{ cost }}</span>
+          }
+        </div>
+
+        <button
+          mat-icon-button
+          type="button"
+          class="line__remove"
+          [attr.aria-label]="'transfers.removeLine' | translate"
+          [disabled]="lines.length === 1 || readOnly()"
+          (click)="removeLine(index)"
+        >
+          <mat-icon>delete</mat-icon>
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (!readOnly() && canWrite()) {
+    <div class="line-actions">
+      <button mat-flat-button type="button" (click)="pickItems()">
+        <mat-icon>playlist_add</mat-icon>
+        {{ 'picker.open' | translate }}
+      </button>
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="lines.length >= maxLines"
+        (click)="addLine()"
+      >
+        <mat-icon>add</mat-icon>
+        {{ 'transfers.addLine' | translate }}
+      </button>
+    </div>
+  }
+
+  @if (totalCost(); as cost) {
+    <p class="total">
+      <span>{{ 'transfers.totalCost' | translate }}</span>
+      <span>{{ cost }}</span>
+    </p>
+  }
+</form>
+
+<div class="editor-actions">
+  <a mat-button [routerLink]="backRoute">{{
+    (readOnly() ? 'invoices.back' : 'common.cancel') | translate
+  }}</a>
+  @if (canWrite()) {
+    @if (readOnly()) {
+      @if (transfer()?.status === 'POSTED') {
+        <button mat-stroked-button type="button" [disabled]="saving()" (click)="unpost()">
+          {{ 'action.unpost' | translate }}
+        </button>
+      }
+    } @else {
+      <button
+        mat-stroked-button
+        type="submit"
+        form="transfer-form"
+        [disabled]="saving() || loading()"
+      >
+        {{ (isNew() ? 'invoices.createDraft' : 'action.save') | translate }}
+      </button>
+      @if (!isNew()) {
+        <button mat-flat-button type="button" [disabled]="saving() || loading()" (click)="post()">
+          @if (saving()) {
+            <mat-spinner diameter="20" />
+          } @else {
+            {{ 'action.post' | translate }}
+          }
+        </button>
+      }
+    }
+  }
+</div>
