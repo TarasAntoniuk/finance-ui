@@ -5,6 +5,14 @@ import { API_BASE_URL } from '../../core/api/api-base-url';
 import { StockApi, StockQuery } from './stock.api';
 
 const API = 'http://api.test';
+const NO_FILTERS: StockQuery = {
+  organizationId: null,
+  warehouseId: null,
+  itemId: null,
+  lotId: null,
+  supplierId: null,
+  groupBy: [],
+};
 
 describe('StockApi', () => {
   function setUp() {
@@ -24,6 +32,8 @@ describe('StockApi', () => {
       organizationId: 2,
       warehouseId: null,
       itemId: 7,
+      lotId: null,
+      supplierId: null,
       groupBy: ['WAREHOUSE', 'LOT'],
     };
 
@@ -41,7 +51,13 @@ describe('StockApi', () => {
     const { api, http } = setUp();
 
     api
-      .availability({ organizationId: 1, warehouseId: 2, itemId: null, groupBy: ['LOT'] })
+      .availability({
+        ...NO_FILTERS,
+        organizationId: 1,
+        warehouseId: 2,
+        lotId: 5,
+        groupBy: ['LOT'],
+      })
       .subscribe();
 
     http.expectOne(`${API}/api/inventory/stock?organizationId=1&warehouseId=2`).flush([]);
@@ -54,7 +70,7 @@ describe('StockApi', () => {
     api
       .turnovers(
         { start: '2026-11-01', end: '2026-11-30' },
-        { organizationId: null, warehouseId: 3, itemId: null, groupBy: ['ITEM'] },
+        { ...NO_FILTERS, warehouseId: 3, groupBy: ['ITEM'] },
       )
       .subscribe();
 
@@ -63,6 +79,48 @@ describe('StockApi', () => {
         `${API}/api/inventory/reports/turnovers?from=2026-11-01&to=2026-11-30&warehouseId=3&groupBy=ITEM`,
       )
       .flush({ lines: [] });
+    http.verify();
+  });
+
+  it('asks for the movements of a period by lot and supplier, without a grouping', () => {
+    const { api, http } = setUp();
+
+    api
+      .movements(
+        { start: '2026-11-01', end: '2026-11-30' },
+        { ...NO_FILTERS, organizationId: 1, lotId: 9, supplierId: 4, groupBy: ['ITEM'] },
+      )
+      .subscribe();
+
+    http
+      .expectOne(
+        `${API}/api/inventory/reports/movements?from=2026-11-01&to=2026-11-30&organizationId=1&lotId=9&supplierId=4`,
+      )
+      .flush({ lines: [] });
+    http.verify();
+  });
+
+  it('downloads each report as a CSV file with the same parameters', () => {
+    const { api, http } = setUp();
+    const period = { start: '2026-11-01', end: '2026-11-30' };
+    const query: StockQuery = { ...NO_FILTERS, itemId: 7, groupBy: ['ITEM'] };
+    const received: Blob[] = [];
+
+    api.balancesCsv('2026-11-30', query).subscribe((file) => received.push(file));
+    api.turnoversCsv(period, query).subscribe((file) => received.push(file));
+    api.movementsCsv(period, query).subscribe((file) => received.push(file));
+
+    const requests = [
+      `${API}/api/inventory/reports/balances.csv?date=2026-11-30&itemId=7&groupBy=ITEM`,
+      `${API}/api/inventory/reports/turnovers.csv?from=2026-11-01&to=2026-11-30&itemId=7&groupBy=ITEM`,
+      `${API}/api/inventory/reports/movements.csv?from=2026-11-01&to=2026-11-30&itemId=7`,
+    ].map((url) => http.expectOne(url));
+    for (const request of requests) {
+      expect(request.request.headers.get('Accept')).toBe('text/csv');
+      expect(request.request.responseType).toBe('blob');
+      request.flush(new Blob(['a,b']));
+    }
+    expect(received).toHaveLength(3);
     http.verify();
   });
 });

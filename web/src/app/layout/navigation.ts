@@ -122,6 +122,11 @@ export const NAVIGATION: readonly NavNode[] = [
             label: translate('nav.stockTurnovers'),
             icon: 'move_down',
           },
+          {
+            path: 'inventory/stock-movements',
+            label: translate('nav.stockMovements'),
+            icon: 'receipt_long',
+          },
         ],
       },
     ],

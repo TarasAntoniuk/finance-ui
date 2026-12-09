@@ -2023,9 +2023,69 @@ export interface paths {
         };
         /**
          * Stock turnovers for a period
-         * @description Opening, received, issued and closing quantity and cost per group; both dates inclusive. Groups without balance or movement are omitted.
+         * @description Opening, received, issued and closing quantity and cost per group, and quantities per unit; both dates inclusive. Groups without balance or movement are omitted.
          */
         get: operations["getTurnovers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inventory/reports/turnovers.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stock turnovers as CSV
+         * @description The same report as a CSV file (UTF-8 with BOM), one row per line and a total
+         */
+        get: operations["exportTurnovers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inventory/reports/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stock movements for a period
+         * @description Every receipt, issue and storno of the period, oldest first, with its document and what is left of its lot in its warehouse afterwards; both dates inclusive.
+         */
+        get: operations["getMovements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inventory/reports/movements.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stock movements as CSV
+         * @description The same report as a CSV file (UTF-8 with BOM), one row per line and a total
+         */
+        get: operations["exportMovements"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2043,9 +2103,29 @@ export interface paths {
         };
         /**
          * Stock balances at the end of a date
-         * @description Quantity and cost (accounting currency, without VAT) per group. Groups with nothing left are omitted.
+         * @description Quantity, unit cost and cost (accounting currency, without VAT) per group, and quantity per unit. Groups with nothing left are omitted.
          */
         get: operations["getBalances_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inventory/reports/balances.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stock balances as CSV
+         * @description The same report as a CSV file (UTF-8 with BOM), one row per line and a total
+         */
+        get: operations["exportBalances"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4621,12 +4701,22 @@ export interface components {
             code?: string;
             name?: string;
         };
+        /** @description Lot: the receipt document that brought the goods in. Supplier is null when the receipt had none */
         StockLot: {
             /** Format: int64 */
             id?: number;
             label?: string;
             /** Format: date-time */
             receivedAt?: string;
+            documentType?: string;
+            /** Format: int64 */
+            documentId?: number;
+            supplier?: components["schemas"]["StockSupplier"];
+        };
+        StockSupplier: {
+            /** Format: int64 */
+            id?: number;
+            name?: string;
         };
         /** @description Stock turnover of one group; warehouse, item or lot is null when the report does not group by it. Issued amounts are positive */
         StockTurnoverLine: {
@@ -4641,6 +4731,8 @@ export interface components {
             issueCost?: number;
             closingQuantity?: number;
             closingCost?: number;
+            /** @description Closing cost / closing quantity, 4 decimals; null when nothing is left or the report does not group by item */
+            closingUnitCost?: number;
         };
         StockTurnoverReport: {
             /** Format: int64 */
@@ -4651,6 +4743,53 @@ export interface components {
             to?: string;
             groupBy?: ("WAREHOUSE" | "ITEM" | "LOT")[];
             lines?: components["schemas"]["StockTurnoverLine"][];
+            quantityByUnit?: components["schemas"]["StockUnitTurnover"][];
+            openingCost?: number;
+            receiptCost?: number;
+            issueCost?: number;
+            closingCost?: number;
+        };
+        /** @description Quantities of all lines measured in one unit; quantities in different units are never added */
+        StockUnitTurnover: {
+            unitCode?: string;
+            openingQuantity?: number;
+            receiptQuantity?: number;
+            issueQuantity?: number;
+            closingQuantity?: number;
+        };
+        /** @description One stock movement. Quantity and cost are signed: positive in, negative out. A storno row keeps the direction of the row it cancels */
+        StockMovementLine: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: date-time */
+            dateTime?: string;
+            warehouse?: components["schemas"]["StockWarehouse"];
+            item?: components["schemas"]["StockItem"];
+            lot?: components["schemas"]["StockLot"];
+            /** @enum {string} */
+            direction?: "RECEIPT" | "ISSUE";
+            documentType?: string;
+            /** Format: int64 */
+            documentId?: number;
+            documentLabel?: string;
+            storno?: boolean;
+            quantity?: number;
+            cost?: number;
+            /** @description Cost / quantity, 4 decimals */
+            unitCost?: number;
+            /** @description What is left of the lot in the warehouse after this movement */
+            lotBalanceQuantity?: number;
+            lotBalanceCost?: number;
+        };
+        /** @description Movements of a period, oldest first, with the costs of the filtered stock around them. Issued cost is positive */
+        StockMovementReport: {
+            /** Format: int64 */
+            organizationId?: number;
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            lines?: components["schemas"]["StockMovementLine"][];
             openingCost?: number;
             receiptCost?: number;
             issueCost?: number;
@@ -4663,6 +4802,8 @@ export interface components {
             lot?: components["schemas"]["StockLot"];
             quantity?: number;
             cost?: number;
+            /** @description Cost / quantity, 4 decimals; null when nothing is left or the report does not group by item */
+            unitCost?: number;
         };
         StockBalanceReport: {
             /** Format: int64 */
@@ -4671,7 +4812,13 @@ export interface components {
             date?: string;
             groupBy?: ("WAREHOUSE" | "ITEM" | "LOT")[];
             lines?: components["schemas"]["StockBalanceLine"][];
+            quantityByUnit?: components["schemas"]["StockUnitBalance"][];
             totalCost?: number;
+        };
+        /** @description Quantity of all lines measured in one unit; quantities in different units are never added */
+        StockUnitBalance: {
+            unitCode?: string;
+            quantity?: number;
         };
         /** @description Paginated response wrapper containing a list of items and pagination metadata */
         PageResponseExternalExchangeRateResponseDto: {
@@ -11773,12 +11920,16 @@ export interface operations {
             query: {
                 from: string;
                 to: string;
-                warehouseId?: number;
-                itemId?: number;
-                /** @description Dimensions to keep: WAREHOUSE, ITEM, LOT. Default all; LOT keeps ITEM too */
-                groupBy?: ("WAREHOUSE" | "ITEM" | "LOT")[];
                 /** @description Required for ADMIN; other users always get their own organization */
                 organizationId?: number;
+                warehouseId?: number;
+                itemId?: number;
+                /** @description One lot */
+                lotId?: number;
+                /** @description Lots received from this supplier */
+                supplierId?: number;
+                /** @description Dimensions to keep: WAREHOUSE, ITEM, LOT. Default all; LOT keeps ITEM too */
+                groupBy?: ("WAREHOUSE" | "ITEM" | "LOT")[];
             };
             header?: never;
             path?: never;
@@ -11815,17 +11966,170 @@ export interface operations {
             };
         };
     };
+    exportTurnovers: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                /** @description Required for ADMIN; other users always get their own organization */
+                organizationId?: number;
+                warehouseId?: number;
+                itemId?: number;
+                /** @description One lot */
+                lotId?: number;
+                /** @description Lots received from this supplier */
+                supplierId?: number;
+                /** @description Dimensions to keep: WAREHOUSE, ITEM, LOT. Default all; LOT keeps ITEM too */
+                groupBy?: ("WAREHOUSE" | "ITEM" | "LOT")[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getMovements: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                /** @description Required for ADMIN; other users always get their own organization */
+                organizationId?: number;
+                warehouseId?: number;
+                itemId?: number;
+                /** @description One lot */
+                lotId?: number;
+                /** @description Lots received from this supplier */
+                supplierId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockMovementReport"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    exportMovements: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                /** @description Required for ADMIN; other users always get their own organization */
+                organizationId?: number;
+                warehouseId?: number;
+                itemId?: number;
+                /** @description One lot */
+                lotId?: number;
+                /** @description Lots received from this supplier */
+                supplierId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     getBalances_1: {
         parameters: {
             query?: {
                 /** @description Default: today */
                 date?: string;
-                warehouseId?: number;
-                itemId?: number;
-                /** @description Dimensions to keep: WAREHOUSE, ITEM, LOT. Default all; LOT keeps ITEM too */
-                groupBy?: ("WAREHOUSE" | "ITEM" | "LOT")[];
                 /** @description Required for ADMIN; other users always get their own organization */
                 organizationId?: number;
+                warehouseId?: number;
+                itemId?: number;
+                /** @description One lot */
+                lotId?: number;
+                /** @description Lots received from this supplier */
+                supplierId?: number;
+                /** @description Dimensions to keep: WAREHOUSE, ITEM, LOT. Default all; LOT keeps ITEM too */
+                groupBy?: ("WAREHOUSE" | "ITEM" | "LOT")[];
             };
             header?: never;
             path?: never;
@@ -11840,6 +12144,57 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["StockBalanceReport"];
+                };
+            };
+            /** @description No valid identity: missing, expired, blacklisted or revoked access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed: role or organization does not permit this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    exportBalances: {
+        parameters: {
+            query?: {
+                /** @description Default: today */
+                date?: string;
+                /** @description Required for ADMIN; other users always get their own organization */
+                organizationId?: number;
+                warehouseId?: number;
+                itemId?: number;
+                /** @description One lot */
+                lotId?: number;
+                /** @description Lots received from this supplier */
+                supplierId?: number;
+                /** @description Dimensions to keep: WAREHOUSE, ITEM, LOT. Default all; LOT keeps ITEM too */
+                groupBy?: ("WAREHOUSE" | "ITEM" | "LOT")[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
                 };
             };
             /** @description No valid identity: missing, expired, blacklisted or revoked access token */

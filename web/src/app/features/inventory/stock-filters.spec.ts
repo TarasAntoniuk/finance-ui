@@ -10,11 +10,13 @@ const QUERY: StockQuery = {
   organizationId: 1,
   warehouseId: 1,
   itemId: null,
+  lotId: null,
+  supplierId: null,
   groupBy: ['WAREHOUSE', 'ITEM'],
 };
 
 describe('StockFilters', () => {
-  function render(admin: boolean) {
+  function render(admin: boolean, query: StockQuery = QUERY) {
     TestBed.configureTestingModule({
       imports: [StockFilters],
       providers: [
@@ -33,12 +35,18 @@ describe('StockFilters', () => {
                 { id: 3, code: 'CONS', name: 'Consulting', type: 'SERVICE' },
                 { id: 4, code: 'CHAIR', name: 'Chair', type: 'GOODS' },
               ]),
+            counterparties: () =>
+              of([
+                { id: 5, name: 'Acme', type: 'CUSTOMER' },
+                { id: 6, name: 'Alpha', type: 'SUPPLIER' },
+                { id: 7, name: 'Beta', type: 'BOTH' },
+              ]),
           },
         },
       ],
     });
     const fixture = TestBed.createComponent(StockFilters);
-    fixture.componentRef.setInput('query', QUERY);
+    fixture.componentRef.setInput('query', query);
     fixture.detectChanges();
     return fixture;
   }
@@ -46,6 +54,7 @@ describe('StockFilters', () => {
   interface Internals {
     warehouses(): readonly { id: number }[];
     goods(): readonly { id: number }[];
+    suppliers(): readonly { id: number }[];
     chooseOrganization(id: number | null): void;
     chooseGroupBy(chosen: readonly string[]): void;
   }
@@ -80,5 +89,23 @@ describe('StockFilters', () => {
     const element = render(false).nativeElement as HTMLElement;
 
     expect(element.querySelector('app-organization-filter')).toBeNull();
+  });
+
+  it('offers suppliers only', () => {
+    const filters = render(false).componentInstance as unknown as Internals;
+
+    expect(filters.suppliers().map((supplier) => supplier.id)).toEqual([6, 7]);
+  });
+
+  it('names the lot a report was opened for and lets the user drop it', () => {
+    const fixture = render(false, { ...QUERY, lotId: 9 });
+    fixture.componentRef.setInput('lotLabel', 'PI-17');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.textContent).toContain('Lot: PI-17');
+    element.querySelector<HTMLButtonElement>('[matChipRemove]')?.click();
+
+    expect(fixture.componentInstance.query().lotId).toBeNull();
   });
 });
