@@ -1,12 +1,13 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { ActionRunner } from '../../core/errors/action-runner';
 import { Notifier } from '../../core/errors/notifier';
 import { ReferenceDataApi } from '../reference-data/reference-data.api';
-import { INVOICE_KIND, Invoice, InvoiceKind } from './invoice';
+import { INVOICE_KIND, Invoice, InvoiceKind, MAX_INVOICE_LINES } from './invoice';
 import { InvoiceEditor } from './invoice-editor';
 import { PURCHASE_INVOICES, SALES_INVOICES } from './invoice-kinds';
 import { InvoicesApi } from './invoices.api';
@@ -47,6 +48,7 @@ interface Editor {
   save(): Promise<void>;
   chooseItem(line: unknown, itemId: number): void;
   addLine(): void;
+  pickItems(): Promise<void>;
   totals(): { totalGross: number };
   showsServerTotals(): boolean;
   readOnly(): boolean;
@@ -72,6 +74,7 @@ describe('InvoiceEditor', () => {
   const api = { get: vi.fn(), create: vi.fn(), update: vi.fn() };
   const contracts = vi.fn();
   const notifier = { success: vi.fn(), error: vi.fn() };
+  const dialog = { open: vi.fn() };
 
   async function render(
     options: {
@@ -92,6 +95,7 @@ describe('InvoiceEditor', () => {
         { provide: INVOICE_KIND, useValue: options.kind ?? PURCHASE_INVOICES },
         { provide: InvoicesApi, useValue: api },
         { provide: Notifier, useValue: notifier },
+        { provide: MatDialog, useValue: dialog },
         { provide: ActionRunner, useValue: { report: vi.fn() } },
         {
           provide: AuthService,
@@ -431,5 +435,75 @@ describe('InvoiceEditor', () => {
         .counterparties()
         .map((counterparty) => counterparty.name),
     ).toEqual(['Acme', 'Globex']);
+  });
+
+  describe('item picker', () => {
+    function picked(picks: unknown): void {
+      dialog.open.mockReturnValue({ afterClosed: () => of(picks) });
+    }
+
+    it('shows the stock of the chosen warehouse for sales and adds the picks', async () => {
+      const fixture = await render({ kind: SALES_INVOICES, admin: true });
+      editor(fixture).form.patchValue({ organizationId: 1 });
+      editor(fixture).form.patchValue({ warehouseId: 1 });
+      picked([
+        { itemId: 4, quantity: 3, unitPriceNet: 120 },
+        { itemId: 3, quantity: 1, unitPriceNet: null },
+      ]);
+
+      await editor(fixture).pickItems();
+
+      expect(dialog.open.mock.calls[0][1].data).toEqual(
+        expect.objectContaining({ stockOf: { organizationId: 1, warehouseId: 1 } }),
+      );
+      expect(editor(fixture).form.controls.lines.getRawValue()).toEqual([
+        expect.objectContaining({ itemId: 4, quantity: 3, unitPriceNet: 120, unitCode: 'H87' }),
+        expect.objectContaining({ itemId: 3, quantity: 1, unitCode: 'HUR' }),
+      ]);
+    });
+
+    it('shows no stock for sales without a warehouse', async () => {
+      const fixture = await render({ kind: SALES_INVOICES });
+      picked(undefined);
+
+      await editor(fixture).pickItems();
+
+      expect(dialog.open.mock.calls[0][1].data.stockOf).toBeNull();
+    });
+
+    it('shows no stock for purchases and changes nothing when nothing is picked', async () => {
+      const fixture = await render({ kind: PURCHASE_INVOICES });
+      editor(fixture).form.patchValue({ warehouseId: 1 });
+      picked([]);
+
+      await editor(fixture).pickItems();
+
+      expect(dialog.open.mock.calls[0][1].data.stockOf).toBeNull();
+      expect(editor(fixture).form.controls.lines.dirty).toBe(false);
+    });
+
+    it('passes what the invoice already holds', async () => {
+      const fixture = await render({ id: '5' });
+      picked(undefined);
+
+      await editor(fixture).pickItems();
+
+      expect([...dialog.open.mock.calls[0][1].data.inInvoice]).toEqual([[3, 1]]);
+    });
+
+    it('says how many picks did not fit the line limit', async () => {
+      const fixture = await render();
+      picked(
+        Array.from({ length: MAX_INVOICE_LINES + 1 }, (_, index) => ({
+          itemId: index + 1000,
+          quantity: 1,
+          unitPriceNet: 1,
+        })),
+      );
+
+      await editor(fixture).pickItems();
+
+      expect(notifier.error).toHaveBeenCalled();
+    });
   });
 });

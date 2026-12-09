@@ -231,6 +231,10 @@
   </div>
 
   @if (!readOnly()) {
+    <button mat-flat-button type="button" class="add-line" (click)="pickItems()">
+      <mat-icon>playlist_add</mat-icon>
+      {{ 'invoices.picker.open' | translate }}
+    </button>
     <button
       mat-stroked-button
       type="button"
