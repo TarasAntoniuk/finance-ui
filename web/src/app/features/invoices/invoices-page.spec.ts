@@ -141,6 +141,22 @@ describe('InvoicesPage', () => {
     expect(text(fixture)).toContain('Not numbered yet');
   });
 
+  it('marks the sales drafts that hold their goods, and only sales lists have the column', () => {
+    const fixture = render('USER', SALES_INVOICES);
+    api.list.mockReturnValue(
+      of({
+        content: [{ ...INVOICE, warehouseId: 1, reserved: true }],
+        metadata: { currentPage: 0, totalPages: 1, pageSize: 20, totalElements: 1 },
+      }),
+    );
+    page(fixture).filterByStatus('DRAFT');
+    fixture.detectChanges();
+
+    expect(text(fixture)).toContain('Goods reserved');
+    TestBed.resetTestingModule();
+    expect(text(render())).not.toContain('Reservation');
+  });
+
   it('hides the create action from read-only users', () => {
     expect(text(render('GUEST'))).not.toContain('New invoice');
     TestBed.resetTestingModule();

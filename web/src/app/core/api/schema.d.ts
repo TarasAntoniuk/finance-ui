@@ -4553,6 +4553,10 @@ export interface components {
             /** @enum {string} */
             status?: "DRAFT" | "POSTED" | "CANCELLED";
             totalGross?: number;
+            /** Format: int64 */
+            warehouseId?: number;
+            /** @description True while the draft holds its goods in the warehouse */
+            reserved?: boolean;
         };
         /** @description Paginated response wrapper containing a list of items and pagination metadata */
         PageResponsePurchaseInvoiceSummary: {

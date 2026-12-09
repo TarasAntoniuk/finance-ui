@@ -4,6 +4,8 @@ import { translate } from '../../core/i18n/translate';
 
 type PurchaseResponse = Schemas['PurchaseInvoiceResponse'];
 type PurchaseSummary = Schemas['PurchaseInvoiceSummary'];
+/** Sales only: the warehouse and the reservation, so list rows can offer reserve or release. */
+type SalesStock = Pick<Schemas['SalesInvoiceSummary'], 'warehouseId' | 'reserved'>;
 type PurchaseRequest = Schemas['PurchaseInvoiceRequest'];
 /** Sales only: the cost of the goods issued FIFO, set on posting. */
 type CostOfGoods = Pick<Schemas['SalesInvoiceResponse'], 'costOfGoods'>;
@@ -30,7 +32,8 @@ export type Invoice = Omit<PurchaseResponse, CounterpartyFields | 'id' | 'status
   CostOfGoods &
   Reservation & { readonly lines?: InvoiceLine[] };
 export type InvoiceSummary = Omit<PurchaseSummary, CounterpartyFields | 'id' | 'status'> &
-  InvoiceIdentity;
+  InvoiceIdentity &
+  SalesStock;
 export type InvoiceLine = Schemas['PurchaseInvoiceLineResponse'] &
   Pick<Schemas['SalesInvoiceLineResponse'], 'costOfGoods'>;
 export type InvoiceLineRequest = Schemas['PurchaseInvoiceLineRequest'];
@@ -93,15 +96,15 @@ export interface InvoicePermissions {
 interface ActionSubject {
   readonly status: DocumentStatus;
   readonly number?: string;
-  /** Known only once the full invoice is loaded; list rows leave it out. */
+  /** Sales only; purchases leave it out. */
   readonly reserved?: boolean;
   readonly warehouseId?: number;
 }
 
 /**
  * DRAFT: edit, post, delete (admins); POSTED: unpost. A sales invoice that once got a number
- * cannot be deleted, so the series stays without gaps. A loaded sales draft with a warehouse can
- * also reserve its goods, or release them.
+ * cannot be deleted, so the series stays without gaps. A sales draft with a warehouse can also
+ * reserve its goods, or release them.
  */
 export function invoiceActions(
   kind: InvoiceKind,
