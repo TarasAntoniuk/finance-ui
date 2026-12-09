@@ -20,11 +20,28 @@ export type InvoiceLineForm = FormGroup<{
   unitPriceNet: FormControl<number | null>;
   vatCategory: FormControl<VatCategory | null>;
   vatRate: FormControl<number | null>;
+  /** Purchase invoices only: the confirmed order line this line delivers. */
+  purchaseOrderLineId: FormControl<number | null>;
+  purchaseOrderId: FormControl<number | null>;
 }>;
+
+/** What a line form starts from: a saved invoice line, or an order line it delivers. */
+export type InvoiceLineSource = Pick<
+  InvoiceLine,
+  | 'itemId'
+  | 'description'
+  | 'quantity'
+  | 'unitCode'
+  | 'unitPriceNet'
+  | 'vatCategory'
+  | 'vatRate'
+  | 'purchaseOrderLineId'
+  | 'purchaseOrderId'
+>;
 
 export type InvoiceLineValue = ReturnType<InvoiceLineForm['getRawValue']>;
 
-export function invoiceLineForm(line?: InvoiceLine): InvoiceLineForm {
+export function invoiceLineForm(line?: InvoiceLineSource): InvoiceLineForm {
   return new FormGroup({
     itemId: new FormControl(line?.itemId ?? null, Validators.required),
     description: new FormControl(line?.description ?? '', {
@@ -51,11 +68,28 @@ export function invoiceLineForm(line?: InvoiceLine): InvoiceLineForm {
       Validators.max(MAX_VAT_RATE),
       maxDecimals(RATE_DECIMALS),
     ]),
+    purchaseOrderLineId: new FormControl<number | null>(line?.purchaseOrderLineId ?? null),
+    purchaseOrderId: new FormControl<number | null>(line?.purchaseOrderId ?? null),
   });
 }
 
+/** The priced fields every document line form has, for code that fills any of them. */
+export interface LinePatch {
+  itemId?: number | null;
+  quantity?: number | null;
+  unitPriceNet?: number | null;
+  unitCode?: string;
+  vatCategory?: VatCategory | null;
+  vatRate?: number | null;
+}
+
+/** A line form whose unit and VAT come from its item. */
+export interface ItemDefaultsTarget {
+  patchValue(value: LinePatch): void;
+}
+
 /** Fills unit and VAT from the chosen item; they stay editable for this line. */
-export function applyItemDefaults(line: InvoiceLineForm, item: Item | undefined): void {
+export function applyItemDefaults(line: ItemDefaultsTarget, item: Item | undefined): void {
   if (!item) {
     return;
   }
@@ -77,5 +111,6 @@ export function toLineRequest(value: InvoiceLineValue): InvoiceLineRequest {
     unitCode: optionalText(value.unitCode),
     vatCategory: hasVat ? (value.vatCategory ?? undefined) : undefined,
     vatRate: hasVat ? (value.vatRate ?? undefined) : undefined,
+    purchaseOrderLineId: value.purchaseOrderLineId ?? undefined,
   };
 }

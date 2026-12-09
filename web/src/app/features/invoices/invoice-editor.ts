@@ -10,7 +10,16 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
-import { EMPTY, catchError, filter, firstValueFrom, map, startWith, switchMap } from 'rxjs';
+import {
+  EMPTY,
+  Observable,
+  catchError,
+  filter,
+  firstValueFrom,
+  map,
+  startWith,
+  switchMap,
+} from 'rxjs';
 import { Currency, Item, Warehouse } from '../../core/api/models';
 import { AuthService } from '../../core/auth/auth.service';
 import { Viewport } from '../../core/layout/viewport';
@@ -48,6 +57,12 @@ import {
   ItemPickerResult,
 } from '../inventory/picker/item-picker-dialog';
 import { addPicks } from './invoice-picks';
+import { remainingLines } from '../purchase-orders/purchase-order-lines';
+import {
+  PURCHASE_ORDERS_ROUTE,
+  PurchaseOrder,
+  PurchaseOrdersApi,
+} from '../purchase-orders/purchase-orders.api';
 import { TranslatePipe, translate } from '../../core/i18n/translate';
 
 const SECONDS_SUFFIX = ':00';
@@ -81,6 +96,7 @@ const PICKER_WIDTH = '960px';
 })
 export class InvoiceEditor {
   private readonly api = inject(InvoicesApi);
+  private readonly ordersApi = inject(PurchaseOrdersApi);
   private readonly referenceData = inject(ReferenceDataApi);
   private readonly notifier = inject(Notifier);
   private readonly actions = inject(ActionRunner);
@@ -91,9 +107,12 @@ export class InvoiceEditor {
 
   /** Route parameter; absent on `<kind route>/new`. */
   readonly id = input<string>();
+  /** Query parameter of a new purchase invoice: the confirmed order whose remaining lines it receives. */
+  readonly fromOrder = input<string>();
 
   protected readonly kind = inject(INVOICE_KIND);
   protected readonly backRoute = this.kind.route;
+  protected readonly ordersRoute = PURCHASE_ORDERS_ROUTE;
   protected readonly isAdmin = this.auth.isAdmin;
   protected readonly vatCategories = Object.entries(VAT_CATEGORY_LABELS).map(([code, label]) => ({
     code,
@@ -268,6 +287,13 @@ export class InvoiceEditor {
         takeUntilDestroyed(destroyRef),
       )
       .subscribe((invoice) => this.show(invoice));
+    toObservable(this.fromOrder)
+      .pipe(
+        filter((orderId): orderId is string => Boolean(orderId) && !this.id()),
+        switchMap((orderId) => this.loadOrder(Number(orderId))),
+        takeUntilDestroyed(destroyRef),
+      )
+      .subscribe((order) => this.receiveFrom(order));
     this.form.valueChanges
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe(() => this.edited.set(this.edited() || this.form.dirty));
@@ -284,6 +310,11 @@ export class InvoiceEditor {
   protected lineNet(index: number): string {
     const line = this.formValue().lines[index];
     return formatMoney(line ? lineNet(line.quantity, line.unitPriceNet) : null);
+  }
+
+  /** The purchase order a line delivers, if any. */
+  protected orderOf(index: number): number | null {
+    return this.formValue().lines[index]?.purchaseOrderId ?? null;
   }
 
   protected chooseItem(line: InvoiceLineForm, itemId: number): void {
@@ -393,6 +424,40 @@ export class InvoiceEditor {
         return EMPTY;
       }),
     );
+  }
+
+  private loadOrder(id: number): Observable<PurchaseOrder> {
+    return this.ordersApi.get(id).pipe(
+      catchError((error: unknown) => {
+        this.actions.report(error);
+        return EMPTY;
+      }),
+    );
+  }
+
+  /** Fills a new purchase invoice with what the order still expects, at the ordered prices. */
+  private receiveFrom(order: PurchaseOrder): void {
+    this.form.patchValue({
+      organizationId: order.organizationId ?? null,
+      counterpartyId: order.supplierId ?? null,
+    });
+    this.form.patchValue({
+      contractId: order.contractId ?? null,
+      currencyId: order.currencyId ?? null,
+      warehouseId: order.warehouseId ?? null,
+    });
+    this.lines.clear();
+    for (const line of remainingLines(order)) {
+      this.lines.push(
+        invoiceLineForm({
+          ...line,
+          quantity: line.remainingQuantity,
+          purchaseOrderLineId: line.id,
+          purchaseOrderId: order.id,
+        }),
+      );
+    }
+    this.lines.markAsDirty();
   }
 
   private show(invoice: Invoice): void {

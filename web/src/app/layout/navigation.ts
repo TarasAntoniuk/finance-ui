@@ -89,6 +89,7 @@ export const NAVIGATION: readonly NavNode[] = [
     label: translate('nav.purchases'),
     icon: 'shopping_cart',
     children: [
+      { path: 'purchase-orders', label: translate('nav.purchaseOrders'), icon: 'local_shipping' },
       { path: 'purchase-invoices', label: translate('nav.purchaseInvoices'), icon: 'receipt_long' },
     ],
   },

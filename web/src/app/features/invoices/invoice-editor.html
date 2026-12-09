@@ -206,6 +206,11 @@
         <div class="line__net">
           <span class="line__net-label">{{ 'invoices.net' | translate }}</span>
           <span>{{ lineNet(index) }}</span>
+          @if (orderOf(index); as orderId) {
+            <a class="line__order" [routerLink]="[ordersRoute, orderId]">{{
+              'purchaseOrders.fromOrder' | translate: { id: orderId }
+            }}</a>
+          }
         </div>
 
         <button

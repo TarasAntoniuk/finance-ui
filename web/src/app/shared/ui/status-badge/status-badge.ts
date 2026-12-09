@@ -8,6 +8,8 @@ const LABELS: Readonly<Record<string, string>> = {
   ACTIVE: translate('status.ACTIVE'),
   INACTIVE: translate('status.INACTIVE'),
   CLOSED: translate('status.CLOSED'),
+  CONFIRMED: translate('status.CONFIRMED'),
+  RECEIVED: translate('status.RECEIVED'),
   OPEN: translate('status.OPEN'),
   UNPAID: translate('status.UNPAID'),
   OVERDUE: translate('status.OVERDUE'),
@@ -34,13 +36,15 @@ const LABELS: Readonly<Record<string, string>> = {
       color: var(--mat-sys-on-secondary-container);
     }
     .badge--posted,
+    .badge--received,
     .badge--active,
     .badge--settled {
       background: #d1fae5;
       color: #065f46;
     }
     .badge--prepaid,
-    .badge--prepayment {
+    .badge--prepayment,
+    .badge--confirmed {
       background: var(--mat-sys-tertiary-container);
       color: var(--mat-sys-on-tertiary-container);
     }

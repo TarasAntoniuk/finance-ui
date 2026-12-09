@@ -2,13 +2,14 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { Router, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { ActionRunner } from '../../core/errors/action-runner';
 import { Notifier } from '../../core/errors/notifier';
 import { ReferenceDataApi } from '../reference-data/reference-data.api';
 import { INVOICE_KIND, Invoice, InvoiceKind, MAX_INVOICE_LINES } from './invoice';
 import { InvoiceEditor } from './invoice-editor';
+import { PurchaseOrdersApi } from '../purchase-orders/purchase-orders.api';
 import { PURCHASE_INVOICES, SALES_INVOICES } from './invoice-kinds';
 import { InvoicesApi } from './invoices.api';
 
@@ -70,8 +71,34 @@ const WAREHOUSES = [
   { id: 2, organizationId: 2, code: 'NORTH', name: 'North warehouse' },
 ];
 
+const ORDER = {
+  id: 9,
+  organizationId: 1,
+  supplierId: 7,
+  contractId: 3,
+  contractNumber: 'MAIN',
+  currencyId: 2,
+  currencyCode: 'EUR',
+  warehouseId: 1,
+  status: 'CONFIRMED' as const,
+  lines: [
+    {
+      id: 41,
+      itemId: 4,
+      quantity: 5,
+      remainingQuantity: 3,
+      unitCode: 'H87',
+      unitPriceNet: 120,
+      vatCategory: 'S' as const,
+      vatRate: 20,
+    },
+    { id: 42, itemId: 3, quantity: 2, remainingQuantity: 0, unitPriceNet: 50 },
+  ],
+};
+
 describe('InvoiceEditor', () => {
   const api = { get: vi.fn(), create: vi.fn(), update: vi.fn() };
+  const ordersApi = { get: vi.fn() };
   const contracts = vi.fn();
   const notifier = { success: vi.fn(), error: vi.fn() };
   const dialog = { open: vi.fn() };
@@ -83,9 +110,12 @@ describe('InvoiceEditor', () => {
       invoice?: Invoice;
       kind?: InvoiceKind;
       contracts?: readonly object[];
+      fromOrder?: string;
+      order?: Observable<unknown>;
     } = {},
   ): Promise<ComponentFixture<InvoiceEditor>> {
     vi.clearAllMocks();
+    ordersApi.get.mockReturnValue(options.order ?? of(ORDER));
     api.get.mockReturnValue(of(options.invoice ?? DRAFT));
     contracts.mockReturnValue(of(options.contracts ?? [MAIN_CONTRACT]));
     TestBed.configureTestingModule({
@@ -94,6 +124,7 @@ describe('InvoiceEditor', () => {
         provideRouter([]),
         { provide: INVOICE_KIND, useValue: options.kind ?? PURCHASE_INVOICES },
         { provide: InvoicesApi, useValue: api },
+        { provide: PurchaseOrdersApi, useValue: ordersApi },
         { provide: Notifier, useValue: notifier },
         { provide: MatDialog, useValue: dialog },
         { provide: ActionRunner, useValue: { report: vi.fn() } },
@@ -146,6 +177,9 @@ describe('InvoiceEditor', () => {
     if (options.id) {
       fixture.componentRef.setInput('id', options.id);
     }
+    if (options.fromOrder) {
+      fixture.componentRef.setInput('fromOrder', options.fromOrder);
+    }
     await fixture.whenStable();
     return fixture;
   }
@@ -164,6 +198,47 @@ describe('InvoiceEditor', () => {
     });
     await fixture.whenStable();
   }
+
+  it('fills a new purchase invoice with what a confirmed order still expects', async () => {
+    const fixture = await render({ fromOrder: '9' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(ordersApi.get).toHaveBeenCalledWith(9);
+    expect(editor(fixture).form.getRawValue()).toEqual(
+      expect.objectContaining({ counterpartyId: 7, contractId: 3, currencyId: 2, warehouseId: 1 }),
+    );
+    expect(editor(fixture).form.controls.lines.getRawValue()).toEqual([
+      expect.objectContaining({
+        itemId: 4,
+        quantity: 3,
+        unitPriceNet: 120,
+        purchaseOrderLineId: 41,
+        purchaseOrderId: 9,
+      }),
+    ]);
+    expect(text(fixture)).toMatch(/Order #9|Замовлення № 9/);
+
+    api.create.mockReturnValue(of({ id: 12 }));
+    editor(fixture).form.patchValue({ number: 'INV-9', issueDate: '2026-12-20' });
+    await editor(fixture).save();
+    expect(api.create.mock.calls[0][1].lines[0].purchaseOrderLineId).toBe(41);
+  });
+
+  it('keeps a blank invoice when the order cannot be loaded', async () => {
+    const fixture = await render({
+      fromOrder: '9',
+      order: throwError(() => new Error('down')),
+    });
+
+    expect(editor(fixture).form.getRawValue().counterpartyId).toBeNull();
+  });
+
+  it('ignores the order of an invoice that already exists', async () => {
+    await render({ id: '5', fromOrder: '9' });
+
+    expect(ordersApi.get).not.toHaveBeenCalled();
+  });
 
   it('starts a new invoice with one line', async () => {
     const fixture = await render();
