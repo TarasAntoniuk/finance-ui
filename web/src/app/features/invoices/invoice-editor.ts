@@ -2,6 +2,7 @@ import { Component, DestroyRef, computed, effect, inject, input, signal } from '
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -12,12 +13,14 @@ import { Router, RouterLink } from '@angular/router';
 import { EMPTY, catchError, filter, firstValueFrom, map, startWith, switchMap } from 'rxjs';
 import { Currency, Item, Warehouse } from '../../core/api/models';
 import { AuthService } from '../../core/auth/auth.service';
+import { Viewport } from '../../core/layout/viewport';
 import { ActionRunner } from '../../core/errors/action-runner';
 import { errorMessage } from '../../core/errors/error-message';
 import { Notifier } from '../../core/errors/notifier';
 import { optionalText, requiredValue } from '../../shared/forms/form-values';
 import { VAT_CATEGORY_LABELS, formatPercent } from '../../shared/format/item-codes';
 import { formatMoney } from '../../shared/format/money';
+import { formDialogSize } from '../../shared/ui/dialog-size';
 import { StatusBadge } from '../../shared/ui/status-badge/status-badge';
 import { contractChoices, contractRef } from '../reference-data/contract-choices';
 import { ReferenceDataApi } from '../reference-data/reference-data.api';
@@ -38,6 +41,8 @@ import {
   invoiceTitle,
 } from './invoice';
 import { InvoicesApi } from './invoices.api';
+import { addPicks, quantitiesByItem } from './item-picker';
+import { ItemPickerData, ItemPickerDialog, ItemPickerResult } from './item-picker-dialog';
 import { TranslatePipe, translate } from '../../core/i18n/translate';
 
 const SECONDS_SUFFIX = ':00';
@@ -45,6 +50,7 @@ const DATE_TIME_INPUT_LENGTH = 16;
 const MAX_INVOICE_NUMBER = 50;
 const MAX_BUYER_REFERENCE = 100;
 const MAX_NOTE = 500;
+const PICKER_WIDTH = '960px';
 
 /**
  * Full-page editor for an invoice of the route's kind: `new` creates a draft, an id edits one.
@@ -75,6 +81,8 @@ export class InvoiceEditor {
   private readonly actions = inject(ActionRunner);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
+  private readonly dialog = inject(MatDialog);
+  private readonly isHandset = inject(Viewport).isHandset;
 
   /** Route parameter; absent on `<kind route>/new`. */
   readonly id = input<string>();
@@ -285,6 +293,43 @@ export class InvoiceEditor {
       this.lines.push(invoiceLineForm());
       this.lines.markAsDirty();
     }
+  }
+
+  /** Opens the item picker; for sales with a warehouse it shows what is free there. */
+  protected async pickItems(): Promise<void> {
+    const value = this.form.getRawValue();
+    const warehouseId = value.warehouseId;
+    const reference = this.dialog.open<ItemPickerDialog, ItemPickerData, ItemPickerResult>(
+      ItemPickerDialog,
+      {
+        data: {
+          items: this.activeItems(),
+          inInvoice: quantitiesByItem(value.lines),
+          stockOf:
+            this.kind.reservesStock && warehouseId !== null
+              ? { organizationId: value.organizationId, warehouseId }
+              : null,
+        },
+        ...this.pickerSize(),
+      },
+    );
+    const picks = await firstValueFrom(reference.afterClosed());
+    if (!picks?.length) {
+      return;
+    }
+    const skipped = addPicks(this.lines, picks, this.items(), MAX_INVOICE_LINES);
+    if (skipped > 0) {
+      this.notifier.error(
+        translate('invoices.picker.tooMany', { count: skipped, max: MAX_INVOICE_LINES }),
+      );
+    }
+  }
+
+  private pickerSize() {
+    const size = formDialogSize(this.isHandset());
+    return this.isHandset()
+      ? size
+      : { ...size, width: PICKER_WIDTH, autoFocus: 'first-tabbable' as const };
   }
 
   protected removeLine(index: number): void {
