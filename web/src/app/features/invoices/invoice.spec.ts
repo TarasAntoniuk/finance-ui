@@ -41,7 +41,7 @@ describe('invoice actions', () => {
     expect(invoiceActions(PURCHASE_INVOICES, { status: 'CANCELLED' }, ADMIN)).toEqual([]);
   });
 
-  it('lets a loaded sales draft with a warehouse reserve its goods, or release them', () => {
+  it('lets a sales draft with a warehouse reserve its goods, or release them', () => {
     const draft = { status: 'DRAFT' as const, warehouseId: 1 };
 
     expect(invoiceActions(SALES_INVOICES, { ...draft, reserved: false }, WRITER)).toEqual([
@@ -57,7 +57,7 @@ describe('invoice actions', () => {
     ]);
   });
 
-  it('offers no reservation on list rows, without a warehouse or on purchases', () => {
+  it('offers no reservation when it is unknown, without a warehouse or on purchases', () => {
     const offersReservation = (actions: readonly string[]) =>
       actions.includes('reserve') || actions.includes('release');
 

@@ -52,6 +52,18 @@ const EMPTY_PAGE: Page<InvoiceSummary> = {
 };
 
 export function invoiceColumns(kind: InvoiceKind): readonly Column<InvoiceSummary>[] {
+  return [...baseColumns(kind), ...(kind.reservesStock ? [RESERVATION_COLUMN] : [])];
+}
+
+/** Only reserving drafts say so; other rows stay blank. */
+const RESERVATION_COLUMN: Column<InvoiceSummary> = {
+  key: 'reservation',
+  header: translate('invoices.reservation'),
+  value: (invoice) => (invoice.reserved ? translate('invoices.goodsReserved') : ''),
+  nowrap: true,
+};
+
+function baseColumns(kind: InvoiceKind): Column<InvoiceSummary>[] {
   return [
     {
       key: 'number',
